@@ -210,8 +210,8 @@ internal class GenerateOverrideMethodsActionProvider : ActionProvider {
                     if (isObject && site.fields.isNotEmpty() && m.name in OBJECT_GENERATED_NAMES) continue
                     val ret = m.returnType?.presentableText ?: "void"
                     val vis = if (m.hasModifierProperty(PsiModifier.PROTECTED)) "protected" else "public"
-                    val params = m.parameterList.parameters.mapIndexed { idx, p ->
-                        val pname = p.name ?: "p$idx"
+                    val params = m.parameterList.parameters.map { p ->
+                        val pname = p.name
                         "${p.type.presentableText} $pname" to pname
                     }
                     candidates += OverrideCandidate(

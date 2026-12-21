@@ -21,7 +21,7 @@ data class ApkDexSummary(
     val stringCount: Int,
 )
 
-/** Native library summary grouped by Android ABI folder (`lib/<abi>/*.so`). */
+/** Native library summary grouped by Android ABI folder (under the `lib/<abi>/` directory). */
 data class ApkAbiSummary(
     val abi: String,
     val libCount: Int,
