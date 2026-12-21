@@ -216,14 +216,15 @@ fun ApkAnalyzerScreen(
                 return@ExpressiveScaffold
             }
 
-            if (data.error != null) {
+            val err = data.error
+            if (err != null) {
                 Surface(
                     Modifier.fillMaxWidth(),
                     color = MaterialTheme.colorScheme.errorContainer,
                     shape = RoundedCornerShape(Ca.radius.md),
                 ) {
                     Text(
-                        data.error,
+                        err,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(14.dp),

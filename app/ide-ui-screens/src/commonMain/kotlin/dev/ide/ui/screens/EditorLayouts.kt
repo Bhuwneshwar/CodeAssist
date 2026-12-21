@@ -274,7 +274,7 @@ internal fun buildLeftPanels(
         SidebarPanel(LeftPanelId.FILES, filesTitle, CaIcons.docText, order = 10) {
             FilesPanelContent(
                 state, fileActions, onNewFile, onNewFolder, onNewResource, onNewImageAsset, onNewSource,
-                onFileOp, onOpenDependencies, onOpenModuleConfig, closeDrawer,
+                onFileOp, onOpenDependencies, onOpenModuleConfig, onOpenApkAnalyzer, closeDrawer,
             )
         },
         SidebarPanel(LeftPanelId.SEARCH, searchTitle, CaIcons.search, order = 20) {
@@ -333,6 +333,7 @@ private fun FilesPanelContent(
     onFileOp: (FileOpRequest) -> Unit,
     onOpenDependencies: (String?) -> Unit,
     onOpenModuleConfig: (String?) -> Unit,
+    onOpenApkAnalyzer: (String?) -> Unit,
     closeDrawer: () -> Unit,
 ) {
     val project = state.backend.project
