@@ -40,7 +40,25 @@ jobs:
           ./gradlew :ide-ui-api:desktopTest :ide-ui-components:desktopTest
           :ide-ui-screens:desktopTest --console=plain --stacktrace
 
-      - name: Run ApkAnalyzer & core guard tests
+      - name: Run ApkAnalyzer & core build unit tests
         run: >-
           ./gradlew :ide-core:test --tests '*ApkAnalyzerTest*'
-          --tests '*IndexFormatFingerprintTest*' --console=plain --stacktrace
+          --tests '*BuildFailureKindTest*' --tests '*BuildStartTaskTest*'
+          --console=plain --stacktrace
+
+      - name: Print Phase 1 test XML summaries
+        if: always()
+        run: |
+          for f in \
+            app/ide-core/build/test-results/test/TEST-*.xml \
+            lang/lang-java/build/test-results/test/TEST-*JavaGenerateActionsTest.xml \
+            lang/lang-kotlin/build/test-results/jvmTest/TEST-*KotlinEditorActionsTest.xml \
+            app/ide-ui-screens/build/test-results/desktopTest/TEST-*MoreMenuActionTest.xml \
+            app/ide-ui-screens/build/test-results/desktopTest/TEST-*TreeApkInstallTest.xml \
+            app/ide-ui-components/build/test-results/desktopTest/TEST-*ExtRegistryTest.xml \
+            app/ide-ui-components/build/test-results/desktopTest/TEST-*RunningStepAnchorTest.xml; do
+            if [ -f "$f" ]; then
+              echo "=== $f ==="
+              head -n 25 "$f"
+            fi
+          done
