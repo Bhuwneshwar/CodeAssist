@@ -1,8 +1,10 @@
 package dev.ide.core.backend
 
 import dev.ide.core.BackendContext
+import dev.ide.core.android.ApkAnalyzer
 import dev.ide.core.build.BuildRunner
 import dev.ide.core.IdeServices
+import dev.ide.ui.backend.ApkAnalysisUi
 import dev.ide.ui.backend.AppLogUi
 import dev.ide.ui.backend.BuildService
 import dev.ide.ui.backend.BuildState
@@ -16,6 +18,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.nio.file.Files
+import java.nio.file.Paths
 
 /** [BuildService] over the engine: build/run state, the run-task list, interactive console I/O, and the
  *  run-sandbox permission prompts. The observable flows re-point to the live engine on each project swap. */
@@ -89,6 +94,34 @@ internal class BuildBackend(private val ctx: BackendContext) : BuildService {
     override fun listVariants(moduleName: String): List<String> = ctx.services.listVariants(moduleName)
     override fun activeVariant(moduleName: String): String? = ctx.services.activeVariant(moduleName)
     override fun setActiveVariant(moduleName: String, variant: String) = ctx.services.setActiveVariant(moduleName, variant)
+
+    override fun listProjectApks(): List<String> {
+        val root = ctx.servicesOrNull?.workspaceRoot ?: return emptyList()
+        if (!Files.isDirectory(root)) return emptyList()
+        return runCatching {
+            Files.walk(root, 8).use { stream ->
+                stream
+                    .filter { p ->
+                        Files.isRegularFile(p) &&
+                            p.fileName.toString().endsWith(".apk", ignoreCase = true) &&
+                            ".gradle" !in p.toString() &&
+                            "intermediates" !in p.toString()
+                    }
+                    .sorted { a, b ->
+                        val aBuilt = if ("/build/outputs/apk/" in a.toString().replace('\\', '/')) 0 else 1
+                        val bBuilt = if ("/build/outputs/apk/" in b.toString().replace('\\', '/')) 0 else 1
+                        if (aBuilt != bBuilt) aBuilt.compareTo(bBuilt)
+                        else Files.getLastModifiedTime(b).compareTo(Files.getLastModifiedTime(a))
+                    }
+                    .map { it.toString() }
+                    .toList()
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    override suspend fun analyzeApk(path: String): ApkAnalysisUi? = withContext(Dispatchers.IO) {
+        ApkAnalyzer.analyze(Paths.get(path))
+    }
 
     private companion object {
         val log = Log.logger("ide.build")

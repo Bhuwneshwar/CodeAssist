@@ -55,7 +55,7 @@ object RemoteBuild {
             val r = ask(STATE) { int(log.size); int(diagnostics.size) }
             val status = RunStatus.entries[r.int()]
             val module = r.string()!!
-            val steps = r.list { BuildStepUi(r.string()!!, StepStatus.entries[r.int()]) }
+            val steps = r.list { BuildStepUi(r.string()!!, StepStatus.entries[r.int()], r.long()) }
             val logFrom = r.int()
             val newLines = r.list { BuildLogLine(r.string()!!, UiLogLevel.entries[r.int()], r.string(), r.string()!!, r.long()) }
             val diagnosticsFrom = r.int()
@@ -87,7 +87,7 @@ object RemoteBuild {
                     val logFrom = input.int().let { if (it > state.log.size) 0 else it }
                     val diagnosticsFrom = input.int().let { if (it > state.diagnostics.size) 0 else it }
                     out.int(state.status.ordinal); out.string(state.moduleName)
-                    out.list(state.steps) { out.string(it.name); out.int(it.status.ordinal) }
+                    out.list(state.steps) { out.string(it.name); out.int(it.status.ordinal); out.long(it.durationMs) }
                     out.int(logFrom)
                     out.list(state.log.subList(logFrom, state.log.size)) {
                         out.string(it.message); out.int(it.level.ordinal); out.string(it.task); out.string(it.timeLabel); out.long(it.timestampMs)

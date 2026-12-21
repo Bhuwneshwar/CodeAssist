@@ -58,6 +58,9 @@ object UiDestinations {
 
     /** The Icon Manager: browse and import icons, and edit the app icon. */
     const val ICONS = "icons"
+
+    /** Built-in APK Analyzer screen. */
+    const val APK_ANALYZER = "apkAnalyzer"
 }
 
 /**

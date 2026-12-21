@@ -86,6 +86,7 @@ fun EditorScreen(
     onNewImageAsset: (resDirPath: String) -> Unit = {},
     onOpenDependencies: (String?) -> Unit = {},
     onOpenModuleConfig: (String?) -> Unit = {},
+    onOpenApkAnalyzer: (String?) -> Unit = {},
     /** Leaves for the project list. Called once the user has confirmed in [CloseProjectDialog]. */
     onCloseProject: () -> Unit = {},
     /** Whether the close-project confirmation is up. The host owns it, so its system-Back handling can raise it. */
@@ -202,7 +203,8 @@ fun EditorScreen(
                 onOpenDependencies,
                 onOpenModuleConfig,
                 requestCloseProject,
-                fileActions
+                fileActions,
+                onOpenApkAnalyzer = onOpenApkAnalyzer,
             )
             else ExpandedLayout(
                 state,
@@ -222,6 +224,7 @@ fun EditorScreen(
                 requestCloseProject,
                 fileActions,
                 onOpenRun,
+                onOpenApkAnalyzer = onOpenApkAnalyzer,
             )
         }
         }

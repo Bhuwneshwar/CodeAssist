@@ -20,6 +20,7 @@ import com.intellij.psi.PsiPrimitiveType
 import com.intellij.psi.PsiTypeParameter
 import dev.ide.lang.incremental.DocumentEdit
 import dev.ide.lang.java.parse.JavaParsedFile
+import dev.ide.lang.java.resolve.JavaOverrides
 import dev.ide.psi.IntellijPsiHost
 
 /**
@@ -171,6 +172,91 @@ internal class GenerateAccessorsActionProvider : ActionProvider {
 
     private fun accessorName(prefix: String, f: Field) =
         prefix + f.name.replaceFirstChar { it.uppercaseChar() }
+}
+
+/**
+ * "Override methods": offer `super`-delegating `@Override` stubs for concrete overridable methods on the
+ * enclosing class's superclasses (e.g. `Activity.onCreate`, `toString`, `equals`, `hashCode`) when not
+ * already declared on the class. Abstract methods stay with [ImplementMembersActionProvider].
+ */
+internal class GenerateOverrideMethodsActionProvider : ActionProvider {
+    override val languages = GENERATE_LANGUAGES
+
+    override fun actions(ctx: EditorActionContext): List<QuickFix> {
+        val plan = IntellijPsiHost.withParseLock {
+            val site = generationSite(ctx) ?: return@withParseLock null
+            val file = (ctx.target.parsed as? JavaParsedFile)?.javaFile ?: return@withParseLock null
+            val el = file.findElementAt(ctx.range.start.coerceIn(0, (file.textLength - 1).coerceAtLeast(0)))
+                ?: return@withParseLock null
+            val decl = com.intellij.psi.util.PsiTreeUtil.getParentOfType(el, PsiClass::class.java, false)
+                ?: return@withParseLock null
+            val declaredKeys = decl.methods.mapTo(HashSet()) { JavaOverrides.enumerationKey(it) }
+            val candidates = ArrayList<OverrideCandidate>()
+            val seen = HashSet<String>(declaredKeys)
+
+            var sup = decl.superClass
+            while (sup != null) {
+                val isObject = sup.qualifiedName == "java.lang.Object"
+                for (m in sup.methods) {
+                    if (m.isConstructor) continue
+                    if (m.hasModifierProperty(PsiModifier.STATIC) ||
+                        m.hasModifierProperty(PsiModifier.FINAL) ||
+                        m.hasModifierProperty(PsiModifier.PRIVATE) ||
+                        m.hasModifierProperty(PsiModifier.ABSTRACT)
+                    ) continue
+                    val key = JavaOverrides.enumerationKey(m)
+                    if (!seen.add(key)) continue
+                    if (isObject && m.name !in OBJECT_OVERRIDE_NAMES) continue
+                    if (isObject && site.fields.isNotEmpty() && m.name in OBJECT_GENERATED_NAMES) continue
+                    val ret = m.returnType?.presentableText ?: "void"
+                    val vis = if (m.hasModifierProperty(PsiModifier.PROTECTED)) "protected" else "public"
+                    val params = m.parameterList.parameters.mapIndexed { idx, p ->
+                        val pname = p.name ?: "p$idx"
+                        "${p.type.presentableText} $pname" to pname
+                    }
+                    candidates += OverrideCandidate(
+                        title = "Override '${m.name}(${params.joinToString(", ") { it.first }})'",
+                        vis = vis,
+                        ret = ret,
+                        name = m.name,
+                        paramsDecl = params.joinToString(", ") { it.first },
+                        argNames = params.joinToString(", ") { it.second },
+                    )
+                }
+                sup = sup.superClass
+            }
+            if (candidates.isEmpty()) null else site to candidates.take(MAX_OVERRIDE_OFFERS)
+        } ?: return emptyList()
+
+        val (site, candidates) = plan
+        return candidates.map { c ->
+            generated(c.title, site) { member, body ->
+                val call = "super.${c.name}(${c.argNames});"
+                val stmt = if (c.ret == "void") call else "return $call"
+                buildString {
+                    append("${member}@Override\n")
+                    append("${member}${c.vis} ${c.ret} ${c.name}(${c.paramsDecl}) {\n")
+                    append("${body}$stmt\n")
+                    append("$member}\n")
+                }
+            }
+        }
+    }
+
+    private class OverrideCandidate(
+        val title: String,
+        val vis: String,
+        val ret: String,
+        val name: String,
+        val paramsDecl: String,
+        val argNames: String,
+    )
+
+    private companion object {
+        val OBJECT_OVERRIDE_NAMES = setOf("toString", "equals", "hashCode")
+        val OBJECT_GENERATED_NAMES = setOf("toString", "equals", "hashCode")
+        const val MAX_OVERRIDE_OFFERS = 10
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------

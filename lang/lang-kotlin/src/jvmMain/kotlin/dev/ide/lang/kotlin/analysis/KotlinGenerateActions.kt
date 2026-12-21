@@ -13,6 +13,7 @@ import dev.ide.kotlin.syntax.psi.KtNamedFunction
 import dev.ide.kotlin.syntax.psi.KtProperty
 import dev.ide.lang.incremental.DocumentEdit
 import dev.ide.lang.kotlin.KotlinLanguageBackend
+import dev.ide.lang.kotlin.KotlinSourceAnalyzer
 import dev.ide.lang.kotlin.parse.KotlinDomNode
 
 /**
@@ -74,6 +75,59 @@ class KotlinGenerateToStringActionProvider : ActionProvider {
                 "${member}override fun toString(): String = \"${site.name}($rendered)\"\n"
             },
         )
+    }
+}
+
+/** Secondary `constructor(...)` assigning every typed body property when the class has no primary/secondary constructor. */
+class KotlinGenerateConstructorActionProvider : ActionProvider {
+    override val languages = setOf(KOTLIN)
+
+    override fun actions(ctx: EditorActionContext): List<QuickFix> {
+        val site = generationSite(ctx) ?: return emptyList()
+        if (site.klass.primaryConstructor != null || site.klass.secondaryConstructors.isNotEmpty()) return emptyList()
+        val typedProps = site.klass.body?.properties.orEmpty().mapNotNull { p ->
+            val pname = p.name ?: return@mapNotNull null
+            val ptype = p.typeReference?.text?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            pname to ptype
+        }
+        if (typedProps.isEmpty()) return emptyList()
+        return listOf(
+            site.generate("Generate secondary constructor") { member, body ->
+                val params = typedProps.joinToString(", ") { (n, t) -> "$n: $t" }
+                buildString {
+                    append("${member}constructor($params) {\n")
+                    for ((n, _) in typedProps) append("${body}this.$n = $n\n")
+                    append("$member}\n")
+                }
+            },
+        )
+    }
+}
+
+/** "Override methods" for concrete superclass methods (delegating to `super.<name>(...)`). */
+class KotlinGenerateOverrideActionProvider : ActionProvider {
+    override val languages = setOf(KOTLIN)
+
+    override fun actions(ctx: EditorActionContext): List<QuickFix> {
+        var n: KtElement? = (ctx.node as? KotlinDomNode)?.psi ?: return emptyList()
+        var insideClass = false
+        while (n != null) {
+            if (n is KtBlockExpression && n.parent is KtNamedFunction) return emptyList()
+            if (n is KtClass) { insideClass = true; break }
+            n = n.parent
+        }
+        if (!insideClass) return emptyList()
+        val analyzer = ctx.target.resolver as? KotlinSourceAnalyzer ?: return emptyList()
+        val fixes = analyzer.overrideMethodFixes(ctx.target.file, ctx.range.start)
+        if (fixes.isEmpty()) return emptyList()
+        return fixes.map { fix ->
+            object : QuickFix {
+                override val title = fix.title
+                override val kind = CodeActionKind.REFACTOR
+                override suspend fun computeEdits(ctx2: FixContext): WorkspaceEdit =
+                    WorkspaceEdit.of(ctx2.target.file, *fix.edits.toTypedArray())
+            }
+        }
     }
 }
 

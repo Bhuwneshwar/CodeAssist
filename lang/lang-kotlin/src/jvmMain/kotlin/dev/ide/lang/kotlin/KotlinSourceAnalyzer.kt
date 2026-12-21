@@ -641,6 +641,8 @@ class KotlinSourceAnalyzer(ctx: CompilationContext) : SourceAnalyzer, Disposable
 
     fun implementMembersFix(file: VirtualFile, offset: Int): KotlinImportFix? = features.implementMembersFix(file, offset)
 
+    fun overrideMethodFixes(file: VirtualFile, offset: Int): List<KotlinImportFix> = features.overrideMethodFixes(file, offset)
+
     fun suspendModifierFix(file: VirtualFile, offset: Int): KotlinImportFix? = features.suspendModifierFix(file, offset)
 
     fun argumentNamesFix(file: VirtualFile, offset: Int): KotlinImportFix? = features.argumentNamesFix(file, offset)

@@ -91,6 +91,18 @@ object BuiltInUiPlugin : UiPlugin {
         )
         scope.action(
             SimpleUiAction(
+                "ui.apkAnalyzer",
+                "APK Analyzer",
+                setOf(more, palette),
+                "Inspect APK size, DEX counts, native ABIs, and manifest",
+                "box",
+                45
+            ) {
+                it.navigate(UiDestinations.APK_ANALYZER)
+            },
+        )
+        scope.action(
+            SimpleUiAction(
                 "ui.logs",
                 "View logs",
                 setOf(more, palette),

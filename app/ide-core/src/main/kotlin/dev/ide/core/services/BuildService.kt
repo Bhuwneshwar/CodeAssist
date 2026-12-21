@@ -1590,25 +1590,30 @@ internal class BuildService(private val ctx: EngineContext) : Disposable, BuildC
         // Tasks currently in-flight (maxParallel=2). The heap heartbeat names these so a process-killing OOM
         // leaves a logcat trail pinning which task was at the ceiling — the finally summary never runs then.
         val runningTasks = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+        val taskStartMs = java.util.concurrent.ConcurrentHashMap<String, Long>()
         val exec = TaskExecutorImpl(buildCache, onEvent = { name, status ->
             peak.record() // sample at each task-status change, in addition to the periodic sampler below
             // Log heap as each task STARTS so a clean build's timeline names the task that pegs the ceiling
             // (cold kotlinc vs D8 vs R8) — tells us whether process isolation alone suffices or the task's
             // own peak must also be cut. Phase-0 instrumentation; see docs/build-process-isolation.md.
+            var elapsedTaskMs: Long? = null
             if (status == TaskStatus.Running) {
+                taskStartMs[name.value] = System.currentTimeMillis()
                 runningTasks.add(name.value)
                 memLog.info(
                     "task ${name.value}: ${
                         MemSample.now().fmt()
                     } (peak-so-far ${peak.peak().usedMb}MB)"
                 )
-            } else runningTasks.remove(name.value) // any terminal status clears it
+            } else {
+                runningTasks.remove(name.value) // any terminal status clears it
+                elapsedTaskMs = taskStartMs.remove(name.value)?.let { (System.currentTimeMillis() - it).coerceAtLeast(0L) }
+            }
             _buildState.update { st ->
                 st.copy(steps = st.steps.map {
                     if (it.name == name.value) it.copy(
-                        status = mapStatus(
-                            status
-                        )
+                        status = mapStatus(status),
+                        durationMs = elapsedTaskMs ?: it.durationMs,
                     ) else it
                 })
             }

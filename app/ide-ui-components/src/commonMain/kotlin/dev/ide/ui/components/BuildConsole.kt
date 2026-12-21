@@ -545,9 +545,12 @@ private fun renderProblemForCopy(d: BuildDiagnosticUi): String = buildString {
     }
 }
 
-/** One line per build step — `name  STATUS` — mirroring the Steps tab. */
+/** One line per build step — `name  STATUS [duration]` — mirroring the Steps / Analyzer tab. */
 private fun renderStepsForCopy(steps: List<BuildStepUi>): String =
-    steps.joinToString("\n") { "${it.name}  ${stepStatusLabel(it.status)}" }
+    steps.joinToString("\n") { step ->
+        val dur = if (step.durationMs > 0L) " (${formatStepDuration(step.durationMs)})" else ""
+        "${step.name}  ${stepStatusLabel(step.status)}$dur"
+    }
 
 private fun stepStatusLabel(status: StepStatus): String = when (status) {
     StepStatus.Pending -> "PENDING"
@@ -1498,11 +1501,20 @@ private fun StepsTab(steps: List<BuildStepUi>) {
         EmptyState(stringResource(Res.string.buildc_no_steps), Modifier.fillMaxSize())
         return
     }
+    var sortSlowest by remember { mutableStateOf(false) }
+    var executedOnly by remember { mutableStateOf(false) }
+    val summary = remember(steps) { buildAnalyzerSummary(steps) }
+    val displayed = remember(steps, sortSlowest, executedOnly) {
+        val filtered = if (executedOnly) {
+            steps.filter { it.status == StepStatus.Done || it.status == StepStatus.Failed || it.status == StepStatus.Running }
+        } else steps
+        if (sortSlowest) filtered.sortedByDescending { it.durationMs } else filtered
+    }
     // Open on the step that is running, not the top of a long task graph: the list starts there on its first
     // frame (the tab is composed fresh each time it is selected), then follows each new running step.
-    val anchor = runningStepAnchor(steps)
+    val anchor = if (!sortSlowest && !executedOnly) runningStepAnchor(displayed) else null
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = anchor ?: 0)
-    val runningIndex by rememberUpdatedState(steps.indexOfFirst { it.status == StepStatus.Running })
+    val runningIndex by rememberUpdatedState(displayed.indexOfFirst { it.status == StepStatus.Running })
     // Cleared when the user scrolls the running step out of view, so following never fights their reading;
     // set again once a scroll ends with it back in view (or with nothing running, which covers the next build).
     // Our own animateScrollToItem ends with the running step in view, so it never clears this by itself.
@@ -1518,12 +1530,99 @@ private fun StepsTab(steps: List<BuildStepUi>) {
     LaunchedEffect(anchor) {
         if (anchor != null && following) runCatching { listState.animateScrollToItem(anchor) }
     }
-    // Per-row selection (see LogColumn): keeps a scrolled-off selected step from crashing the outer
-    // SelectionManager with a stale selectable id. Whole-list copy is the tab's Copy button.
-    LazyColumn(Modifier.fillMaxSize(), state = listState, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        // Keyed by content (see LogColumn): a running step's status changes while it may be selected.
-        items(steps) { key(it) { SelectionContainer { StepRow(it) } } }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        BuildAnalyzerHeader(
+            summary = summary,
+            sortSlowest = sortSlowest,
+            executedOnly = executedOnly,
+            onToggleSort = { sortSlowest = !sortSlowest },
+            onToggleExecuted = { executedOnly = !executedOnly },
+        )
+        // Per-row selection (see LogColumn): keeps a scrolled-off selected step from crashing the outer
+        // SelectionManager with a stale selectable id. Whole-list copy is the tab's Copy button.
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            // Keyed by content (see LogColumn): a running step's status changes while it may be selected.
+            items(displayed) { key(it) { SelectionContainer { StepRow(it, summary.maxDurationMs) } } }
+        }
     }
+}
+
+private data class BuildAnalyzerSummary(
+    val executed: Int,
+    val cached: Int,
+    val skipped: Int,
+    val failed: Int,
+    val totalDurationMs: Long,
+    val maxDurationMs: Long,
+) {
+    val cacheHitPercent: Int
+        get() {
+            val actionable = executed + cached
+            return if (actionable == 0) 0 else (cached * 100) / actionable
+        }
+}
+
+private fun buildAnalyzerSummary(steps: List<BuildStepUi>): BuildAnalyzerSummary {
+    var executed = 0
+    var cached = 0
+    var skipped = 0
+    var failed = 0
+    var totalMs = 0L
+    var maxMs = 0L
+    for (s in steps) {
+        when (s.status) {
+            StepStatus.Done -> executed++
+            StepStatus.UpToDate -> cached++
+            StepStatus.NoSource, StepStatus.Skipped -> skipped++
+            StepStatus.Failed -> failed++
+            StepStatus.Pending, StepStatus.Running -> {}
+        }
+        if (s.durationMs > 0L) {
+            totalMs += s.durationMs
+            if (s.durationMs > maxMs) maxMs = s.durationMs
+        }
+    }
+    return BuildAnalyzerSummary(executed, cached, skipped, failed, totalMs, maxMs)
+}
+
+@Composable
+private fun BuildAnalyzerHeader(
+    summary: BuildAnalyzerSummary,
+    sortSlowest: Boolean,
+    executedOnly: Boolean,
+    onToggleSort: () -> Unit,
+    onToggleExecuted: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(Ca.radius.sm))
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            buildString {
+                append("${summary.executed} ran")
+                if (summary.cached > 0) append(" · ${summary.cached} cached (${summary.cacheHitPercent}%)")
+                if (summary.skipped > 0) append(" · ${summary.skipped} skipped")
+                if (summary.failed > 0) append(" · ${summary.failed} failed")
+                if (summary.totalDurationMs > 0L) append(" · ${formatStepDuration(summary.totalDurationMs)}")
+            },
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        ConsoleChip(if (sortSlowest) "Slowest" else "Order", sortSlowest, onToggleSort)
+        ConsoleChip("Ran", executedOnly, onToggleExecuted)
+    }
+}
+
+private fun formatStepDuration(ms: Long): String = when {
+    ms < 1_000L -> "${ms}ms"
+    ms < 60_000L -> "${ms / 1000}.${((ms % 1000) / 100)}s"
+    else -> "${ms / 60_000}m ${(ms % 60_000) / 1000}s"
 }
 
 /**
@@ -1537,39 +1636,89 @@ internal fun runningStepAnchor(steps: List<BuildStepUi>, context: Int = 2): Int?
 }
 
 @Composable
-internal fun StepRow(step: BuildStepUi) {
+internal fun StepRow(step: BuildStepUi, maxDurationMs: Long = 0L) {
     val running = step.status == StepStatus.Running
     // A slow breathing accent tint marks the row that's executing right now (the spinner icon already
     // turns); together they make the active step unmistakable in the list.
     val tint = if (running) runningPulseAlpha() else 0f
-    Row(
+    val barFraction = if (maxDurationMs > 0L && step.durationMs > 0L) {
+        (step.durationMs.toFloat() / maxDurationMs.toFloat()).coerceIn(0.03f, 1f)
+    } else 0f
+    Column(
         Modifier.fillMaxWidth()
             .background(MaterialTheme.colorScheme.primary.copy(alpha = tint), RoundedCornerShape(Ca.radius.sm))
             .padding(horizontal = 6.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        StatusIcon(step.status)
-        val tag = statusTag(step.status)
-        NameWithTag(
-            Modifier.weight(1f),
-            name = {
-                Text(
-                    // A name too long for the row breaks after its module (`:core-ui:` then the task), where a
-                    // zero-width space is put for the purpose, in preference to mid-word.
-                    remember(step.name) { step.name.replace(":", ":\u200B") },
-                    color = when {
-                        running -> MaterialTheme.colorScheme.onSurface
-                        step.status == StepStatus.Pending -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium.takeIf { running },
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            StatusIcon(step.status)
+            val tag = statusTag(step.status)
+            val durationLabel = if (step.durationMs > 0L) formatStepDuration(step.durationMs) else null
+            NameWithTag(
+                Modifier.weight(1f),
+                name = {
+                    Text(
+                        // A name too long for the row breaks after its module (`:core-ui:` then the task), where a
+                        // zero-width space is put for the purpose, in preference to mid-word.
+                        remember(step.name) { step.name.replace(":", ":\u200B") },
+                        color = when {
+                            running -> MaterialTheme.colorScheme.onSurface
+                            step.status == StepStatus.Pending -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium.takeIf { running },
+                    )
+                },
+                // Duration + "why it didn't run" tag, Gradle-style: UP-TO-DATE / NO-SOURCE / SKIPPED, dimmed.
+                tag = if (tag != null || durationLabel != null) {
+                    {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            if (tag != null) {
+                                Text(
+                                    stringResource(tag),
+                                    color = MaterialTheme.colorScheme.outline,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            }
+                            if (durationLabel != null) {
+                                Text(
+                                    durationLabel,
+                                    color = if (step.status == StepStatus.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                    style = Ide.type.codeSmall,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            }
+                        }
+                    }
+                } else null,
+            )
+        }
+        if (barFraction > 0f) {
+            Box(
+                Modifier.fillMaxWidth().padding(start = 25.dp).height(2.dp)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(Ca.radius.pill))
+            ) {
+                Box(
+                    Modifier.fillMaxWidth(barFraction).height(2.dp)
+                        .background(
+                            if (step.status == StepStatus.Failed) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                            RoundedCornerShape(Ca.radius.pill),
+                        )
                 )
-            },
-            // The "why it didn't run" tag, Gradle-style: UP-TO-DATE / NO-SOURCE / SKIPPED, dimmed.
-            tag = tag?.let { { Text(stringResource(it), color = MaterialTheme.colorScheme.outline, style = MaterialTheme.typography.bodySmall, maxLines = 1, softWrap = false) } },
-        )
+            }
+        }
     }
 }
 

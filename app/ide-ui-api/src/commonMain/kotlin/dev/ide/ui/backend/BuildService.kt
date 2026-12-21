@@ -78,4 +78,10 @@ interface BuildService {
 
     /** Select [variant] as [moduleName]'s active variant (re-analyzes the editor + re-indexes). */
     fun setActiveVariant(moduleName: String, variant: String) {}
+
+    /** Paths to `.apk` files currently present under the open project (built outputs first). */
+    fun listProjectApks(): List<String> = emptyList()
+
+    /** Inspect the `.apk` at [path] for the APK Analyzer screen; null when unsupported on this host. */
+    suspend fun analyzeApk(path: String): ApkAnalysisUi? = null
 }

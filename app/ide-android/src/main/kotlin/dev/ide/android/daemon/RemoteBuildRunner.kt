@@ -65,6 +65,7 @@ class RemoteBuildRunner(context: Context, private val services: IdeServices) : B
     private val workspaceRoot = services.workspaceRoot.toString()
 
     private val _buildState = MutableStateFlow(BuildState())
+    private val taskStartMs = java.util.concurrent.ConcurrentHashMap<String, Long>()
     private val _runConsole = MutableStateFlow<RunConsoleUi?>(null)
     private val _permissionRequest = MutableStateFlow<UiPermissionRequest?>(null)
     override val buildState: StateFlow<BuildState> = _buildState.asStateFlow()
@@ -435,6 +436,7 @@ class RemoteBuildRunner(context: Context, private val services: IdeServices) : B
     }
 
     private fun showStarting() {
+        taskStartMs.clear()
         _buildState.value = BuildState(
             status = RunStatus.Running,
             log = listOf(line("Starting the build in the background build process…")),
@@ -536,8 +538,20 @@ class RemoteBuildRunner(context: Context, private val services: IdeServices) : B
     private fun severityOf(name: String) = runCatching { UiSeverity.valueOf(name) }.getOrDefault(UiSeverity.Error)
 
     private fun BuildState.withStep(name: String, status: StepStatus): BuildState {
+        val elapsedMs = if (status == StepStatus.Running) {
+            taskStartMs[name] = System.currentTimeMillis()
+            null
+        } else {
+            taskStartMs.remove(name)?.let { (System.currentTimeMillis() - it).coerceAtLeast(0L) }
+        }
         val idx = steps.indexOfFirst { it.name == name }
-        val next = if (idx >= 0) steps.toMutableList().also { it[idx] = BuildStepUi(name, status) } else steps + BuildStepUi(name, status)
+        val next = if (idx >= 0) {
+            steps.toMutableList().also { list ->
+                list[idx] = list[idx].copy(status = status, durationMs = elapsedMs ?: list[idx].durationMs)
+            }
+        } else {
+            steps + BuildStepUi(name, status, elapsedMs ?: 0L)
+        }
         return copy(steps = next)
     }
 

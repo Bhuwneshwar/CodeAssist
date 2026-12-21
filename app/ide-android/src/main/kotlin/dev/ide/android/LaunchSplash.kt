@@ -81,7 +81,7 @@ private const val ICON_VIEW_TO_LOGO = 1.5f
 /** Before this, a launch is quick enough that a caption would only flash; after it, say something is happening. */
 private const val SLOW_LAUNCH_CAPTION_MS = 2_500L
 
-private val GlowColor = Color(0xFF8B5CF6)
+private val GlowColor = Color(0xFF10B981)
 
 /**
  * The launch screen while the engine boots: the app's logo with its caret blinking, as in an editor, over a
@@ -192,7 +192,7 @@ internal fun LaunchSplash(
                     .padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("CodeAssist couldn't start", color = Color(0xFFE6E6EE), fontSize = 16.sp)
+                Text("RebyB Code Assist couldn't start", color = Color(0xFFE6E6EE), fontSize = 16.sp)
                 Text(
                     error,
                     color = Color(0xFF9A9AAA),

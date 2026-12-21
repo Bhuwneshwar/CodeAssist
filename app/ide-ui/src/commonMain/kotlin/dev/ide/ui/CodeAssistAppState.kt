@@ -771,6 +771,14 @@ class CodeAssistAppState(
         screen = Screen.ModuleConfig
     }
 
+    var apkAnalyzerPath: String? by mutableStateOf(null)
+        private set
+
+    fun openApkAnalyzer(path: String? = null) {
+        apkAnalyzerPath = path
+        screen = Screen.ApkAnalyzer
+    }
+
     // ---- project intents ----
 
     fun openProject(project: ProjectInfo) {
@@ -1657,7 +1665,7 @@ class CodeAssistAppState(
             // The hub returns to wherever it was opened from (picker or editor).
             screen == Screen.Hub -> screen = hubReturn
 
-            screen == Screen.Run || screen == Screen.ModuleConfig -> screen = Screen.Editor
+            screen == Screen.Run || screen == Screen.ModuleConfig || screen == Screen.ApkAnalyzer -> screen = Screen.Editor
 
             // A plugin screen returns to wherever it was opened from.
             screen == Screen.PluginScreen -> {

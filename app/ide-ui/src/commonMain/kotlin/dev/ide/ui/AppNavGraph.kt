@@ -79,6 +79,7 @@ import dev.ide.ui.screens.KeystoreImportScreen
 import dev.ide.ui.backend.IconSnippets
 import dev.ide.ui.backend.UiInsertionTarget
 import dev.ide.ui.screens.AppIconStudioScreen
+import dev.ide.ui.screens.ApkAnalyzerScreen
 import dev.ide.ui.screens.IconManagerScreen
 import dev.ide.ui.screens.KeystoreManagerScreen
 import dev.ide.ui.screens.LearnScreen
@@ -581,6 +582,7 @@ private fun AppRoute(
             onNewImageAsset = { resDir -> app.openIconManager(Screen.Editor, resDir) },
             onOpenDependencies = { module -> app.openModuleConfig(module, ModulesTab.Dependencies) },
             onOpenModuleConfig = { module -> app.openModuleConfig(module, ModulesTab.App) },
+            onOpenApkAnalyzer = app::openApkAnalyzer,
             onCloseProject = { if (app.lessonInEditor) app.exitLessonEditor() else app.navigateTo(Screen.Projects) },
             closeProjectConfirm = app.confirmCloseProject,
             // Leaving a lesson's workspace needs no confirmation: its work is saved and it reopens with the lesson.
@@ -645,6 +647,13 @@ private fun AppRoute(
             codeFont = codeFont,
             fileActions = fileActions,
             onFilesRelocated = state::afterFilesRelocated,
+        )
+
+        Screen.ApkAnalyzer -> ApkAnalyzerScreen(
+            backend = state.backend,
+            initialPath = app.apkAnalyzerPath,
+            fileActions = fileActions,
+            onBack = { app.navigateTo(Screen.Editor) },
         )
 
         Screen.SdkManager -> SdkManagerScreen(

@@ -11,6 +11,7 @@ import dev.ide.lang.dom.TextRange
 import dev.ide.lang.java.analysis.GenerateAccessorsActionProvider
 import dev.ide.lang.java.analysis.GenerateConstructorActionProvider
 import dev.ide.lang.java.analysis.GenerateEqualsHashCodeActionProvider
+import dev.ide.lang.java.analysis.GenerateOverrideMethodsActionProvider
 import dev.ide.lang.java.analysis.GenerateToStringActionProvider
 import dev.ide.lang.java.env.JavaEnvironment
 import dev.ide.model.Module
@@ -155,6 +156,39 @@ class JavaGenerateActionsTest {
         assertTrue("\n        @Override" in out, "member indent follows the nested class:\n$out")
         assertTrue("\n            return \"Inner{\"" in out, "body indent:\n$out")
     }
+
+    @Test
+    fun overridesSuperclassConcreteMethodWithSuperCall() {
+        val src = """
+            package app;
+            class Base {
+                protected String greet(int count) { return ""; }
+            }
+            class Child extends Base {
+                |
+            }
+        """.trimIndent() + "\n"
+        val offered = titles(src, GenerateOverrideMethodsActionProvider())
+        assertTrue(offered.any { it.startsWith("Override 'greet(") }, "offered=$offered")
+        val fix = withTarget(src) { ctx ->
+            GenerateOverrideMethodsActionProvider().actions(ctx).first { it.title.startsWith("Override 'greet(") }
+        }
+        val out = applyFix(src, fix)
+        assertTrue("@Override" in out, out)
+        assertTrue("protected String greet(int count)" in out, out)
+        assertTrue("return super.greet(count);" in out, out)
+    }
+
+    private fun applyFix(codeWithCaret: String, fix: dev.ide.analysis.QuickFix): String =
+        withTarget(codeWithCaret) { ctx ->
+            val text = ctx.target.parsed.text().toString()
+            val edits = kotlinx.coroutines.runBlocking { fix.computeEdits(Ctx(ctx.target)) }.edits.values.flatten()
+            var out = text
+            for (e in edits.sortedByDescending { it.offset }) {
+                out = out.substring(0, e.offset) + e.newText + out.substring(e.offset + e.oldLength)
+            }
+            out
+        }
 
     private fun providers(): List<ActionProvider> = listOf(
         GenerateConstructorActionProvider(),

@@ -260,6 +260,7 @@ internal fun buildLeftPanels(
     onOpenDependencies: (String?) -> Unit,
     onOpenModuleConfig: (String?) -> Unit,
     closeDrawer: () -> Unit,
+    onOpenApkAnalyzer: (String?) -> Unit = {},
 ): List<SidebarPanel> {
     val filesTitle = stringResource(Res.string.edchrome_files)
     val searchTitle = stringResource(Res.string.search)
@@ -360,6 +361,7 @@ private fun FilesPanelContent(
         canExport = fileActions.canExport,
         onExport = { node -> node.filePath?.let { fileActions.exportFile(it) } },
         onConvertToKotlin = { node -> node.filePath?.let(state::requestConvertToKotlin) },
+        onAnalyzeApk = { node -> closeDrawer(); node.filePath?.let(onOpenApkAnalyzer) },
         canModify = true,
         onRename = { onFileOp(FileOpRequest(it, FileOpKind.Rename)) },
         onMove = { onFileOp(FileOpRequest(it, FileOpKind.Move)) },
@@ -433,11 +435,13 @@ internal fun ExpandedLayout(
     fileActions: FileActions,
     /** Opens the full-screen Run terminal, where the Appearance setting puts runs instead of a pane. */
     onOpenRun: () -> Unit = {},
+    onOpenApkAnalyzer: (String?) -> Unit = {},
 ) {
     val leftPanels = buildLeftPanels(
         state, fileActions, indexStatus.building,
         onNewFile, onNewFolder, onNewResource, onNewImageAsset, onNewSource, onFileOp, onOpenDependencies, onOpenModuleConfig,
         closeDrawer = {}, // desktop panes are persistent — never auto-collapse
+        onOpenApkAnalyzer = onOpenApkAnalyzer,
     )
     val rightPanels = pluginPanels(ToolWindowAnchor.RIGHT, state.backend, state.active?.path)
     val moreLabel = stringResource(Res.string.edchrome_more)
@@ -478,6 +482,7 @@ internal fun ExpandedLayout(
     // resolved from the registry like the phone's More sheet that lists them there.
     val stripeHost = editorActionHost(
         state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject,
+        onOpenApkAnalyzer = onOpenApkAnalyzer,
         onDone = {},
     )
     UiPluginHost.ensureLoaded()
@@ -556,8 +561,8 @@ internal fun ExpandedLayout(
                 KeyboardAccessory(state, WindowInsets.ime.getBottom(LocalDensity.current) > 0)
             }
         }
-        DestinationSheets(state, onOpenModuleConfig, onOpenDependencies, onToggleTheme, onOpenHub, onOpenIconManager, onCloseProject, fileActions, logsAsSheet = false)
-        PaletteOverlay(state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject)
+        DestinationSheets(state, onOpenModuleConfig, onOpenDependencies, onToggleTheme, onOpenHub, onOpenIconManager, onCloseProject, fileActions, logsAsSheet = false, onOpenApkAnalyzer = onOpenApkAnalyzer)
+        PaletteOverlay(state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject, onOpenApkAnalyzer = onOpenApkAnalyzer)
         ToolWindowDragGhost()
     }
     }
@@ -829,6 +834,7 @@ internal fun CompactLayout(
     onOpenModuleConfig: (String?) -> Unit,
     onCloseProject: () -> Unit,
     fileActions: FileActions,
+    onOpenApkAnalyzer: (String?) -> Unit = {},
 ) {
     // Hide the bottom nav while the soft keyboard is up, so the editor gets the full height and the user can
     // focus on the code being typed (the nav is one swipe/back away). The IME inset is read raw — directly,
@@ -876,6 +882,7 @@ internal fun CompactLayout(
         state, fileActions, indexStatus.building,
         onNewFile, onNewFolder, onNewResource, onNewImageAsset, onNewSource, onFileOp, onOpenDependencies, onOpenModuleConfig,
         closeDrawer = { state.selectedLeftPanel = null }, // a navigating action closes the drawer on phone
+        onOpenApkAnalyzer = onOpenApkAnalyzer,
     )
     // The panels' saveable state (their scroll positions above all), held out here where it survives the
     // drawer: a closed drawer composes no panel at all, so this is what reopens one where it was left.
@@ -999,8 +1006,8 @@ internal fun CompactLayout(
             }
         }
 
-        DestinationSheets(state, onOpenModuleConfig, onOpenDependencies, onToggleTheme, onOpenHub, onOpenIconManager, onCloseProject, fileActions, logsAsSheet = true)
-        PaletteOverlay(state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject)
+        DestinationSheets(state, onOpenModuleConfig, onOpenDependencies, onToggleTheme, onOpenHub, onOpenIconManager, onCloseProject, fileActions, logsAsSheet = true, onOpenApkAnalyzer = onOpenApkAnalyzer)
+        PaletteOverlay(state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject, onOpenApkAnalyzer = onOpenApkAnalyzer)
         // Right-edge tool-window drawer (the phone counterpart of the desktop right pane + rail). Self-gates on
         // there being a RIGHT tool window, so it lays down nothing when no plugin contributes one.
         RightToolOverlay(state)

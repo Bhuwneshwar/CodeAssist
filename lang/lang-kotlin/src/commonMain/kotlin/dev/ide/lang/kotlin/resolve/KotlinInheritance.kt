@@ -253,6 +253,33 @@ internal fun KotlinResolver.isFinalMember(m: KotlinSymbol): Boolean {
 fun KotlinResolver.unimplementedAbstractMembers(cls: KtClassOrObject): List<KotlinSymbol> =
     unimplementedFrom(cls, resolvedSupertypeMembers(cls) ?: return emptyList())
 
+/**
+ * Concrete overridable methods inherited by [cls] (non-abstract, non-final, non-private) not already
+ * declared on [cls], including `kotlin.Any` (`equals`, `hashCode`, `toString`) when not yet overridden.
+ * Used by the "Override methods" code-generation intention.
+ */
+fun KotlinResolver.overridableSuperMembers(cls: KtClassOrObject): List<KotlinSymbol> {
+    val provided = HashSet(ownMemberKeys(cls))
+    val closure = resolvedSupertypeMembers(cls).orEmpty()
+    val candidates = LinkedHashMap<String, KotlinSymbol>()
+    for (m in closure) {
+        if (m.kind != SymbolKind.METHOD || !m.isImplementableMember()) continue
+        if (Modifier.ABSTRACT in m.modifiers || Modifier.FINAL in m.modifiers || Modifier.PRIVATE in m.modifiers) continue
+        val key = memberKey(m)
+        if (key !in provided) candidates.getOrPut(key) { m }
+    }
+    // Always include Any's overridable methods if not already overridden/generated.
+    val anyMembers = service.ownAndInheritedMembers("kotlin.Any")
+    for (m in anyMembers) {
+        if (m.kind != SymbolKind.METHOD || m.name !in ANY_OVERRIDABLE) continue
+        val key = memberKey(m)
+        if (key !in provided) candidates.getOrPut(key) { m }
+    }
+    return candidates.values.toList()
+}
+
+private val ANY_OVERRIDABLE = setOf("toString", "equals", "hashCode")
+
 /** [members] of [cls]'s supertype closure as the class's supertype list instantiates them: `: CustomStyle<StyleScope>`
  *  turns `fun S.applyStyle()` into `fun StyleScope.applyStyle()` and `: Comparable<Foo>` types `compareTo`'s
  *  parameter as `Foo`. For generating override stubs; a member no written supertype reaches is kept as given. */

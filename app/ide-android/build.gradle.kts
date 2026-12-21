@@ -641,9 +641,8 @@ android {
     compileSdkMinor = 1
 
     defaultConfig {
-        // The Play Store identity (immutable once published). The Kotlin source package (namespace,
-        // above) stays dev.ide.android — that's an internal build detail, independent of applicationId.
-        applicationId = "com.tyron.code"
+        // RebyB Code Assist fork identity (distinct from upstream com.tyron.code per TRADEMARKS.md).
+        applicationId = "com.rebyb.codeassist"
         // The real engine (project-model-impl/lang-jdt/...) leans on java.nio.file (Path/Files/walk),
         // which is API 26+. Targeting 26 keeps it native and avoids core-library desugaring complexity.
         minSdk = 26

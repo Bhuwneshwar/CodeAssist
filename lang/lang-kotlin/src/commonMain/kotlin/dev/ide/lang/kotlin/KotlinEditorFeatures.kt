@@ -611,6 +611,44 @@ class KotlinEditorFeatures(
     }
 
     /**
+     * Concrete superclass `override` stubs (e.g. `Activity.onCreate`, `toString`, `equals`, `hashCode`)
+     * delegating to `super.<name>(...)`. Skips `Any` members when the class already declares properties so
+     * property-based `equals`/`hashCode`/`toString` generators remain the primary offer.
+     */
+    fun overrideMethodFixes(file: VirtualFile, offset: Int): List<KotlinImportFix> {
+        val parsed = parsedFor(file.path) ?: return emptyList()
+        refreshOverlay(); syncFocal(parsed)
+        val ktFile = parsed.ktFile
+        val cls = classCovering(ktFile, offset) ?: return emptyList()
+        if (cls is KtClass && (cls.isData() || cls.isInterface() || cls.isEnum() || cls.isAnnotation())) return emptyList()
+        val resolver = KotlinResolver(ktFile, parsed, service)
+        val hasProps = (cls as? KtClass)?.let { k ->
+            k.primaryConstructor?.valueParameters?.any { it.hasValOrVar() } == true ||
+                k.body?.properties?.isNotEmpty() == true
+        } == true
+        val rawCandidates = resolver.overridableSuperMembers(cls)
+            .let { resolver.asSeenFromSupertypes(cls, it) }
+            .filterNot { hasProps && it.name in setOf("equals", "hashCode", "toString") }
+            .take(10)
+        if (rawCandidates.isEmpty()) return emptyList()
+        val text = ktFile.text
+        val baseIndent = lineIndentOf(text, cls.textRange.startOffset)
+        val memberIndent = "$baseIndent    "
+        val body = cls.body
+        return rawCandidates.map { m ->
+            val stub = memberIndent + KotlinCompletionItems.overrideSuperDelegateText(m).replace("\n", "\n$memberIndent")
+            val edit = if (body != null) {
+                val at = (body.rBrace?.textRange?.startOffset ?: body.textRange.endOffset)
+                val lead = if (body.declarations.isEmpty()) "" else "\n"
+                DocumentEdit(at, 0, "$lead$stub\n$baseIndent")
+            } else {
+                DocumentEdit(cls.textRange.endOffset, 0, " {\n$stub\n$baseIndent}")
+            }
+            KotlinImportFix("Override '${KotlinCompletionItems.overrideDisplayLabel(m)}'", listOf(edit))
+        }
+    }
+
+    /**
      * The `suspend`-modifier quick-fix for a `kt.suspendOverride` diagnostic anchored at [offset] (the member
      * name): add `suspend` to an override that must have it, or remove it from one that must not. The mismatch
      * is RE-DERIVED here ([KotlinResolver.suspendMismatchFor]) rather than read off the diagnostic, so a stale

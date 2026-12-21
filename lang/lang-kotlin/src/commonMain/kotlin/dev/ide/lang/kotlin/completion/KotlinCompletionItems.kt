@@ -196,6 +196,31 @@ internal object KotlinCompletionItems {
         }
     }
 
+    /** `override fun ...` calling `super.<name>(...)` for a concrete superclass method, or `super.<name>` for a property. */
+    fun overrideSuperDelegateText(m: KotlinSymbol, isVar: Boolean = false): String {
+        val header = overrideHeader(m, isVar)
+        if (m.kind != SymbolKind.METHOD) {
+            return if (isVar) "$header\n    get() = super.${m.name}\n    set(value) { super.${m.name} = value }"
+            else "$header\n    get() = super.${m.name}"
+        }
+        val raw = m.signature?.removePrefix("(")?.substringBeforeLast(')') ?: ""
+        val parts = splitParams(raw)
+        val args = parts.mapIndexedNotNull { i, part ->
+            val pName = part.substringBefore(':').trim().takeIf { it.isNotEmpty() } ?: return@mapIndexedNotNull null
+            if (i == m.varargParamIndex) "*$pName" else pName
+        }.joinToString(", ")
+        val ret = (m.type as? KotlinType)?.toString()?.takeIf { it.isNotBlank() && it != "Unit" }
+        val call = if (ret == null) "super.${m.name}($args)" else "return super.${m.name}($args)"
+        return "$header {\n    $call\n}"
+    }
+
+    /** Concise parameter signature `(Int, String)` for an override menu label. */
+    fun overrideDisplayLabel(m: KotlinSymbol): String {
+        if (m.kind != SymbolKind.METHOD) return m.name
+        val params = paramListOf(m.signature, m.varargParamIndex)
+        return "${m.name}$params"
+    }
+
     /**
      * An `override fun/val …` stub for an inherited member, body `TODO(...)`, with the caret selecting the TODO.
      * [indent] is the member line's leading whitespace, prepended to the stub's continuation lines so a nested

@@ -59,10 +59,12 @@ internal fun PaletteOverlay(
     onOpenDependencies: (String?) -> Unit,
     onOpenModuleConfig: (String?) -> Unit,
     onCloseProject: () -> Unit,
+    onOpenApkAnalyzer: (String?) -> Unit = {},
 ) {
     val pluginNavigator = LocalPluginNavigator.current
     val paletteHost = editorActionHost(
         state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject,
+        onOpenApkAnalyzer = onOpenApkAnalyzer,
         onDone = { state.paletteOpen = false },
     )
     // A scope set by a go-to shortcut lasts for that opening only; the toolbar button opens on All.
@@ -106,6 +108,7 @@ internal fun editorActionHost(
     onOpenDependencies: (String?) -> Unit,
     onOpenModuleConfig: (String?) -> Unit,
     onCloseProject: () -> Unit,
+    onOpenApkAnalyzer: (String?) -> Unit = {},
     onDone: () -> Unit,
 ): UiActionHost = object : UiActionHost {
     override val backend: IdeBackend = state.backend
@@ -116,6 +119,7 @@ internal fun editorActionHost(
             UiDestinations.MODULES -> onOpenModuleConfig(null)
             UiDestinations.DEPENDENCIES -> onOpenDependencies(null)
             UiDestinations.ICONS -> onOpenIconManager()
+            UiDestinations.APK_ANALYZER -> onOpenApkAnalyzer(null)
             UiDestinations.LOGS -> state.logsOpen = true
             UiDestinations.PROJECTS -> onCloseProject()
         }
@@ -140,6 +144,7 @@ internal fun DestinationSheets(
     fileActions: FileActions,
     /** The phone shows the Logs viewer as a sheet; the wide layout docks it in the bottom pane instead. */
     logsAsSheet: Boolean,
+    onOpenApkAnalyzer: (String?) -> Unit = {},
 ) {
     // Outlives the sheet: a plugin row closes the sheet as it runs, and a scope inside it would cancel the run.
     val actionScope = rememberCoroutineScope()
@@ -150,6 +155,7 @@ internal fun DestinationSheets(
         val moreHost = remember(state) {
             editorActionHost(
                 state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject,
+                onOpenApkAnalyzer = onOpenApkAnalyzer,
                 onDone = { state.moreOpen = false },
             )
         }

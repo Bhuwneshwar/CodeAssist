@@ -773,7 +773,7 @@ enum class RunStatus { Idle, Running, Succeeded, Failed }
 
 enum class StepStatus { Pending, Running, Done, UpToDate, NoSource, Skipped, Failed }
 
-data class BuildStepUi(val name: String, val status: StepStatus)
+data class BuildStepUi(val name: String, val status: StepStatus, val durationMs: Long = 0L)
 
 /**
  * A structured diagnostic streamed from a build tool (compiler / aapt2 / d8 / signer) while the build

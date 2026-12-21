@@ -185,6 +185,8 @@ object KotlinAnalysisSupport {
         extensions.register(ACTION_PROVIDER_EP, KotlinExtractFunctionActionProvider(), plugin)
         extensions.register(ACTION_PROVIDER_EP, KotlinGenerateEqualsActionProvider(), plugin)
         extensions.register(ACTION_PROVIDER_EP, KotlinGenerateToStringActionProvider(), plugin)
+        extensions.register(ACTION_PROVIDER_EP, KotlinGenerateConstructorActionProvider(), plugin)
+        extensions.register(ACTION_PROVIDER_EP, KotlinGenerateOverrideActionProvider(), plugin)
         // Rewrites between equivalent spellings (see KotlinIntentions).
         extensions.register(ACTION_PROVIDER_EP, KotlinInvertIfActionProvider(), plugin)
         extensions.register(ACTION_PROVIDER_EP, KotlinFlipBinaryActionProvider(), plugin)

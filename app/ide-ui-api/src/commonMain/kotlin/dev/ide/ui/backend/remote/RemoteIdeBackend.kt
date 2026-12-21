@@ -2224,10 +2224,12 @@ internal fun r81(i: RemoteIn): dev.ide.ui.backend.BuildState = dev.ide.ui.backen
 internal fun w82(o: RemoteOut, v: dev.ide.ui.backend.BuildStepUi) {
     o.string(v.name)
     o.int(v.status.ordinal)
+    o.long(v.durationMs)
 }
 internal fun r82(i: RemoteIn): dev.ide.ui.backend.BuildStepUi = dev.ide.ui.backend.BuildStepUi(
     name = i.str(),
     status = dev.ide.ui.backend.StepStatus.entries[i.int()],
+    durationMs = i.long(),
 )
 
 internal fun w83(o: RemoteOut, v: dev.ide.ui.backend.BuildLogLine) {

@@ -12,7 +12,9 @@ import dev.ide.lang.dom.TextRange
 import dev.ide.lang.kotlin.analysis.KotlinBracesActionProvider
 import dev.ide.lang.kotlin.analysis.KotlinExplicitTypeActionProvider
 import dev.ide.lang.kotlin.analysis.KotlinExtractFunctionActionProvider
+import dev.ide.lang.kotlin.analysis.KotlinGenerateConstructorActionProvider
 import dev.ide.lang.kotlin.analysis.KotlinGenerateEqualsActionProvider
+import dev.ide.lang.kotlin.analysis.KotlinGenerateOverrideActionProvider
 import dev.ide.lang.kotlin.analysis.KotlinGenerateToStringActionProvider
 import dev.ide.lang.kotlin.analysis.KotlinFunctionBodyActionProvider
 import dev.ide.lang.kotlin.analysis.KotlinIntroduceVariableActionProvider
@@ -425,6 +427,25 @@ class KotlinEditorActionsTest {
             titles("package demo\nfun f() {\n    println|(\"a\")\n}\n", KotlinExtractFunctionActionProvider())
                 .isEmpty(),
         )
+    }
+
+    @Test
+    fun generatesSecondaryConstructorFromBodyProperties() {
+        val src = "package demo\nclass User {\n    val id: Int\n    var name: String\n    |\n}\n"
+        val out = apply(src, KotlinGenerateConstructorActionProvider(), "Generate secondary constructor")
+        assertTrue("constructor(id: Int, name: String) {" in out, out)
+        assertTrue("this.id = id" in out, out)
+        assertTrue("this.name = name" in out, out)
+    }
+
+    @Test
+    fun overridesSuperclassOpenMethod() {
+        val src = "package demo\nopen class Base { open fun greet(n: Int): String = \"\" }\nclass Child : Base() {\n    |\n}\n"
+        val offered = titles(src, KotlinGenerateOverrideActionProvider())
+        assertTrue(offered.any { it.startsWith("Override 'greet(") }, "offered=$offered")
+        val out = apply(src, KotlinGenerateOverrideActionProvider(), offered.first { it.startsWith("Override 'greet(") })
+        assertTrue("override fun greet(n: Int): String" in out, out)
+        assertTrue("return super.greet(n)" in out, out)
     }
 
     // ---- harness ----------------------------------------------------------------------------------

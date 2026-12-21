@@ -207,6 +207,8 @@ fun FileNavigator(
     onExport: (TreeNode) -> Unit = {},
     /** Convert a Java source file to Kotlin; offered on `.java` files when set. */
     onConvertToKotlin: ((TreeNode) -> Unit)? = null,
+    /** Open the APK Analyzer on an `.apk` file; offered on `.apk` rows when set. */
+    onAnalyzeApk: ((TreeNode) -> Unit)? = null,
     canModify: Boolean = false,
     onRename: (TreeNode) -> Unit = {},
     onMove: (TreeNode) -> Unit = {},
@@ -254,6 +256,7 @@ fun FileNavigator(
         canExport,
         onExport,
         onConvertToKotlin,
+        onAnalyzeApk,
     )
     val rootDir = root.dirPath
     val selection = LocalTreeStateSeed.current?.selection ?: remember { TreeSelection() }
@@ -655,6 +658,7 @@ private class FileRowActions(
     val canExport: Boolean = false,
     val onExport: (TreeNode) -> Unit = {},
     val onConvertToKotlin: ((TreeNode) -> Unit)? = null,
+    val onAnalyzeApk: ((TreeNode) -> Unit)? = null,
 )
 
 /** The label shown in the scope dropdown for a view mode. */
@@ -1263,6 +1267,10 @@ private fun RowMenuItems(
         val convert = ctx.onConvertToKotlin
         if (convert != null && node.kind == NodeKind.File && node.filePath?.endsWith(".java") == true) {
             FileActionItem(CaIcons.code, stringResource(Res.string.filetree_convert_to_kotlin)) { close(); convert(node) }
+        }
+        val analyzeApk = ctx.onAnalyzeApk
+        if (analyzeApk != null && node.kind == NodeKind.File && node.filePath?.endsWith(".apk", ignoreCase = true) == true) {
+            FileActionItem(CaIcons.box, "Analyze APK") { close(); analyzeApk(node) }
         }
     }
     if (grouped) {
