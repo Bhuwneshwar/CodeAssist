@@ -65,8 +65,8 @@ class ExtRegistryTest {
         // found nothing and there was no way to tell missing from elsewhere.
         assertEquals(
             listOf(
-                "ui.hub", "ui.modules", "ui.icons", "ui.dependencies", "ui.apkAnalyzer",
-                "ui.reindex", "ui.logs", "ui.toggleTheme", "ui.closeProject",
+                "ui.hub", "ui.modules", "ui.icons", "ui.dependencies",
+                "ui.reindex", "ui.apkAnalyzer", "ui.logs", "ui.toggleTheme", "ui.closeProject",
             ),
             ids,
             "the palette's UI-navigation commands resolve from the registry, in order",
