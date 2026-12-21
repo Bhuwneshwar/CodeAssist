@@ -1,0 +1,46 @@
+name: Phase 1 & IDE Suites
+
+on:
+  workflow_dispatch:
+
+env:
+  JAVA_VERSION: "25"
+
+jobs:
+  verify:
+    name: Verify RebyB Code Assist Suites
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 platforms;android-36.1 build-tools;36.0.0"
+
+      - name: Disable Kotlin incremental compilation (CI)
+        run: |
+          mkdir -p ~/.gradle
+          echo "kotlin.incremental=false" >> ~/.gradle/gradle.properties
+
+      - name: Run Java & Kotlin language suites
+        run: ./gradlew :lang-java:test :lang-kotlin:jvmTest --console=plain --stacktrace
+
+      - name: Run IDE UI multiplatform desktop suites
+        run: >-
+          ./gradlew :ide-ui-api:desktopTest :ide-ui-components:desktopTest
+          :ide-ui-screens:desktopTest --console=plain --stacktrace
+
+      - name: Run ApkAnalyzer & core guard tests
+        run: >-
+          ./gradlew :ide-core:test --tests '*ApkAnalyzerTest*'
+          --tests '*IndexFormatFingerprintTest*' --console=plain --stacktrace
