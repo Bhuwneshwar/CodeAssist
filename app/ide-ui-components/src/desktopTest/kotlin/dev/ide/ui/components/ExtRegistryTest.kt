@@ -65,7 +65,7 @@ class ExtRegistryTest {
         // found nothing and there was no way to tell missing from elsewhere.
         assertEquals(
             listOf(
-                "ui.hub", "ui.modules", "ui.icons", "ui.dependencies",
+                "ui.hub", "ui.modules", "ui.icons", "ui.dependencies", "ui.apkAnalyzer",
                 "ui.reindex", "ui.logs", "ui.toggleTheme", "ui.closeProject",
             ),
             ids,
