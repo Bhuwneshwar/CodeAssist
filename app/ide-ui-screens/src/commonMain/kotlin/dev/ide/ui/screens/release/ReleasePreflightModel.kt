@@ -122,6 +122,7 @@ object ReleasePreflightModel {
         // 6. Release Signing Keystore
         val releaseAssign = signing?.assignments?.firstOrNull { it.buildType.equals("release", ignoreCase = true) }
         val ks = releaseAssign?.keystoreId?.let { id -> signing.keystores.firstOrNull { it.id == id } }
+        val validUntil = ks?.validUntilEpochMs
         val thirtyDaysMs = 30L * 24L * 60L * 60L * 1000L
         checks += when {
             releaseAssign?.keystoreId == null -> PreflightCheck(
@@ -129,12 +130,12 @@ object ReleasePreflightModel {
                 "No release keystore assigned to :$moduleName; Play Store requires a non-debug upload key.",
                 PreflightStatus.FAIL, "Keystores", ACTION_KEYSTORE,
             )
-            ks?.validUntilEpochMs != null && ks.validUntilEpochMs < nowEpochMs -> PreflightCheck(
+            validUntil != null && validUntil < nowEpochMs -> PreflightCheck(
                 "signing", "Release Keystore Expired",
                 "Keystore '${ks.name}' certificate has expired.",
                 PreflightStatus.FAIL, "Keystores", ACTION_KEYSTORE,
             )
-            ks?.validUntilEpochMs != null && ks.validUntilEpochMs < nowEpochMs + thirtyDaysMs -> PreflightCheck(
+            validUntil != null && validUntil < nowEpochMs + thirtyDaysMs -> PreflightCheck(
                 "signing", "Keystore Expiring Soon",
                 "Keystore '${ks.name}' expires within 30 days.",
                 PreflightStatus.WARN, "Keystores", ACTION_KEYSTORE,
