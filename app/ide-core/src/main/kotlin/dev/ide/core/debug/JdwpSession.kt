@@ -588,15 +588,14 @@ class JdwpSession private constructor(
         val parts = expression.trim().split('.').filter { it.isNotEmpty() }
         if (parts.isEmpty()) return "" to "void"
         val vars = getFrameVariables(frame)
-        var current = vars.firstOrNull { it.name == parts[0] }
-        if (current == null && parts[0] != "this") {
-            val thisVar = vars.firstOrNull { it.name == "this" }
-            if (thisVar != null) {
-                current = inspectObjectChildren(thisVar.objectId, thisVar.tag, "this")
-                    .firstOrNull { it.name == parts[0] }
-            }
-        }
-        if (current == null) return "<not found>" to "?"
+        var current: JdwpVariable = vars.firstOrNull { it.name == parts[0] }
+            ?: (if (parts[0] != "this") {
+                vars.firstOrNull { it.name == "this" }?.let { thisVar ->
+                    inspectObjectChildren(thisVar.objectId, thisVar.tag, "this")
+                        .firstOrNull { it.name == parts[0] }
+                }
+            } else null)
+            ?: return "<not found>" to "?"
         for (idx in 1 until parts.size) {
             if (!current.expandable || current.objectId == 0L) return "<cannot dereference ${parts[idx]}>" to "?"
             current = inspectObjectChildren(current.objectId, current.tag, current.id)
