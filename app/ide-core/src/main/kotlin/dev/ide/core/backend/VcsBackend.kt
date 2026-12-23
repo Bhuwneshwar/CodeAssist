@@ -885,7 +885,7 @@ internal class VcsBackend(private val ctx: BackendContext) : VcsService {
         VcsOperation.BISECT -> UiVcsStatus.OP_BISECT
     }
 
-    private companion object {
+    companion object {
         const val VCS_DIR = "vcs"
         const val SHORT_ID = 7
 
