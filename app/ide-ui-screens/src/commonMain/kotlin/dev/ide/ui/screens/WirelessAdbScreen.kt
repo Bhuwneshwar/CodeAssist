@@ -112,7 +112,6 @@ fun WirelessAdbScreen(
 
     ExpressiveScaffold(
         title = "Wireless ADB & Shell",
-        subtitle = state.connectedLabel?.let { "$it · ${state.connectedHostPort.orEmpty()}" } ?: "On-device Wireless Debugging",
         onBack = onBack,
         actions = {
             if (bridge.supported) {
@@ -348,7 +347,7 @@ private fun ConnectAndPairTab(
                         AdbActionPill("Connect", accent = false) {
                             onConnect(dev.host, dev.lastConnectPort, dev.tlsEnabled, dev.label)
                         }
-                        IconButtonCa(CaIcons.trash, "Forget device") { onForget(dev.id) }
+                        IconButtonCa(CaIcons.trash, "Forget device", onClick = { onForget(dev.id) })
                     }
                 }
             }
@@ -499,10 +498,10 @@ private fun SystemLogcatTab(
                     },
                 )
             }
-            IconButtonCa(CaIcons.trash, "Clear logcat") { lines.clear() }
-            IconButtonCa(CaIcons.copy, "Copy logcat") {
+            IconButtonCa(CaIcons.trash, "Clear logcat", onClick = { lines.clear() })
+            IconButtonCa(CaIcons.copy, "Copy logcat", onClick = {
                 clipboard.setText(AnnotatedString(shown.joinToString("\n")))
-            }
+            })
         }
 
         Row(
