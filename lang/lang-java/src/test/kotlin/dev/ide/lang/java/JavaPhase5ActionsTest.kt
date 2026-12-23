@@ -10,6 +10,7 @@ import dev.ide.lang.dom.ParsedFile
 import dev.ide.lang.dom.TextRange
 import dev.ide.lang.java.analysis.JavaExtractConstantActionProvider
 import dev.ide.lang.java.analysis.JavaSafeDeleteActionProvider
+import dev.ide.lang.java.env.JavaEnvironment
 import dev.ide.model.Module
 import dev.ide.vfs.VirtualFile
 import dev.ide.vfs.local.LocalFileSystem

@@ -492,8 +492,8 @@ fun ComposePreviewPane(
                                                 host.Preview(
                                                     path = path,
                                                     preview = current,
-                                                    source = renderText,
-                                                    night = spec.night,
+                                                    text = renderText,
+                                                    dark = spec.night,
                                                     onProblems = { if (tileIdx == 0 && !spec.night) problems = it },
                                                     onBusy = { b -> if (tileIdx == 0 && !spec.night) busy = b },
                                                     modifier = Modifier.fillMaxWidth(),
