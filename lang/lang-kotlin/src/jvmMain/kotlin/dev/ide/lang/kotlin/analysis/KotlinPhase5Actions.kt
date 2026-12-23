@@ -45,9 +45,9 @@ class KotlinExtractConstantActionProvider : ActionProvider {
     override val languages = KOTLIN_LANG
 
     override fun actions(ctx: EditorActionContext): List<QuickFix> {
-        val primary = (ctx.node as? KotlinDomNode)?.psi ?: return emptyList()
         val text = ctx.target.parsed.text()
-        val literal = findExtractableLiteral(primary, ctx.range.start, ctx.range.end, text)
+        val primary = (ctx.node as? KotlinDomNode)?.psi
+        val literal = primary?.let { findExtractableLiteral(it, ctx.range.start, ctx.range.end, text) }
             ?: if (ctx.range.start == ctx.range.end && ctx.range.start > 0) {
                 val leftPsi = (ctx.target.parsed.nodeAt(ctx.range.start - 1) as? KotlinDomNode)?.psi
                 leftPsi?.let { findExtractableLiteral(it, ctx.range.start - 1, ctx.range.start, text) }
