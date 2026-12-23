@@ -182,5 +182,5 @@ object AdbDeviceOps {
         fun sendCtrlC()
     }
 
-    internal fun shellQuote(s: String): String = "'" + s.replace("'", "'\"'\"'") + "'"
+    fun shellQuote(s: String): String = "'" + s.replace("'", "'\"'\"'") + "'"
 }

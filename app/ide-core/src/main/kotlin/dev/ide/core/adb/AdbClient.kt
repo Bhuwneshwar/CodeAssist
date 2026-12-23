@@ -54,8 +54,9 @@ class AdbClient private constructor(
                         A_WRTE -> {
                             val stream = streams[pkt.arg1]
                             if (stream != null) {
-                                stream.onData(pkt.payload)
+                                // Acknowledge receipt before waking consumer so follow-up writes/closes follow wire order.
                                 sendPacket(A_OKAY, pkt.arg1, pkt.arg0, ByteArray(0))
+                                stream.onData(pkt.payload)
                             }
                         }
                         A_CLSE -> {
@@ -272,7 +273,7 @@ class AdbClient private constructor(
         }
 
         override fun close() {
-            if (!streamClosed.compareAndSet(true, true)) return
+            if (!streamClosed.compareAndSet(false, true)) return
             streams.remove(localId)
             inbound.offer(EOF_MARKER)
             okaySignals.offer(Unit)
