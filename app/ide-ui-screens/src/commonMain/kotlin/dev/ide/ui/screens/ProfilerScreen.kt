@@ -165,7 +165,7 @@ fun ProfilerContent(
                 label = if (state.recording) "Recording" else "Record",
                 icon = if (state.recording) CaIcons.pause else CaIcons.play,
                 active = state.recording,
-                activeColor = Ide.colors.error,
+                activeColor = MaterialTheme.colorScheme.error,
                 onClick = { bridge.setRecording(!state.recording) },
             )
             ProfilerPill(

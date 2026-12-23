@@ -17,7 +17,7 @@ import java.nio.file.Path
 /**
  * Pure-JVM Hybrid Gradle Runner (Phase 4):
  * 1. Detects `.git/config` `origin` GitHub repository slug + `.git/HEAD` current branch.
- * 2. Discovers `.github/workflows/*.yml`, generates a starter Android Gradle CI workflow, dispatches
+ * 2. Discovers `.github/workflows/<name>.yml`, generates a starter Android Gradle CI workflow, dispatches
  *    `workflow_dispatch`, and polls workflow runs, job steps, and uploaded artifacts via GitHub REST API.
  * 3. Runs local shell Gradle commands (`./gradlew ...` / custom tasks) with live line streaming when a
  *    local Gradle wrapper or Termux Gradle installation is available.
@@ -122,7 +122,7 @@ object HybridGradleRunner {
         return null
     }
 
-    /** Scan local `.github/workflows/*.yml|yaml` files in [projectRoot]. */
+    /** Scan local `.github/workflows` YAML files in [projectRoot]. */
     fun discoverLocalWorkflows(projectRoot: Path?): List<WorkflowDef> {
         if (projectRoot == null) return emptyList()
         val dir = projectRoot.resolve(".github").resolve("workflows")

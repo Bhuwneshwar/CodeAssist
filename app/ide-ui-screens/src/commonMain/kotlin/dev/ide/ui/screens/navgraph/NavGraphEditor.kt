@@ -66,7 +66,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * Contributes the Android Studio-style **Visual Navigation Graph Editor** (`res/navigation/*.xml`) as an
+ * Contributes the Android Studio-style **Visual Navigation Graph Editor** (`res/navigation/<name>.xml`) as an
  * [EditorPreviewContribution] so opening any Navigation XML file seamlessly unlocks Code / Design / Split views
  * backed directly by the live editor text buffer.
  */
@@ -392,8 +392,8 @@ fun NavGraphDesigner(ctx: EditorPreviewContext) {
                                     commitDoc(NavGraphCodec.removeAction(doc, selectedAction.id))
                                     selectedActionId = null
                                 },
-                                fill = Ide.colors.error.copy(alpha = 0.16f),
-                                textColor = Ide.colors.error,
+                                fill = MaterialTheme.colorScheme.error.copy(alpha = 0.16f),
+                                textColor = MaterialTheme.colorScheme.error,
                             )
                         }
                     }
@@ -442,8 +442,8 @@ fun NavGraphDesigner(ctx: EditorPreviewContext) {
                                         commitDoc(NavGraphCodec.removeDestination(doc, selectedDest.id))
                                         selectedDestId = null
                                     },
-                                    fill = Ide.colors.error.copy(alpha = 0.16f),
-                                    textColor = Ide.colors.error,
+                                    fill = MaterialTheme.colorScheme.error.copy(alpha = 0.16f),
+                                    textColor = MaterialTheme.colorScheme.error,
                                 )
                             }
                         }

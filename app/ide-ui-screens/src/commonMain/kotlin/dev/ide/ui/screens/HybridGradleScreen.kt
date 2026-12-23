@@ -172,7 +172,7 @@ fun HybridGradleContent(
             Text(msg, style = MaterialTheme.typography.labelSmall, color = Ide.colors.success, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         state.errorMessage?.let { err ->
-            Text(err, style = MaterialTheme.typography.labelSmall, color = Ide.colors.error, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(err, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
 
         if (!bridge.supported) {
@@ -260,7 +260,7 @@ fun HybridGradleContent(
                                 val stLabel = run.conclusion.ifBlank { run.status }
                                 val stColor = when (stLabel) {
                                     "success" -> Ide.colors.success
-                                    "failure", "cancelled" -> Ide.colors.error
+                                    "failure", "cancelled" -> MaterialTheme.colorScheme.error
                                     else -> Ide.colors.warning
                                 }
                                 Chip(text = stLabel, fill = stColor.copy(alpha = 0.16f), textColor = stColor)

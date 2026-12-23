@@ -56,7 +56,7 @@ data class NavGraphDocument(
 )
 
 /**
- * Pure multiplatform Jetpack Navigation XML (`res/navigation/*.xml`) codec and graph mutator.
+ * Pure multiplatform Jetpack Navigation XML (`res/navigation/<name>.xml`) codec and graph mutator.
  * Parses `<navigation>`, `<fragment>`, `<activity>`, `<dialog>`, `<include>`, `<action>`, `<argument>`,
  * and `<deepLink>`, computes clean default coordinates when absent, and serializes back to formatted AndroidX XML.
  */
