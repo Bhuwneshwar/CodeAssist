@@ -37,12 +37,13 @@ jobs:
 
       - name: Run IDE UI multiplatform desktop suites
         run: >-
-          ./gradlew :ide-ui-api:desktopTest :ide-ui-components:desktopTest
+          ./gradlew --max-workers=2 :ide-ui-api:desktopTest :ide-ui-components:desktopTest
           :ide-ui-editor:desktopTest :ide-ui-screens:desktopTest :ide-ui:desktopTest --console=plain --stacktrace
 
-      - name: Run Phase 1 & 2 core unit tests
+      - name: Run Phase 1, 2 & 3 core unit tests
         run: >-
-          ./gradlew :ide-core:test --tests '*ApkAnalyzerTest*'
+          ./gradlew :platform-core:jvmTest --tests '*AndroidApiFloorTest*'
+          :ide-core:test --tests '*ApkAnalyzerTest*'
           --tests '*AdbCoreTest*' --tests '*JdwpCoreTest*' --tests '*InspectorWireTest*'
           --tests '*BuildFailureKindTest*' --tests '*BuildStartTaskTest*' --tests '*BuildRuntimeSettingsTest*'
           --console=plain --stacktrace
@@ -51,11 +52,13 @@ jobs:
         if: always()
         run: |
           for f in \
+            platform/platform-core/build/test-results/jvmTest/TEST-*AndroidApiFloorTest.xml \
             app/ide-core/build/test-results/test/TEST-*.xml \
             lang/lang-java/build/test-results/test/TEST-*JavaGenerateActionsTest.xml \
             lang/lang-kotlin/build/test-results/jvmTest/TEST-*KotlinEditorActionsTest.xml \
             app/ide-ui-screens/build/test-results/desktopTest/TEST-*MoreMenuActionTest.xml \
             app/ide-ui-screens/build/test-results/desktopTest/TEST-*TreeApkInstallTest.xml \
+            app/ide-ui-screens/build/test-results/desktopTest/TEST-*PointerInputModeTest.xml \
             app/ide-ui-components/build/test-results/desktopTest/TEST-*ExtRegistryTest.xml \
             app/ide-ui-components/build/test-results/desktopTest/TEST-*RunningStepAnchorTest.xml; do
             if [ -f "$f" ]; then

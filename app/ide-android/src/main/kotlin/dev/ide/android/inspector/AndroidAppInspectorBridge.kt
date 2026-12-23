@@ -23,10 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
+import org.json.JSONObject
 
 /**
  * Android host [AppInspectorBridge]: communicates with `:applog-runtime`'s [IdeInspectorAgent] registered over
@@ -140,10 +137,10 @@ class AndroidAppInspectorBridge(
     }
 
     override suspend fun executeSql(dbName: String, sql: String) = withContext(Dispatchers.IO) {
-        val arg = buildJsonObject {
-            put("dbName", dbName)
-            put("sql", sql)
-        }.toString()
+        val arg = JSONObject()
+            .put("dbName", dbName)
+            .put("sql", sql)
+            .toString()
         val raw = callAgent(InspectorWire.CMD_QUERY_DATABASE, arg)
             ?: """{"error":"Debug app is not connected"}"""
         val res = InspectorWire.parseSqlResult(raw)
@@ -188,17 +185,16 @@ class AndroidAppInspectorBridge(
         value: String,
         remove: Boolean,
     ): String? = withContext(Dispatchers.IO) {
-        val arg = buildJsonObject {
-            put("file", file)
-            put("key", key)
-            put("type", type)
-            put("value", value)
-            put("remove", remove.toString())
-        }.toString()
+        val arg = JSONObject()
+            .put("file", file)
+            .put("key", key)
+            .put("type", type)
+            .put("value", value)
+            .put("remove", remove.toString())
+            .toString()
         val raw = callAgent(InspectorWire.CMD_EDIT_SHARED_PREF, arg) ?: return@withContext "App not connected"
         refreshSharedPrefsInternal()
-        val res = runCatching { kotlinx.serialization.json.Json.parseToJsonElement(raw) as? JsonObject }.getOrNull()
-        val err = (res?.get("error") as? JsonPrimitive)?.content
+        val err = InspectorWire.parseError(raw)
         if (err != null) _state.update { it.copy(errorMessage = err) }
         err
     }
@@ -215,8 +211,7 @@ class AndroidAppInspectorBridge(
             }
             return@withContext
         }
-        val errObj = runCatching { kotlinx.serialization.json.Json.parseToJsonElement(raw) as? JsonObject }.getOrNull()
-        val err = (errObj?.get("error") as? JsonPrimitive)?.content
+        val err = InspectorWire.parseError(raw)
         if (err != null) {
             _state.update {
                 it.copy(loading = false, layoutSnapshot = LayoutSnapshotUi(error = err))

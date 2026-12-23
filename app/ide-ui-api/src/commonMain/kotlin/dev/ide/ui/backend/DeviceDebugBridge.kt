@@ -91,7 +91,7 @@ interface DebugBridge {
     fun detach()
 
     /** Default local/desktop fallback: manages editor breakpoints reactively even when no ART JDWP target is present. */
-    class LocalOnly(override val supported: Boolean = false) : DebugBridge {
+    open class LocalOnly(override val supported: Boolean = false) : DebugBridge {
         protected val _state = MutableStateFlow(DebugUiState())
         override val state: StateFlow<DebugUiState> get() = _state
 

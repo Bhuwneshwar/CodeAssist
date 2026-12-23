@@ -93,6 +93,8 @@ object InspectorWire {
         val source: String,
     )
 
+    fun parseError(raw: String): String? = parseObj(raw)?.strOrNull("error")
+
     fun parseOverview(raw: String): OverviewData {
         val obj = parseObj(raw) ?: return OverviewData()
         return OverviewData(

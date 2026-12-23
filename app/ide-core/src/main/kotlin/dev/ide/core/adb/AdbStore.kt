@@ -44,7 +44,8 @@ class AdbStore(private val adbDir: Path) {
     fun load(): AdbPersistedState {
         if (!Files.isRegularFile(file)) return AdbPersistedState()
         return runCatching {
-            val root = Json.parseToJsonElement(Files.readString(file)).jsonObject
+            val text = String(Files.readAllBytes(file), Charsets.UTF_8)
+            val root = Json.parseToJsonElement(text).jsonObject
             val devices = (root["devices"] as? JsonArray).orEmpty().mapNotNull { el ->
                 val obj = el as? JsonObject ?: return@mapNotNull null
                 val id = obj["id"]?.jsonPrimitive?.content ?: return@mapNotNull null
@@ -92,7 +93,7 @@ class AdbStore(private val adbDir: Path) {
             )
         }
         val tmp = adbDir.resolve("adb-state.json.tmp")
-        Files.writeString(tmp, json.encodeToString(JsonObject.serializer(), root))
+        Files.write(tmp, json.encodeToString(JsonObject.serializer(), root).toByteArray(Charsets.UTF_8))
         Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
     }
 

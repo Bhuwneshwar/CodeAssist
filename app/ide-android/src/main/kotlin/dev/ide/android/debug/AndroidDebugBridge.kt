@@ -363,8 +363,8 @@ class AndroidDebugBridge(
             .onFailure { e -> _state.update { s -> s.copy(errorMessage = e.message) } }
     }
 
-    override suspend fun resume() = withContext(Dispatchers.IO) {
-        session?.resume()
+    override suspend fun resume() {
+        withContext(Dispatchers.IO) { session?.resume() }
     }
 
     override suspend fun pause() = withContext(Dispatchers.IO) {
