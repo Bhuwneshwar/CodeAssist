@@ -64,6 +64,7 @@ class JdwpCoreTest {
                     val strObjId = 0x5001L
                     var bpReqId = 0
                     var stepReqId = 0
+                    var currentCodeIndex = 0L
 
                     fun sendReply(id: Int, payload: ByteArray = ByteArray(0), err: Short = JdwpProtocol.ERR_NONE) {
                         synchronized(out) {
@@ -136,8 +137,9 @@ class JdwpCoreTest {
                                     sendReply(pkt.id, JdwpWriter().writeInt(10).toByteArray())
                                 } else if (kind == JdwpProtocol.EK_BREAKPOINT) {
                                     bpReqId = 11
+                                    currentCodeIndex = 0L
                                     sendReply(pkt.id, JdwpWriter().writeInt(bpReqId).toByteArray())
-                                    sendEvent(JdwpProtocol.EK_BREAKPOINT, bpReqId, 0L)
+                                    sendEvent(JdwpProtocol.EK_BREAKPOINT, bpReqId, currentCodeIndex)
                                 } else if (kind == JdwpProtocol.EK_SINGLE_STEP) {
                                     stepReqId = 12
                                     sendReply(pkt.id, JdwpWriter().writeInt(stepReqId).toByteArray())
@@ -149,10 +151,9 @@ class JdwpCoreTest {
                                 sendReply(pkt.id, JdwpWriter().writeString("main").toByteArray())
                             }
                             JdwpProtocol.CS_THREAD_REFERENCE to JdwpProtocol.THREAD_FRAMES -> {
-                                val lineIdx = if (stepReqId != 0) 4L else 0L
                                 val p = JdwpWriter().writeInt(1)
                                     .writeId(frameId, 8)
-                                    .writeLocation(JdwpLocation(1, clsId, methId, lineIdx), sizes)
+                                    .writeLocation(JdwpLocation(1, clsId, methId, currentCodeIndex), sizes)
                                     .toByteArray()
                                 sendReply(pkt.id, p)
                             }
@@ -174,7 +175,8 @@ class JdwpCoreTest {
                                 if (stepReqId != 0) {
                                     val sid = stepReqId
                                     stepReqId = 0
-                                    sendEvent(JdwpProtocol.EK_SINGLE_STEP, sid, 4L)
+                                    currentCodeIndex = 4L
+                                    sendEvent(JdwpProtocol.EK_SINGLE_STEP, sid, currentCodeIndex)
                                 }
                             }
                             JdwpProtocol.CS_EVENT_REQUEST to JdwpProtocol.ER_CLEAR,
