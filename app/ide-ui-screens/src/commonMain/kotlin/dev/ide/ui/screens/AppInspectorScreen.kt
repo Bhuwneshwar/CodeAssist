@@ -513,7 +513,8 @@ private fun LayoutInspectorBody(
         return
     }
     val snapshot = state.layoutSnapshot
-    if (snapshot == null || snapshot.root == null) {
+    val rootNode = snapshot?.root
+    if (snapshot == null || rootNode == null) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             InspectorPill("Capture View Hierarchy", selected = true) { onCapture() }
             Text(snapshot?.error ?: "Tap above while an Activity of your app is visible.", style = Ide.type.codeSmall, color = MaterialTheme.colorScheme.outline)
@@ -521,9 +522,9 @@ private fun LayoutInspectorBody(
         return
     }
 
-    val flatNodes = remember(snapshot.root) { flattenLayoutTree(snapshot.root) }
-    var selectedNodeId by remember(snapshot.root) { mutableStateOf(snapshot.root.id) }
-    val selected = flatNodes.firstOrNull { it.second.id == selectedNodeId }?.second ?: snapshot.root
+    val flatNodes = remember(rootNode) { flattenLayoutTree(rootNode) }
+    var selectedNodeId by remember(rootNode) { mutableStateOf(rootNode.id) }
+    val selected = flatNodes.firstOrNull { it.second.id == selectedNodeId }?.second ?: rootNode
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

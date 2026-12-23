@@ -160,14 +160,14 @@ fun DebugPane(
                 }
             } else {
                 if (isPaused) {
-                    IconButtonCa(CaIcons.play, "Resume VM") { scope.launch { debugBridge.resume() } }
+                    IconButtonCa(CaIcons.play, "Resume VM", onClick = { scope.launch { debugBridge.resume() } })
                     DebugActionPill("Step Over", highlight = true) { scope.launch { debugBridge.stepOver() } }
                     DebugActionPill("Step Into") { scope.launch { debugBridge.stepInto() } }
                     DebugActionPill("Step Out") { scope.launch { debugBridge.stepOut() } }
                 } else {
-                    IconButtonCa(CaIcons.pause, "Pause VM") { scope.launch { debugBridge.pause() } }
+                    IconButtonCa(CaIcons.pause, "Pause VM", onClick = { scope.launch { debugBridge.pause() } })
                 }
-                IconButtonCa(CaIcons.stop, "Detach Debugger") { debugBridge.detach() }
+                IconButtonCa(CaIcons.stop, "Detach Debugger", onClick = { debugBridge.detach() })
             }
         }
 
@@ -534,7 +534,7 @@ private fun BreakpointsListBody(
                         overflow = TextOverflow.Ellipsis,
                     )
                     DebugActionPill(if (bp.enabled) "Enabled" else "Muted") { onToggle(bp) }
-                    IconButtonCa(CaIcons.close, "Remove breakpoint") { onRemove(bp) }
+                    IconButtonCa(CaIcons.close, "Remove breakpoint", onClick = { onRemove(bp) })
                 }
             }
         }
