@@ -8,8 +8,9 @@ import org.bouncycastle.tls.DefaultTlsServer
 import org.bouncycastle.tls.ProtocolVersion
 import org.bouncycastle.tls.SignatureAndHashAlgorithm
 import org.bouncycastle.tls.TlsCredentials
-import org.bouncycastle.tls.TlsCryptoParameters
 import org.bouncycastle.tls.TlsServerProtocol
+import org.bouncycastle.tls.TlsUtils
+import org.bouncycastle.tls.crypto.TlsCryptoParameters
 import org.bouncycastle.tls.crypto.impl.bc.BcDefaultTlsCredentialedSigner
 import org.bouncycastle.tls.crypto.impl.bc.BcTlsCertificate
 import org.bouncycastle.tls.crypto.impl.bc.BcTlsCrypto
@@ -123,7 +124,7 @@ class AdbCoreTest {
 
                             override fun getCredentials(): TlsCredentials {
                                 val certEntry = CertificateEntry(BcTlsCertificate(crypto, serverKeys.certificate.encoded), null)
-                                val chain = Certificate(arrayOf(certEntry))
+                                val chain = Certificate(TlsUtils.EMPTY_BYTES, arrayOf(certEntry))
                                 return BcDefaultTlsCredentialedSigner(
                                     TlsCryptoParameters(context),
                                     crypto,

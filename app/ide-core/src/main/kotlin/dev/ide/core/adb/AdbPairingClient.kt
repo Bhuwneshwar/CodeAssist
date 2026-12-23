@@ -1,7 +1,6 @@
 package dev.ide.core.adb
 
 import org.bouncycastle.crypto.util.PrivateKeyFactory
-import org.bouncycastle.tls.AbstractTlsAuthentication
 import org.bouncycastle.tls.Certificate
 import org.bouncycastle.tls.CertificateEntry
 import org.bouncycastle.tls.CertificateRequest
@@ -12,9 +11,9 @@ import org.bouncycastle.tls.SignatureAndHashAlgorithm
 import org.bouncycastle.tls.TlsAuthentication
 import org.bouncycastle.tls.TlsClientProtocol
 import org.bouncycastle.tls.TlsCredentials
-import org.bouncycastle.tls.TlsCryptoParameters
 import org.bouncycastle.tls.TlsServerCertificate
 import org.bouncycastle.tls.TlsUtils
+import org.bouncycastle.tls.crypto.TlsCryptoParameters
 import org.bouncycastle.tls.crypto.impl.bc.BcDefaultTlsCredentialedSigner
 import org.bouncycastle.tls.crypto.impl.bc.BcTlsCertificate
 import org.bouncycastle.tls.crypto.impl.bc.BcTlsCrypto
@@ -91,7 +90,7 @@ object AdbPairingClient {
                     exportedRef.set(context.exportKeyingMaterial(EXPORT_LABEL, null, EXPORT_LEN))
                 }
 
-                override fun getAuthentication(): TlsAuthentication = object : AbstractTlsAuthentication() {
+                override fun getAuthentication(): TlsAuthentication = object : TlsAuthentication {
                     override fun notifyServerCertificate(serverCertificate: TlsServerCertificate?) = Unit
 
                     override fun getClientCredentials(certificateRequest: CertificateRequest?): TlsCredentials? {
