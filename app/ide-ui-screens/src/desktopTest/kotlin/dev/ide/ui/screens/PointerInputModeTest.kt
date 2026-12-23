@@ -1,5 +1,6 @@
 package dev.ide.ui.screens
 
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.geometry.Offset
@@ -23,7 +24,15 @@ class PointerInputModeTest {
         }
         try {
             var t = 0L
-            fun frame() { t += 16_000_000L; scene.render(t) }
+            fun frame() {
+                // Flush Snapshot apply notifications synchronously before and after rendering so desktop
+                // off-thread GlobalSnapshotManager scheduling cannot race with pointer-mode recomposition.
+                Snapshot.sendApplyNotifications()
+                t += 16_000_000L
+                scene.render(t)
+                Snapshot.sendApplyNotifications()
+                scene.render(t)
+            }
             frame()
             assertEquals(true, mouse, "a desktop host starts in mouse mode")
 
