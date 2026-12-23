@@ -84,6 +84,8 @@ import dev.ide.ui.screens.WirelessAdbScreen
 import dev.ide.ui.screens.AppInspectorScreen
 import dev.ide.ui.screens.ProfilerScreen
 import dev.ide.ui.screens.HybridGradleScreen
+import dev.ide.ui.screens.manifest.MergedManifestScreen
+import dev.ide.ui.screens.translations.TranslationsScreen
 import dev.ide.ui.screens.IconManagerScreen
 import dev.ide.ui.screens.KeystoreManagerScreen
 import dev.ide.ui.screens.LearnScreen
@@ -675,6 +677,15 @@ private fun AppRoute(
         )
 
         Screen.HybridGradle -> HybridGradleScreen(
+            backend = state.backend,
+            onBack = { app.navigateTo(Screen.Editor) },
+        )
+
+        Screen.MergedManifest -> MergedManifestScreen(
+            onBack = { app.navigateTo(Screen.Editor) },
+        )
+
+        Screen.Translations -> TranslationsScreen(
             backend = state.backend,
             onBack = { app.navigateTo(Screen.Editor) },
         )

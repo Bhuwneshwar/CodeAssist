@@ -58,6 +58,8 @@ object JavaPsiAnalysisSupport {
         extensions.register(ACTION_PROVIDER_EP, GenerateToStringActionProvider(), plugin)
         extensions.register(ACTION_PROVIDER_EP, GenerateAccessorsActionProvider(), plugin)
         extensions.register(ACTION_PROVIDER_EP, GenerateOverrideMethodsActionProvider(), plugin)
+        extensions.register(ACTION_PROVIDER_EP, JavaExtractConstantActionProvider(), plugin)
+        extensions.register(ACTION_PROVIDER_EP, JavaSafeDeleteActionProvider(), plugin)
     }
 }
 

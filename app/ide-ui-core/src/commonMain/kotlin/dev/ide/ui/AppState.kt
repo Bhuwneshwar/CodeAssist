@@ -61,7 +61,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * Top-level screens, ordered by depth so the transition helper can infer direction: a move to a
  * higher-ordinal screen animates "forward" (deeper), a lower one "back".
  */
-enum class Screen { Projects, CreateProject, ImportProject, ExportProject, Editor, Hub, Run, ModuleConfig, ApkAnalyzer, HybridGradle, WirelessAdb, AppInspector, Profiler, SdkManager, KeystoreManager, KeystoreCreate, KeystoreImport, IconManager, AppIconStudio, Settings, CodeStyle, ColorScheme, EditorSymbols, LanguageServers, Plugins, Storage, LearnPath, LessonTrack, LessonPlayer, LearnDiscussion, LearnThread, LearnAsk, LearnSolutions, ChallengePlayer, ChallengeBoard, PreviewMatch, Countdown, StoreItem, SubmitProject, PublishingGuide, PublisherProfile, You, Moderation, PluginScreen }
+enum class Screen { Projects, CreateProject, ImportProject, ExportProject, Editor, Hub, Run, ModuleConfig, ApkAnalyzer, HybridGradle, WirelessAdb, AppInspector, Profiler, MergedManifest, Translations, SdkManager, KeystoreManager, KeystoreCreate, KeystoreImport, IconManager, AppIconStudio, Settings, CodeStyle, ColorScheme, EditorSymbols, LanguageServers, Plugins, Storage, LearnPath, LessonTrack, LessonPlayer, LearnDiscussion, LearnThread, LearnAsk, LearnSolutions, ChallengePlayer, ChallengeBoard, PreviewMatch, Countdown, StoreItem, SubmitProject, PublishingGuide, PublisherProfile, You, Moderation, PluginScreen }
 
 /**
  * The home screen's bottom-navigation destinations (the landing surface shown on [Screen.Projects]): the
@@ -1891,6 +1891,54 @@ class IdeUiState(
     fun createDirectory(parentPath: String, name: String) {
         scope.launch {
             if (withContext(ioDispatcher) { backend.files.createDirectory(parentPath, name) } != null) loadTree()
+        }
+    }
+
+    /** Sort and remove unused imports across every Kotlin and Java source file in the workspace. */
+    fun optimizeAllProjectImports() {
+        scope.launch {
+            val candidates = withContext(ioDispatcher) {
+                val paths = LinkedHashSet<String>()
+                fun walk(node: TreeNode) {
+                    val p = node.filePath
+                    if (p != null && (p.endsWith(".kt") || p.endsWith(".java"))) {
+                        val norm = p.replace('\\', '/')
+                        if (!norm.contains("/build/")) paths += p
+                    }
+                    for (child in node.children) walk(child)
+                }
+                walk(backend.files.fileTree(TreeViewMode.Project))
+                walk(backend.files.fileTree(TreeViewMode.AllFiles))
+                paths.toList()
+            }
+            var changed = 0
+            for (path in candidates) {
+                val tab = openFiles.firstOrNull { it.path == path }
+                val text = tab?.text ?: withContext(ioDispatcher) {
+                    runCatching { backend.files.readFile(path) }.getOrNull()
+                } ?: continue
+                val edits = runCatching { backend.editor.optimizeImports(path, text) }.getOrDefault(emptyList())
+                if (edits.isEmpty()) continue
+                val sb = StringBuilder(text)
+                for (edit in edits.sortedByDescending { it.start }) {
+                    val s = edit.start.coerceIn(0, sb.length)
+                    val e = edit.end.coerceIn(s, sb.length)
+                    sb.replace(s, e, edit.newText)
+                }
+                val updated = sb.toString()
+                if (updated == text) continue
+                withContext(ioDispatcher) {
+                    runCatching { backend.editor.saveFile(path, updated) }
+                }
+                if (tab != null) {
+                    tab.applyExternalText(updated)
+                    backend.editor.documentLoaded(path, updated)
+                }
+                changed++
+            }
+            if (changed > 0) {
+                analysisEpoch++
+            }
         }
     }
 

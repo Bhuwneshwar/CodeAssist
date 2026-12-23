@@ -40,25 +40,28 @@ jobs:
           ./gradlew --max-workers=2 :ide-ui-api:desktopTest :ide-ui-components:desktopTest
           :ide-ui-editor:desktopTest :ide-ui-screens:desktopTest :ide-ui:desktopTest --console=plain --stacktrace
 
-      - name: Run Phase 1-4 core unit tests
+      - name: Run Phase 1-5 core unit tests
         run: >-
           ./gradlew :platform-core:jvmTest --tests '*AndroidApiFloorTest*'
-          :ide-core:test --tests '*ApkAnalyzerTest*'
+          :ide-core:test --tests '*ApkAnalyzerTest*' --tests '*ManifestAnalyzerTest*'
           --tests '*AdbCoreTest*' --tests '*JdwpCoreTest*' --tests '*InspectorWireTest*'
           --tests '*ProfilerWireTest*' --tests '*HybridGradleRunnerTest*'
           --tests '*BuildFailureKindTest*' --tests '*BuildStartTaskTest*' --tests '*BuildRuntimeSettingsTest*'
           --console=plain --stacktrace
 
-      - name: Print Phase 1 test XML summaries
+      - name: Print Phase 1-5 test XML summaries
         if: always()
         run: |
           for f in \
             platform/platform-core/build/test-results/jvmTest/TEST-*AndroidApiFloorTest.xml \
             app/ide-core/build/test-results/test/TEST-*.xml \
             lang/lang-java/build/test-results/test/TEST-*JavaGenerateActionsTest.xml \
+            lang/lang-java/build/test-results/test/TEST-*JavaPhase5ActionsTest.xml \
             lang/lang-kotlin/build/test-results/jvmTest/TEST-*KotlinEditorActionsTest.xml \
+            lang/lang-kotlin/build/test-results/jvmTest/TEST-*KotlinPhase5ActionsTest.xml \
             app/ide-ui-screens/build/test-results/desktopTest/TEST-*MoreMenuActionTest.xml \
             app/ide-ui-screens/build/test-results/desktopTest/TEST-*NavGraphModelTest.xml \
+            app/ide-ui-screens/build/test-results/desktopTest/TEST-*TranslationsModelTest.xml \
             app/ide-ui-screens/build/test-results/desktopTest/TEST-*TreeApkInstallTest.xml \
             app/ide-ui-screens/build/test-results/desktopTest/TEST-*PointerInputModeTest.xml \
             app/ide-ui-components/build/test-results/desktopTest/TEST-*ExtRegistryTest.xml \

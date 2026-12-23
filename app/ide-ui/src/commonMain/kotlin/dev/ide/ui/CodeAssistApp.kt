@@ -86,6 +86,8 @@ fun CodeAssistApp(
     profilerBridge: dev.ide.ui.backend.ProfilerBridge = dev.ide.ui.backend.ProfilerBridge.Unsupported,
     /** Host Hybrid Cloud (GitHub Actions) & Local Shell Gradle bridge. */
     hybridGradleBridge: dev.ide.ui.backend.HybridGradleBridge = dev.ide.ui.backend.HybridGradleBridge.Unsupported,
+    /** Host Merged Manifest & Permissions Analyzer bridge. */
+    manifestAnalyzerBridge: dev.ide.ui.backend.ManifestAnalyzerBridge = dev.ide.ui.backend.ManifestAnalyzerBridge.Unsupported,
     /** Platform advertising bridge (AdMob on Android, [AdHost.None] on desktop). Ads render only through this. */
     adHost: AdHost = AdHost.None,
     composePreviewHost: ComposePreviewHost? = null,
@@ -127,6 +129,8 @@ fun CodeAssistApp(
         UiPluginHost.register(dev.ide.ui.screens.ProfilerUiPlugin)
         UiPluginHost.register(dev.ide.ui.screens.HybridGradleUiPlugin)
         UiPluginHost.register(dev.ide.ui.screens.navgraph.NavGraphUiPlugin)
+        UiPluginHost.register(dev.ide.ui.screens.manifest.MergedManifestUiPlugin)
+        UiPluginHost.register(dev.ide.ui.screens.translations.TranslationsUiPlugin)
         UiPluginHost.ensureLoaded()
     }
 
@@ -242,10 +246,14 @@ fun CodeAssistApp(
                 dev.ide.ui.backend.LocalAppInspectorBridge provides inspectorBridge,
                 dev.ide.ui.backend.LocalProfilerBridge provides profilerBridge,
                 dev.ide.ui.backend.LocalHybridGradleBridge provides hybridGradleBridge,
+                dev.ide.ui.backend.LocalManifestAnalyzerBridge provides manifestAnalyzerBridge,
                 LocalWirelessAdbOpener provides { app.openWirelessAdb() },
                 LocalAppInspectorOpener provides { app.openAppInspector() },
                 LocalProfilerOpener provides { app.openProfiler() },
                 LocalHybridGradleOpener provides { app.openHybridGradle() },
+                LocalMergedManifestOpener provides { app.openMergedManifest() },
+                LocalTranslationsOpener provides { app.openTranslations() },
+                LocalOptimizeAllImportsRunner provides { state.optimizeAllProjectImports() },
                 LocalPluginNavigator provides app::openPluginScreen,
                 dev.ide.ui.screens.LocalNotificationOpener provides { n -> app.openNotificationTarget(n) },
                 LocalSettingsPageOpener provides { id -> app.openSettingsPageFrom(app.screen, id) },

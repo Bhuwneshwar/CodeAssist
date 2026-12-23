@@ -40,6 +40,9 @@ interface UiActionHost {
 
     /** Surface a transient status message, if the host shows them. */
     fun message(text: String) {}
+
+    /** Sort and clean up imports across every Kotlin and Java file in the project. */
+    fun optimizeAllImports() {}
 }
 
 /** The built-in navigation destinations a [UiActionHost.navigate] understands. Open set. */
@@ -73,6 +76,12 @@ object UiDestinations {
 
     /** Built-in Performance Profiler screen (CPU, Memory/Heap, FPS/Jank). */
     const val PROFILER = "profiler"
+
+    /** Built-in Resource Translations Editor screen (localized strings.xml matrix). */
+    const val TRANSLATIONS = "translations"
+
+    /** Built-in Merged Manifest & Permissions Analyzer screen. */
+    const val MERGED_MANIFEST = "mergedManifest"
 }
 
 /**

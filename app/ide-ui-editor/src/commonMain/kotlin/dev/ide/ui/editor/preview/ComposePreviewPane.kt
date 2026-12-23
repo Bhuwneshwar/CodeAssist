@@ -17,8 +17,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -35,12 +37,15 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.ide.ui.ComposePreviewHost
 import dev.ide.ui.LocalPreviewAnimation
@@ -212,6 +217,9 @@ fun ComposePreviewPane(
     // (cleared whenever the gutter selection changes so a fresh gutter tap wins).
     var picked by remember(path) { mutableStateOf<String?>(null) }
     LaunchedEffect(selected) { picked = null }
+    var matrixMode by remember(path) { mutableStateOf(false) }
+    var fontScaleOverride by remember(path) { mutableStateOf(1.0f) }
+    var rtlOverride by remember(path) { mutableStateOf(false) }
     val current =
         previews.firstOrNull { it.variantId == (picked ?: selected) } ?: previews.firstOrNull()
     val cfg = current?.config
@@ -360,6 +368,52 @@ fun ComposePreviewPane(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            Divider()
+            // Cycle accessibility font scale (0.85x, 1.0x, 1.3x, 1.5x).
+            PillButton({
+                val scales = listOf(0.85f, 1.0f, 1.3f, 1.5f)
+                val idx = scales.indexOfFirst { kotlin.math.abs(it - fontScaleOverride) < 0.01f }
+                fontScaleOverride = scales[(idx + 1) % scales.size]
+            }) {
+                val label = when {
+                    fontScaleOverride < 0.9f -> "0.85x"
+                    fontScaleOverride < 1.1f -> "1x"
+                    fontScaleOverride < 1.4f -> "1.3x"
+                    else -> "1.5x"
+                }
+                Text(
+                    text = label,
+                    color = if (kotlin.math.abs(fontScaleOverride - 1.0f) > 0.01f) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
+            Divider()
+            // Toggle RTL layout direction check.
+            PillButton({ rtlOverride = !rtlOverride }) {
+                Text(
+                    text = if (rtlOverride) "RTL" else "LTR",
+                    color = if (rtlOverride) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
+            Divider()
+            // Toggle Multi-Preview 2x2 Matrix (Light, Dark, Large Font 1.3x, RTL).
+            PillButton({ matrixMode = !matrixMode }) {
+                Icon(
+                    CaIcons.grid,
+                    "Multi-Preview Matrix",
+                    Modifier.size(15.dp),
+                    tint = if (matrixMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         },
     ) { _, _, density ->
         val base = LocalDensity.current
@@ -392,38 +446,98 @@ fun ComposePreviewPane(
                     }
                 }
 
-                host != null && current != null -> key(nonce, current.variantId) {
-                    // Render at DEVICE scale by lowering the DENSITY the content sees: the card is already
-                    // sized to the device viewport in px, so telling the content it has the device's density
-                    // makes it lay out at the device's dp (a phone UI uses a phone's worth of width), and the
-                    // surface's pan/zoom graphicsLayer scales the result. A @Preview(fontScale=...) multiplies
-                    // the font scale. Night drives the host's uiMode; the host reports problems back to the chip.
-                    val fontScale = base.fontScale * (current.config.fontScale ?: 1f)
-                    CompositionLocalProvider(
-                        LocalDensity provides Density(density, fontScale),
-                        LocalPreviewBufferStale provides bufferStale,
-                        LocalPreviewAnimation provides animation,
-                    ) {
-                        val preview = @Composable {
-                            host.Preview(
-                                path,
-                                current,
-                                renderText,
-                                state.night,
-                                { problems = it },
-                                { b ->
-                                    if (b && !busy) renderStart[0] = TimeSource.Monotonic.markNow()
-                                    busy = b
-                                },
-                                contentMod
-                            )
-                        }
-                        // @Preview(showSystemUi=true) frames the preview in a mock status + navigation bar (always
-                        // fixed-size, never wrap), so the device chrome has a viewport to fill.
-                        if (current.config.showSystemUi) SystemUiChrome(
-                            state.night, Modifier.fillMaxSize(), preview
+                host != null && current != null -> key(nonce, current.variantId, matrixMode) {
+                    val baseFontScale = base.fontScale * (current.config.fontScale ?: 1f)
+                    if (matrixMode) {
+                        val variants = listOf(
+                            PreviewMatrixSpec("Light • 1x", night = false, fontMultiplier = 1.0f, rtl = false),
+                            PreviewMatrixSpec("Dark • 1x", night = true, fontMultiplier = 1.0f, rtl = false),
+                            PreviewMatrixSpec("Font 1.3x", night = state.night, fontMultiplier = 1.3f, rtl = false),
+                            PreviewMatrixSpec("RTL", night = state.night, fontMultiplier = 1.0f, rtl = true),
                         )
-                        else preview()
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            for (rowSpecs in variants.chunked(2)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    for ((tileIdx, spec) in rowSpecs.withIndex()) {
+                                        val tileBg = if (spec.night) Color(0xFF161719) else Color.White
+                                        Column(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .background(tileBg)
+                                                .padding(6.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                                        ) {
+                                            Text(
+                                                text = spec.title,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = if (spec.night) Color(0xFFA0A1AA) else Color(0xFF4A4A52),
+                                                fontWeight = FontWeight.SemiBold,
+                                            )
+                                            CompositionLocalProvider(
+                                                LocalDensity provides Density(density, baseFontScale * spec.fontMultiplier),
+                                                LocalLayoutDirection provides if (spec.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                                                LocalPreviewBufferStale provides bufferStale,
+                                                LocalPreviewAnimation provides animation,
+                                            ) {
+                                                host.Preview(
+                                                    path = path,
+                                                    preview = current,
+                                                    source = renderText,
+                                                    night = spec.night,
+                                                    onProblems = { if (tileIdx == 0 && !spec.night) problems = it },
+                                                    onBusy = { b -> if (tileIdx == 0 && !spec.night) busy = b },
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        // Render at DEVICE scale by lowering the DENSITY the content sees: the card is already
+                        // sized to the device viewport in px, so telling the content it has the device's density
+                        // makes it lay out at the device's dp (a phone UI uses a phone's worth of width), and the
+                        // surface's pan/zoom graphicsLayer scales the result. A @Preview(fontScale=...) multiplies
+                        // the font scale. Night drives the host's uiMode; the host reports problems back to the chip.
+                        val fontScale = baseFontScale * fontScaleOverride
+                        CompositionLocalProvider(
+                            LocalDensity provides Density(density, fontScale),
+                            LocalLayoutDirection provides if (rtlOverride) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                            LocalPreviewBufferStale provides bufferStale,
+                            LocalPreviewAnimation provides animation,
+                        ) {
+                            val preview = @Composable {
+                                host.Preview(
+                                    path,
+                                    current,
+                                    renderText,
+                                    state.night,
+                                    { problems = it },
+                                    { b ->
+                                        if (b && !busy) renderStart[0] = TimeSource.Monotonic.markNow()
+                                        busy = b
+                                    },
+                                    contentMod
+                                )
+                            }
+                            // @Preview(showSystemUi=true) frames the preview in a mock status + navigation bar (always
+                            // fixed-size, never wrap), so the device chrome has a viewport to fill.
+                            if (current.config.showSystemUi) SystemUiChrome(
+                                state.night, Modifier.fillMaxSize(), preview
+                            )
+                            else preview()
+                        }
                     }
                 }
 
@@ -441,6 +555,13 @@ fun ComposePreviewPane(
         }
     }
 }
+
+private data class PreviewMatrixSpec(
+    val title: String,
+    val night: Boolean,
+    val fontMultiplier: Float,
+    val rtl: Boolean,
+)
 
 /** The top-bar preview picker shown when a file has several `@Preview` variants: a pill of the current label
  *  that drops down the full list (each prefixed with its `@Preview(group=...)` when set). */

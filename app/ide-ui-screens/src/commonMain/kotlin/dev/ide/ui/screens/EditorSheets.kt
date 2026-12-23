@@ -66,6 +66,9 @@ internal fun PaletteOverlay(
     val openAppInspector = dev.ide.ui.LocalAppInspectorOpener.current
     val openProfiler = dev.ide.ui.LocalProfilerOpener.current
     val openHybridGradle = dev.ide.ui.LocalHybridGradleOpener.current
+    val openMergedManifest = dev.ide.ui.LocalMergedManifestOpener.current
+    val openTranslations = dev.ide.ui.LocalTranslationsOpener.current
+    val runOptimizeAllImports = dev.ide.ui.LocalOptimizeAllImportsRunner.current
     val paletteHost = editorActionHost(
         state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject,
         onOpenApkAnalyzer = onOpenApkAnalyzer,
@@ -73,6 +76,9 @@ internal fun PaletteOverlay(
         onOpenAppInspector = openAppInspector,
         onOpenProfiler = openProfiler,
         onOpenHybridGradle = openHybridGradle,
+        onOpenMergedManifest = openMergedManifest,
+        onOpenTranslations = openTranslations,
+        onOptimizeAllImports = runOptimizeAllImports,
         onDone = { state.paletteOpen = false },
     )
     // A scope set by a go-to shortcut lasts for that opening only; the toolbar button opens on All.
@@ -121,6 +127,9 @@ internal fun editorActionHost(
     onOpenAppInspector: () -> Unit = {},
     onOpenProfiler: () -> Unit = {},
     onOpenHybridGradle: () -> Unit = {},
+    onOpenMergedManifest: () -> Unit = {},
+    onOpenTranslations: () -> Unit = {},
+    onOptimizeAllImports: () -> Unit = {},
     onDone: () -> Unit,
 ): UiActionHost = object : UiActionHost {
     override val backend: IdeBackend = state.backend
@@ -136,12 +145,15 @@ internal fun editorActionHost(
             UiDestinations.WIRELESS_ADB -> onOpenWirelessAdb()
             UiDestinations.APP_INSPECTOR -> onOpenAppInspector()
             UiDestinations.PROFILER -> onOpenProfiler()
+            UiDestinations.MERGED_MANIFEST -> onOpenMergedManifest()
+            UiDestinations.TRANSLATIONS -> onOpenTranslations()
             UiDestinations.LOGS -> state.logsOpen = true
             UiDestinations.PROJECTS -> onCloseProject()
         }
     }
     override fun toggleTheme() { onDone(); onToggleTheme() }
     override fun openFile(path: String, offset: Int) { onDone(); state.openAt(path, offset) }
+    override fun optimizeAllImports() { onDone(); onOptimizeAllImports() }
 }
 
 /**
@@ -172,7 +184,10 @@ internal fun DestinationSheets(
         val openAppInspector = dev.ide.ui.LocalAppInspectorOpener.current
         val openProfiler = dev.ide.ui.LocalProfilerOpener.current
         val openHybridGradle = dev.ide.ui.LocalHybridGradleOpener.current
-        val moreHost = remember(state, openWirelessAdb, openAppInspector, openProfiler, openHybridGradle) {
+        val openMergedManifest = dev.ide.ui.LocalMergedManifestOpener.current
+        val openTranslations = dev.ide.ui.LocalTranslationsOpener.current
+        val runOptimizeAllImports = dev.ide.ui.LocalOptimizeAllImportsRunner.current
+        val moreHost = remember(state, openWirelessAdb, openAppInspector, openProfiler, openHybridGradle, openMergedManifest, openTranslations, runOptimizeAllImports) {
             editorActionHost(
                 state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject,
                 onOpenApkAnalyzer = onOpenApkAnalyzer,
@@ -180,6 +195,9 @@ internal fun DestinationSheets(
                 onOpenAppInspector = openAppInspector,
                 onOpenProfiler = openProfiler,
                 onOpenHybridGradle = openHybridGradle,
+                onOpenMergedManifest = openMergedManifest,
+                onOpenTranslations = openTranslations,
+                onOptimizeAllImports = runOptimizeAllImports,
                 onDone = { state.moreOpen = false },
             )
         }

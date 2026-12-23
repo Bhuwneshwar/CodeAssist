@@ -46,6 +46,15 @@ val LocalProfilerOpener = staticCompositionLocalOf<() -> Unit> { {} }
 /** Open the Hybrid Cloud & Local Gradle Runner from anywhere inside the IDE (e.g. GradleCompatBanner). */
 val LocalHybridGradleOpener = staticCompositionLocalOf<() -> Unit> { {} }
 
+/** Open the Merged Manifest & Permissions Analyzer screen. */
+val LocalMergedManifestOpener = staticCompositionLocalOf<() -> Unit> { {} }
+
+/** Open the Resource Translations Editor screen. */
+val LocalTranslationsOpener = staticCompositionLocalOf<() -> Unit> { {} }
+
+/** Run Optimize All Project Imports across every Kotlin and Java file. */
+val LocalOptimizeAllImportsRunner = staticCompositionLocalOf<() -> Unit> { {} }
+
 /**
  * The translation table for the text the backend writes in English (see [BackendText]), for the language the
  * UI is showing. Empty, so everything passes through as written, until the table has loaded and for every

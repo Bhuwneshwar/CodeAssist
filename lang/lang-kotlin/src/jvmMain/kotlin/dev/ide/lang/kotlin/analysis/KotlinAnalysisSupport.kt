@@ -199,5 +199,7 @@ object KotlinAnalysisSupport {
         extensions.register(ACTION_PROVIDER_EP, KotlinInlineFunctionActionProvider(), plugin)
         extensions.register(ACTION_PROVIDER_EP, KotlinArgumentNamesActionProvider(), plugin)
         extensions.register(ACTION_PROVIDER_EP, KotlinLambdaToReferenceActionProvider(), plugin)
+        extensions.register(ACTION_PROVIDER_EP, KotlinExtractConstantActionProvider(), plugin)
+        extensions.register(ACTION_PROVIDER_EP, KotlinSafeDeleteActionProvider(), plugin)
     }
 }

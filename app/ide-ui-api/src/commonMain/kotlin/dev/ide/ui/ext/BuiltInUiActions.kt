@@ -91,6 +91,42 @@ object BuiltInUiPlugin : UiPlugin {
         )
         scope.action(
             SimpleUiAction(
+                "ui.optimizeImports",
+                "Optimize All Imports",
+                setOf(more, palette),
+                "Sort & clean unused imports across every Kotlin & Java file",
+                "analysis",
+                41
+            ) {
+                it.optimizeAllImports()
+            },
+        )
+        scope.action(
+            SimpleUiAction(
+                "ui.translations",
+                "Translations Editor",
+                setOf(more, palette),
+                "Edit localized res/values strings.xml across all languages",
+                "file",
+                43
+            ) {
+                it.navigate(UiDestinations.TRANSLATIONS)
+            },
+        )
+        scope.action(
+            SimpleUiAction(
+                "ui.mergedManifest",
+                "Merged Manifest",
+                setOf(more, palette),
+                "Inspect merged manifest, library permissions & exported audit",
+                "layers",
+                44
+            ) {
+                it.navigate(UiDestinations.MERGED_MANIFEST)
+            },
+        )
+        scope.action(
+            SimpleUiAction(
                 "ui.apkAnalyzer",
                 "APK Analyzer",
                 setOf(more, palette),

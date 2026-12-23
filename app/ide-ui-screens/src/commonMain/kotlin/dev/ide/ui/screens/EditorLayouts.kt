@@ -485,6 +485,9 @@ internal fun ExpandedLayout(
     val openAppInspector = dev.ide.ui.LocalAppInspectorOpener.current
     val openProfiler = dev.ide.ui.LocalProfilerOpener.current
     val openHybridGradle = dev.ide.ui.LocalHybridGradleOpener.current
+    val openMergedManifest = dev.ide.ui.LocalMergedManifestOpener.current
+    val openTranslations = dev.ide.ui.LocalTranslationsOpener.current
+    val runOptimizeAllImports = dev.ide.ui.LocalOptimizeAllImportsRunner.current
     val stripeHost = editorActionHost(
         state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject,
         onOpenApkAnalyzer = onOpenApkAnalyzer,
@@ -492,6 +495,9 @@ internal fun ExpandedLayout(
         onOpenAppInspector = openAppInspector,
         onOpenProfiler = openProfiler,
         onOpenHybridGradle = openHybridGradle,
+        onOpenMergedManifest = openMergedManifest,
+        onOpenTranslations = openTranslations,
+        onOptimizeAllImports = runOptimizeAllImports,
         onDone = {},
     )
     UiPluginHost.ensureLoaded()
