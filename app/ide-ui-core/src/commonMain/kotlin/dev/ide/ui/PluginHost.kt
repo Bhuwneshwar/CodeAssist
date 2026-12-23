@@ -55,6 +55,15 @@ val LocalTranslationsOpener = staticCompositionLocalOf<() -> Unit> { {} }
 /** Run Optimize All Project Imports across every Kotlin and Java file. */
 val LocalOptimizeAllImportsRunner = staticCompositionLocalOf<() -> Unit> { {} }
 
+/** Open the Project-Wide Inspect Code studio screen. */
+val LocalInspectCodeOpener = staticCompositionLocalOf<() -> Unit> { {} }
+
+/** Open the R8 & ProGuard Retrace / Keep-Rule Studio screen. */
+val LocalR8StudioOpener = staticCompositionLocalOf<() -> Unit> { {} }
+
+/** Open the Release Build & Play Store .aab Preflight Wizard screen. */
+val LocalReleaseWizardOpener = staticCompositionLocalOf<() -> Unit> { {} }
+
 /**
  * The translation table for the text the backend writes in English (see [BackendText]), for the language the
  * UI is showing. Empty, so everything passes through as written, until the table has loaded and for every

@@ -82,6 +82,15 @@ object UiDestinations {
 
     /** Built-in Merged Manifest & Permissions Analyzer screen. */
     const val MERGED_MANIFEST = "mergedManifest"
+
+    /** Built-in Project-Wide Inspect Code studio screen. */
+    const val INSPECT_CODE = "inspectCode"
+
+    /** Built-in R8 / ProGuard Retrace & Keep-Rule Studio screen. */
+    const val R8_STUDIO = "r8Studio"
+
+    /** Built-in Release Build & Play Store .aab Preflight Wizard screen. */
+    const val RELEASE_WIZARD = "releaseWizard"
 }
 
 /**

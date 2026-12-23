@@ -488,6 +488,9 @@ internal fun ExpandedLayout(
     val openMergedManifest = dev.ide.ui.LocalMergedManifestOpener.current
     val openTranslations = dev.ide.ui.LocalTranslationsOpener.current
     val runOptimizeAllImports = dev.ide.ui.LocalOptimizeAllImportsRunner.current
+    val openInspectCode = dev.ide.ui.LocalInspectCodeOpener.current
+    val openR8Studio = dev.ide.ui.LocalR8StudioOpener.current
+    val openReleaseWizard = dev.ide.ui.LocalReleaseWizardOpener.current
     val stripeHost = editorActionHost(
         state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject,
         onOpenApkAnalyzer = onOpenApkAnalyzer,
@@ -498,6 +501,9 @@ internal fun ExpandedLayout(
         onOpenMergedManifest = openMergedManifest,
         onOpenTranslations = openTranslations,
         onOptimizeAllImports = runOptimizeAllImports,
+        onOpenInspectCode = openInspectCode,
+        onOpenR8Studio = openR8Studio,
+        onOpenReleaseWizard = openReleaseWizard,
         onDone = {},
     )
     UiPluginHost.ensureLoaded()

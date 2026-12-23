@@ -64,9 +64,9 @@ class MoreMenuActionTest {
         // the stripe leaves out Settings & Tools and Logs, which it has its own buttons for.
         assertEquals(
             listOf(
-                "ui.hub", "ui.modules", "ui.icons", "ui.optimizeImports", "ui.translations",
+                "ui.hub", "ui.modules", "ui.icons", "ui.optimizeImports", "ui.inspectCode", "ui.translations",
                 "ui.mergedManifest", "ui.apkAnalyzer", "ui.hybridGradle", "ui.wirelessAdb",
-                "ui.appInspector", "ui.profiler", "ui.logs",
+                "ui.appInspector", "ui.profiler", "ui.logs", "ui.r8Studio", "ui.releaseWizard",
             ),
             ids(UiActionPlaces.MORE_MENU),
         )
@@ -75,9 +75,9 @@ class MoreMenuActionTest {
         assertEquals(
             listOf(
                 "ui.hub", "ui.modules", "ui.icons", "ui.dependencies",
-                "ui.reindex", "ui.optimizeImports", "ui.translations", "ui.mergedManifest",
+                "ui.reindex", "ui.optimizeImports", "ui.inspectCode", "ui.translations", "ui.mergedManifest",
                 "ui.apkAnalyzer", "ui.hybridGradle", "ui.wirelessAdb", "ui.appInspector", "ui.profiler",
-                "ui.logs", "ui.toggleTheme", "ui.closeProject",
+                "ui.logs", "ui.r8Studio", "ui.releaseWizard", "ui.toggleTheme", "ui.closeProject",
             ),
             ids(UiActionPlaces.COMMAND_PALETTE).filter { it.startsWith("ui.") },
             "the built-ins resolve from the registry in their declared order",

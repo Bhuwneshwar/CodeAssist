@@ -131,6 +131,7 @@ fun CodeAssistApp(
         UiPluginHost.register(dev.ide.ui.screens.navgraph.NavGraphUiPlugin)
         UiPluginHost.register(dev.ide.ui.screens.manifest.MergedManifestUiPlugin)
         UiPluginHost.register(dev.ide.ui.screens.translations.TranslationsUiPlugin)
+        UiPluginHost.register(dev.ide.ui.screens.r8.R8RulesUiPlugin)
         UiPluginHost.ensureLoaded()
     }
 
@@ -254,6 +255,9 @@ fun CodeAssistApp(
                 LocalMergedManifestOpener provides { app.openMergedManifest() },
                 LocalTranslationsOpener provides { app.openTranslations() },
                 LocalOptimizeAllImportsRunner provides { state.optimizeAllProjectImports() },
+                LocalInspectCodeOpener provides { app.openInspectCode() },
+                LocalR8StudioOpener provides { app.openR8Studio() },
+                LocalReleaseWizardOpener provides { app.openReleaseWizard() },
                 LocalPluginNavigator provides app::openPluginScreen,
                 dev.ide.ui.screens.LocalNotificationOpener provides { n -> app.openNotificationTarget(n) },
                 LocalSettingsPageOpener provides { id -> app.openSettingsPageFrom(app.screen, id) },

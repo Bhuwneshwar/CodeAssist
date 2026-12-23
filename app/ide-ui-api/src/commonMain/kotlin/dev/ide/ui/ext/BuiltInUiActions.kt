@@ -103,6 +103,18 @@ object BuiltInUiPlugin : UiPlugin {
         )
         scope.action(
             SimpleUiAction(
+                "ui.inspectCode",
+                "Inspect Code",
+                setOf(more, palette),
+                "Project-wide errors, hardcoded text, risky APIs & TODOs",
+                "search",
+                42
+            ) {
+                it.navigate(UiDestinations.INSPECT_CODE)
+            },
+        )
+        scope.action(
+            SimpleUiAction(
                 "ui.translations",
                 "Translations Editor",
                 setOf(more, palette),
@@ -195,6 +207,30 @@ object BuiltInUiPlugin : UiPlugin {
                 50
             ) {
                 it.navigate(UiDestinations.LOGS)
+            },
+        )
+        scope.action(
+            SimpleUiAction(
+                "ui.r8Studio",
+                "R8 & ProGuard Studio",
+                setOf(more, palette),
+                "Retrace obfuscated crash traces & manage keep rules",
+                "code",
+                55
+            ) {
+                it.navigate(UiDestinations.R8_STUDIO)
+            },
+        )
+        scope.action(
+            SimpleUiAction(
+                "ui.releaseWizard",
+                "Release & .aab Wizard",
+                setOf(more, palette),
+                "Play Store preflight checklist, keystore & .aab build",
+                "upload",
+                56
+            ) {
+                it.navigate(UiDestinations.RELEASE_WIZARD)
             },
         )
         scope.action(

@@ -66,9 +66,9 @@ class ExtRegistryTest {
         assertEquals(
             listOf(
                 "ui.hub", "ui.modules", "ui.icons", "ui.dependencies",
-                "ui.reindex", "ui.optimizeImports", "ui.translations", "ui.mergedManifest",
+                "ui.reindex", "ui.optimizeImports", "ui.inspectCode", "ui.translations", "ui.mergedManifest",
                 "ui.apkAnalyzer", "ui.hybridGradle", "ui.wirelessAdb", "ui.appInspector", "ui.profiler",
-                "ui.logs", "ui.toggleTheme", "ui.closeProject",
+                "ui.logs", "ui.r8Studio", "ui.releaseWizard", "ui.toggleTheme", "ui.closeProject",
             ),
             ids,
             "the palette's UI-navigation commands resolve from the registry, in order",

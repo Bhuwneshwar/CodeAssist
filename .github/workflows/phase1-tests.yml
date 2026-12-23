@@ -49,7 +49,7 @@ jobs:
           --tests '*BuildFailureKindTest*' --tests '*BuildStartTaskTest*' --tests '*BuildRuntimeSettingsTest*'
           --console=plain --stacktrace
 
-      - name: Print Phase 1-5 test XML summaries
+      - name: Print Phase 1-6 test XML summaries
         if: always()
         run: |
           for f in \
@@ -62,6 +62,9 @@ jobs:
             app/ide-ui-screens/build/test-results/desktopTest/TEST-*MoreMenuActionTest.xml \
             app/ide-ui-screens/build/test-results/desktopTest/TEST-*NavGraphModelTest.xml \
             app/ide-ui-screens/build/test-results/desktopTest/TEST-*TranslationsModelTest.xml \
+            app/ide-ui-screens/build/test-results/desktopTest/TEST-*InspectCodeModelTest.xml \
+            app/ide-ui-screens/build/test-results/desktopTest/TEST-*R8RetraceModelTest.xml \
+            app/ide-ui-screens/build/test-results/desktopTest/TEST-*ReleasePreflightModelTest.xml \
             app/ide-ui-screens/build/test-results/desktopTest/TEST-*TreeApkInstallTest.xml \
             app/ide-ui-screens/build/test-results/desktopTest/TEST-*PointerInputModeTest.xml \
             app/ide-ui-components/build/test-results/desktopTest/TEST-*ExtRegistryTest.xml \

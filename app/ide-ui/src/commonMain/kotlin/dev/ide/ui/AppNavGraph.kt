@@ -86,6 +86,9 @@ import dev.ide.ui.screens.ProfilerScreen
 import dev.ide.ui.screens.HybridGradleScreen
 import dev.ide.ui.screens.manifest.MergedManifestScreen
 import dev.ide.ui.screens.translations.TranslationsScreen
+import dev.ide.ui.screens.inspect.InspectCodeScreen
+import dev.ide.ui.screens.r8.R8StudioScreen
+import dev.ide.ui.screens.release.ReleaseWizardScreen
 import dev.ide.ui.screens.IconManagerScreen
 import dev.ide.ui.screens.KeystoreManagerScreen
 import dev.ide.ui.screens.LearnScreen
@@ -688,6 +691,28 @@ private fun AppRoute(
         Screen.Translations -> TranslationsScreen(
             backend = state.backend,
             onBack = { app.navigateTo(Screen.Editor) },
+        )
+
+        Screen.InspectCode -> InspectCodeScreen(
+            backend = state.backend,
+            onBack = { app.navigateTo(Screen.Editor) },
+            onOpenIssueInEditor = { app.navigateTo(Screen.Editor) },
+        )
+
+        Screen.R8Studio -> R8StudioScreen(
+            backend = state.backend,
+            onBack = { app.navigateTo(Screen.Editor) },
+        )
+
+        Screen.ReleaseWizard -> ReleaseWizardScreen(
+            backend = state.backend,
+            onBack = { app.navigateTo(Screen.Editor) },
+            onOpenMergedManifest = { app.openMergedManifest() },
+            onOpenKeystores = { app.openKeystoreManager(returnTo = Screen.ReleaseWizard, inProject = true) },
+            onOpenR8Studio = { app.openR8Studio() },
+            onOpenModuleConfig = { mod -> app.openModuleConfig(mod, ModulesTab.Build) },
+            onOpenApkAnalyzer = { app.openApkAnalyzer(null) },
+            onBuildStarted = { app.navigateTo(Screen.Editor) },
         )
 
         Screen.SdkManager -> SdkManagerScreen(

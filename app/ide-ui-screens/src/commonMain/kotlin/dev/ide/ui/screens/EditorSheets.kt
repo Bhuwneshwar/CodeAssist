@@ -69,6 +69,9 @@ internal fun PaletteOverlay(
     val openMergedManifest = dev.ide.ui.LocalMergedManifestOpener.current
     val openTranslations = dev.ide.ui.LocalTranslationsOpener.current
     val runOptimizeAllImports = dev.ide.ui.LocalOptimizeAllImportsRunner.current
+    val openInspectCode = dev.ide.ui.LocalInspectCodeOpener.current
+    val openR8Studio = dev.ide.ui.LocalR8StudioOpener.current
+    val openReleaseWizard = dev.ide.ui.LocalReleaseWizardOpener.current
     val paletteHost = editorActionHost(
         state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject,
         onOpenApkAnalyzer = onOpenApkAnalyzer,
@@ -79,6 +82,9 @@ internal fun PaletteOverlay(
         onOpenMergedManifest = openMergedManifest,
         onOpenTranslations = openTranslations,
         onOptimizeAllImports = runOptimizeAllImports,
+        onOpenInspectCode = openInspectCode,
+        onOpenR8Studio = openR8Studio,
+        onOpenReleaseWizard = openReleaseWizard,
         onDone = { state.paletteOpen = false },
     )
     // A scope set by a go-to shortcut lasts for that opening only; the toolbar button opens on All.
@@ -130,6 +136,9 @@ internal fun editorActionHost(
     onOpenMergedManifest: () -> Unit = {},
     onOpenTranslations: () -> Unit = {},
     onOptimizeAllImports: () -> Unit = {},
+    onOpenInspectCode: () -> Unit = {},
+    onOpenR8Studio: () -> Unit = {},
+    onOpenReleaseWizard: () -> Unit = {},
     onDone: () -> Unit,
 ): UiActionHost = object : UiActionHost {
     override val backend: IdeBackend = state.backend
@@ -147,6 +156,9 @@ internal fun editorActionHost(
             UiDestinations.PROFILER -> onOpenProfiler()
             UiDestinations.MERGED_MANIFEST -> onOpenMergedManifest()
             UiDestinations.TRANSLATIONS -> onOpenTranslations()
+            UiDestinations.INSPECT_CODE -> onOpenInspectCode()
+            UiDestinations.R8_STUDIO -> onOpenR8Studio()
+            UiDestinations.RELEASE_WIZARD -> onOpenReleaseWizard()
             UiDestinations.LOGS -> state.logsOpen = true
             UiDestinations.PROJECTS -> onCloseProject()
         }
@@ -187,7 +199,10 @@ internal fun DestinationSheets(
         val openMergedManifest = dev.ide.ui.LocalMergedManifestOpener.current
         val openTranslations = dev.ide.ui.LocalTranslationsOpener.current
         val runOptimizeAllImports = dev.ide.ui.LocalOptimizeAllImportsRunner.current
-        val moreHost = remember(state, openWirelessAdb, openAppInspector, openProfiler, openHybridGradle, openMergedManifest, openTranslations, runOptimizeAllImports) {
+        val openInspectCode = dev.ide.ui.LocalInspectCodeOpener.current
+        val openR8Studio = dev.ide.ui.LocalR8StudioOpener.current
+        val openReleaseWizard = dev.ide.ui.LocalReleaseWizardOpener.current
+        val moreHost = remember(state, openWirelessAdb, openAppInspector, openProfiler, openHybridGradle, openMergedManifest, openTranslations, runOptimizeAllImports, openInspectCode, openR8Studio, openReleaseWizard) {
             editorActionHost(
                 state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject,
                 onOpenApkAnalyzer = onOpenApkAnalyzer,
@@ -198,6 +213,9 @@ internal fun DestinationSheets(
                 onOpenMergedManifest = openMergedManifest,
                 onOpenTranslations = openTranslations,
                 onOptimizeAllImports = runOptimizeAllImports,
+                onOpenInspectCode = openInspectCode,
+                onOpenR8Studio = openR8Studio,
+                onOpenReleaseWizard = openReleaseWizard,
                 onDone = { state.moreOpen = false },
             )
         }
