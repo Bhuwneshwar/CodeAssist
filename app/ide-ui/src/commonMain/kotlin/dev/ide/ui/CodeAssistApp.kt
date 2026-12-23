@@ -82,6 +82,10 @@ fun CodeAssistApp(
     debugBridge: dev.ide.ui.backend.DebugBridge = remember { dev.ide.ui.backend.DebugBridge.LocalOnly(supported = false) },
     /** Host live App Inspector bridge (SQLite DB, SharedPrefs, Layout, Network). */
     inspectorBridge: dev.ide.ui.backend.AppInspectorBridge = dev.ide.ui.backend.AppInspectorBridge.Unsupported,
+    /** Host Performance Profiler bridge (CPU, Heap/PSS memory, FPS & frame jank). */
+    profilerBridge: dev.ide.ui.backend.ProfilerBridge = dev.ide.ui.backend.ProfilerBridge.Unsupported,
+    /** Host Hybrid Cloud (GitHub Actions) & Local Shell Gradle bridge. */
+    hybridGradleBridge: dev.ide.ui.backend.HybridGradleBridge = dev.ide.ui.backend.HybridGradleBridge.Unsupported,
     /** Platform advertising bridge (AdMob on Android, [AdHost.None] on desktop). Ads render only through this. */
     adHost: AdHost = AdHost.None,
     composePreviewHost: ComposePreviewHost? = null,
@@ -120,6 +124,9 @@ fun CodeAssistApp(
         UiPluginHost.register(dev.ide.ui.screens.TerminalUiPlugin)
         UiPluginHost.register(dev.ide.ui.screens.DebugUiPlugin)
         UiPluginHost.register(dev.ide.ui.screens.InspectorUiPlugin)
+        UiPluginHost.register(dev.ide.ui.screens.ProfilerUiPlugin)
+        UiPluginHost.register(dev.ide.ui.screens.HybridGradleUiPlugin)
+        UiPluginHost.register(dev.ide.ui.screens.navgraph.NavGraphUiPlugin)
         UiPluginHost.ensureLoaded()
     }
 
@@ -233,8 +240,12 @@ fun CodeAssistApp(
                 LocalDeviceAdbBridge provides deviceBridge,
                 dev.ide.ui.backend.LocalDebugBridge provides debugBridge,
                 dev.ide.ui.backend.LocalAppInspectorBridge provides inspectorBridge,
+                dev.ide.ui.backend.LocalProfilerBridge provides profilerBridge,
+                dev.ide.ui.backend.LocalHybridGradleBridge provides hybridGradleBridge,
                 LocalWirelessAdbOpener provides { app.openWirelessAdb() },
                 LocalAppInspectorOpener provides { app.openAppInspector() },
+                LocalProfilerOpener provides { app.openProfiler() },
+                LocalHybridGradleOpener provides { app.openHybridGradle() },
                 LocalPluginNavigator provides app::openPluginScreen,
                 dev.ide.ui.screens.LocalNotificationOpener provides { n -> app.openNotificationTarget(n) },
                 LocalSettingsPageOpener provides { id -> app.openSettingsPageFrom(app.screen, id) },

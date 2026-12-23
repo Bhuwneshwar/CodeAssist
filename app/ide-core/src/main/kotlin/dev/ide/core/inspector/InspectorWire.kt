@@ -27,6 +27,8 @@ object InspectorWire {
     const val CMD_DUMP_LAYOUT = 6
     const val CMD_GET_NETWORK_LOG = 7
     const val CMD_CLEAR_NETWORK_LOG = 8
+    const val CMD_GET_PROFILER_SAMPLE = 9
+    const val CMD_FORCE_GC = 10
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 

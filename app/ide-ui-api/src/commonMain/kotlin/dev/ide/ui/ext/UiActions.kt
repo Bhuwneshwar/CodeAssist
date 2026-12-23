@@ -62,11 +62,17 @@ object UiDestinations {
     /** Built-in APK Analyzer screen. */
     const val APK_ANALYZER = "apkAnalyzer"
 
+    /** Built-in Hybrid Cloud (GitHub Actions) & Local Shell Gradle runner screen. */
+    const val HYBRID_GRADLE = "hybridGradle"
+
     /** Built-in Wireless ADB, Shell, Quick-Tools & System Logcat screen. */
     const val WIRELESS_ADB = "wirelessAdb"
 
     /** Built-in App Inspector screen (SQLite, SharedPrefs, Live Layout, Network). */
     const val APP_INSPECTOR = "appInspector"
+
+    /** Built-in Performance Profiler screen (CPU, Memory/Heap, FPS/Jank). */
+    const val PROFILER = "profiler"
 }
 
 /**

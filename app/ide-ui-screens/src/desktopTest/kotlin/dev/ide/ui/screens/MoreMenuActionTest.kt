@@ -62,13 +62,13 @@ class MoreMenuActionTest {
         fun ids(place: String) = UiActionRegistry.forPlace(place, host).map { it.id }
         // The phone's More sheet and the wide layout's stripe carry the screens a project is configured from;
         // the stripe leaves out Settings & Tools and Logs, which it has its own buttons for.
-        assertEquals(listOf("ui.hub", "ui.modules", "ui.icons", "ui.apkAnalyzer", "ui.wirelessAdb", "ui.appInspector", "ui.logs"), ids(UiActionPlaces.MORE_MENU))
+        assertEquals(listOf("ui.hub", "ui.modules", "ui.icons", "ui.apkAnalyzer", "ui.hybridGradle", "ui.wirelessAdb", "ui.appInspector", "ui.profiler", "ui.logs"), ids(UiActionPlaces.MORE_MENU))
         assertEquals(listOf("ui.modules", "ui.icons"), ids(UiActionPlaces.TOOL_STRIPE))
         // Every built-in can still be found by typing.
         assertEquals(
             listOf(
                 "ui.hub", "ui.modules", "ui.icons", "ui.dependencies",
-                "ui.reindex", "ui.apkAnalyzer", "ui.wirelessAdb", "ui.appInspector", "ui.logs", "ui.toggleTheme", "ui.closeProject",
+                "ui.reindex", "ui.apkAnalyzer", "ui.hybridGradle", "ui.wirelessAdb", "ui.appInspector", "ui.profiler", "ui.logs", "ui.toggleTheme", "ui.closeProject",
             ),
             ids(UiActionPlaces.COMMAND_PALETTE).filter { it.startsWith("ui.") },
             "the built-ins resolve from the registry in their declared order",

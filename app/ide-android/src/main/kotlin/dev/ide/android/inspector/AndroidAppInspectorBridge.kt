@@ -67,6 +67,10 @@ class AndroidAppInspectorBridge(
         }
     }
 
+    internal val isAgentBound: Boolean get() = activeBinder != null
+    internal val boundPackageName: String get() = _state.value.packageName
+    internal fun transactAgentJson(cmd: Int, argJson: String = "{}"): String? = callAgent(cmd, argJson)
+
     private fun callAgent(cmd: Int, argJson: String = "{}"): String? {
         val binder = activeBinder ?: return null
         val data = Parcel.obtain()

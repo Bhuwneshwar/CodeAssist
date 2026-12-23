@@ -415,6 +415,8 @@ open class MainActivity : ComponentActivity() {
             val adbBridge = remember { AndroidAdbBridge(applicationContext) }
             val debugBridge = remember { dev.ide.android.debug.AndroidDebugBridge(adbBridge) }
             val inspectorBridge = remember { dev.ide.android.inspector.AndroidAppInspectorBridge(adbBridge) }
+            val profilerBridge = remember { dev.ide.android.profiler.AndroidProfilerBridge(inspectorBridge, adbBridge) }
+            val hybridGradleBridge = remember(b) { dev.ide.android.build.AndroidHybridGradleBridge(b, adbBridge) }
             // On-device Compose preview: render @Preview composables through the interpreter. The backend instance
             // is stable across project switches (it swaps services internally), so one host suffices.
             val previewHost = remember(b) { (b as? IdeServicesBackend)?.let { AndroidComposePreviewHost(it) } }
@@ -433,6 +435,8 @@ open class MainActivity : ComponentActivity() {
                         deviceBridge = adbBridge,
                         debugBridge = debugBridge,
                         inspectorBridge = inspectorBridge,
+                        profilerBridge = profilerBridge,
+                        hybridGradleBridge = hybridGradleBridge,
                         adHost = adHost,
                         composePreviewHost = previewHost,
                         importPackagePath = importPackagePath,

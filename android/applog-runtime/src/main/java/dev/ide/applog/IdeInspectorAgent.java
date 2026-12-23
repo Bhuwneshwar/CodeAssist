@@ -6,9 +6,12 @@ import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.Binder;
+import android.os.Debug;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Parcel;
+import android.os.Process;
+import android.os.SystemClock;
 import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.ViewGroup;
@@ -16,6 +19,9 @@ import android.widget.TextView;
 
 import java.io.File;
 import java.lang.ref.WeakReference;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -42,15 +48,34 @@ final class IdeInspectorAgent extends Binder {
     static final int CMD_DUMP_LAYOUT = 6;
     static final int CMD_GET_NETWORK_LOG = 7;
     static final int CMD_CLEAR_NETWORK_LOG = 8;
+    static final int CMD_GET_PROFILER_SAMPLE = 9;
+    static final int CMD_FORCE_GC = 10;
 
     private static final int MAX_SQL_ROWS = 150;
     private static final int MAX_LAYOUT_NODES = 500;
     private static final int MAX_LAYOUT_DEPTH = 26;
+    private static final int FRAME_RING_CAP = 120;
 
     private final Context appContext;
     private final String packageName;
     private final int pid;
     private volatile WeakReference<Activity> resumedActivity = new WeakReference<Activity>(null);
+
+    // CPU sampling delta state
+    private long lastCpuTimeMs = -1L;
+    private long lastWallTimeMs = -1L;
+
+    // Choreographer frame timing ring buffer (guarded by frameLock)
+    private final Object frameLock = new Object();
+    private final long[] frameDurationsNs = new long[FRAME_RING_CAP];
+    private int frameCursor = 0;
+    private int frameCountTotal = 0;
+    private int jankyFramesTotal = 0;
+    private long lastFrameVsyncNs = 0L;
+    private long frameWindowStartMs = 0L;
+    private int frameWindowCount = 0;
+    private volatile boolean choreographerStarted = false;
+    private volatile boolean choreographerFailed = false;
 
     IdeInspectorAgent(Context appContext, String packageName, int pid) {
         this.appContext = appContext;
@@ -69,7 +94,7 @@ final class IdeInspectorAgent extends Binder {
 
     @Override
     protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) {
-        if (code >= CMD_GET_OVERVIEW && code <= CMD_CLEAR_NETWORK_LOG) {
+        if (code >= CMD_GET_OVERVIEW && code <= CMD_FORCE_GC) {
             data.enforceInterface(DESCRIPTOR);
             String arg = data.readString();
             String jsonResult;
@@ -85,6 +110,16 @@ final class IdeInspectorAgent extends Binder {
                     case CMD_CLEAR_NETWORK_LOG:
                         IdeNetworkTap.clear();
                         jsonResult = "{\"ok\":true}";
+                        break;
+                    case CMD_GET_PROFILER_SAMPLE:
+                        ensureChoreographerStarted();
+                        jsonResult = handleProfilerSample();
+                        break;
+                    case CMD_FORCE_GC:
+                        System.gc();
+                        Runtime.getRuntime().runFinalization();
+                        System.gc();
+                        jsonResult = handleProfilerSample();
                         break;
                     default: jsonResult = "{\"error\":\"Unknown inspector command\"}";
                 }
@@ -476,6 +511,157 @@ final class IdeInspectorAgent extends Binder {
             }
         }
         sb.append("]}");
+    }
+
+    private void ensureChoreographerStarted() {
+        if (choreographerStarted || choreographerFailed) return;
+        choreographerStarted = true;
+        new Handler(Looper.getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    final Class<?> choreoClass = Class.forName("android.view.Choreographer");
+                    final Class<?> cbClass = Class.forName("android.view.Choreographer$FrameCallback");
+                    final Method getInst = choreoClass.getMethod("getInstance");
+                    final Object choreo = getInst.invoke(null);
+                    final Method postCb = choreoClass.getMethod("postFrameCallback", cbClass);
+                    final Object[] cbHolder = new Object[1];
+                    cbHolder[0] = Proxy.newProxyInstance(
+                        cbClass.getClassLoader(),
+                        new Class<?>[] { cbClass },
+                        new InvocationHandler() {
+                            @Override
+                            public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+                                if ("doFrame".equals(method.getName()) && args != null && args.length > 0 && args[0] instanceof Long) {
+                                    long frameTimeNs = ((Long) args[0]).longValue();
+                                    onDoFrame(frameTimeNs);
+                                    try {
+                                        postCb.invoke(choreo, cbHolder[0]);
+                                    } catch (Throwable ignored) {}
+                                }
+                                return null;
+                            }
+                        }
+                    );
+                    postCb.invoke(choreo, cbHolder[0]);
+                } catch (Throwable t) {
+                    choreographerFailed = true;
+                }
+            }
+        });
+    }
+
+    private void onDoFrame(long frameTimeNs) {
+        long nowMs = SystemClock.uptimeMillis();
+        synchronized (frameLock) {
+            if (lastFrameVsyncNs != 0L && frameTimeNs > lastFrameVsyncNs) {
+                long deltaNs = frameTimeNs - lastFrameVsyncNs;
+                frameDurationsNs[frameCursor % FRAME_RING_CAP] = deltaNs;
+                frameCursor++;
+                frameCountTotal++;
+                if (deltaNs > 17_000_000L) {
+                    jankyFramesTotal++;
+                }
+            }
+            lastFrameVsyncNs = frameTimeNs;
+            if (frameWindowStartMs == 0L) {
+                frameWindowStartMs = nowMs;
+            }
+            frameWindowCount++;
+        }
+    }
+
+    private String handleProfilerSample() {
+        long nowWall = SystemClock.elapsedRealtime();
+        long nowCpu = Process.getElapsedCpuTime();
+        float cpuPct = 0f;
+        if (lastWallTimeMs > 0L && nowWall > lastWallTimeMs && lastCpuTimeMs >= 0L && nowCpu >= lastCpuTimeMs) {
+            long dWall = nowWall - lastWallTimeMs;
+            long dCpu = nowCpu - lastCpuTimeMs;
+            int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
+            cpuPct = Math.min(100f, (dCpu * 100f) / (float) (dWall * cores));
+        }
+        lastWallTimeMs = nowWall;
+        lastCpuTimeMs = nowCpu;
+
+        Runtime rt = Runtime.getRuntime();
+        float javaUsedMb = (rt.totalMemory() - rt.freeMemory()) / (1024f * 1024f);
+        float javaMaxMb = rt.maxMemory() / (1024f * 1024f);
+        float nativeUsedMb = Debug.getNativeHeapAllocatedSize() / (1024f * 1024f);
+        float pssTotalMb = javaUsedMb + nativeUsedMb;
+        try {
+            Debug.MemoryInfo mi = new Debug.MemoryInfo();
+            Debug.getMemoryInfo(mi);
+            int pssKb = mi.getTotalPss();
+            if (pssKb > 0) pssTotalMb = pssKb / 1024f;
+        } catch (Throwable ignored) {}
+
+        float fps = 0f;
+        int totalFrames;
+        int jankyFrames;
+        float p95Ms = 0f;
+        long nowUptime = SystemClock.uptimeMillis();
+        synchronized (frameLock) {
+            totalFrames = frameCountTotal;
+            jankyFrames = jankyFramesTotal;
+            if (frameWindowStartMs > 0L && nowUptime > frameWindowStartMs && frameWindowCount > 0) {
+                long elapsed = nowUptime - frameWindowStartMs;
+                if (elapsed >= 250L) {
+                    fps = Math.min(120f, (frameWindowCount * 1000f) / (float) elapsed);
+                    frameWindowStartMs = nowUptime;
+                    frameWindowCount = 0;
+                }
+            }
+            int len = Math.min(frameCursor, FRAME_RING_CAP);
+            if (len > 0) {
+                long[] copy = new long[len];
+                System.arraycopy(frameDurationsNs, 0, copy, 0, len);
+                java.util.Arrays.sort(copy);
+                int idx = Math.min(len - 1, (int) Math.floor(len * 0.95));
+                p95Ms = copy[idx] / 1_000_000f;
+                if (fps <= 0f && copy[len / 2] > 0L) {
+                    fps = Math.min(120f, 1_000_000_000f / (float) copy[len / 2]);
+                }
+            }
+        }
+
+        Map<Thread, StackTraceElement[]> all = Thread.getAllStackTraces();
+        List<Thread> sorted = new ArrayList<Thread>(all.keySet());
+        Collections.sort(sorted, new Comparator<Thread>() {
+            @Override public int compare(Thread a, Thread b) {
+                return a.getName().compareToIgnoreCase(b.getName());
+            }
+        });
+
+        StringBuilder sb = new StringBuilder(512);
+        sb.append('{');
+        MiniJson.appendKvLong(sb, "ts", System.currentTimeMillis(), false);
+        sb.append(",\"fps\":").append(round1(fps));
+        MiniJson.appendKvInt(sb, "totalFrames", totalFrames, true);
+        MiniJson.appendKvInt(sb, "jankyFrames", jankyFrames, true);
+        sb.append(",\"p95FrameMs\":").append(round1(p95Ms));
+        sb.append(",\"javaUsedMb\":").append(round1(javaUsedMb));
+        sb.append(",\"javaMaxMb\":").append(round1(javaMaxMb));
+        sb.append(",\"nativeUsedMb\":").append(round1(nativeUsedMb));
+        sb.append(",\"pssTotalMb\":").append(round1(pssTotalMb));
+        sb.append(",\"cpuPct\":").append(round1(cpuPct));
+        MiniJson.appendKvInt(sb, "threadCount", sorted.size(), true);
+        sb.append(",\"threads\":[");
+        int cap = Math.min(sorted.size(), 16);
+        for (int i = 0; i < cap; i++) {
+            Thread t = sorted.get(i);
+            if (i > 0) sb.append(',');
+            sb.append('{');
+            MiniJson.appendKv(sb, "name", t.getName(), false);
+            MiniJson.appendKv(sb, "state", t.getState().name(), true);
+            sb.append('}');
+        }
+        sb.append("]}");
+        return sb.toString();
+    }
+
+    private static float round1(float v) {
+        return Math.round(v * 10f) / 10f;
     }
 
     private static String jsonString(String s) {

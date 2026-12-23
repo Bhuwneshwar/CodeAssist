@@ -64,11 +64,15 @@ internal fun PaletteOverlay(
     val pluginNavigator = LocalPluginNavigator.current
     val openWirelessAdb = dev.ide.ui.LocalWirelessAdbOpener.current
     val openAppInspector = dev.ide.ui.LocalAppInspectorOpener.current
+    val openProfiler = dev.ide.ui.LocalProfilerOpener.current
+    val openHybridGradle = dev.ide.ui.LocalHybridGradleOpener.current
     val paletteHost = editorActionHost(
         state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject,
         onOpenApkAnalyzer = onOpenApkAnalyzer,
         onOpenWirelessAdb = openWirelessAdb,
         onOpenAppInspector = openAppInspector,
+        onOpenProfiler = openProfiler,
+        onOpenHybridGradle = openHybridGradle,
         onDone = { state.paletteOpen = false },
     )
     // A scope set by a go-to shortcut lasts for that opening only; the toolbar button opens on All.
@@ -115,6 +119,8 @@ internal fun editorActionHost(
     onOpenApkAnalyzer: (String?) -> Unit = {},
     onOpenWirelessAdb: () -> Unit = {},
     onOpenAppInspector: () -> Unit = {},
+    onOpenProfiler: () -> Unit = {},
+    onOpenHybridGradle: () -> Unit = {},
     onDone: () -> Unit,
 ): UiActionHost = object : UiActionHost {
     override val backend: IdeBackend = state.backend
@@ -126,8 +132,10 @@ internal fun editorActionHost(
             UiDestinations.DEPENDENCIES -> onOpenDependencies(null)
             UiDestinations.ICONS -> onOpenIconManager()
             UiDestinations.APK_ANALYZER -> onOpenApkAnalyzer(null)
+            UiDestinations.HYBRID_GRADLE -> onOpenHybridGradle()
             UiDestinations.WIRELESS_ADB -> onOpenWirelessAdb()
             UiDestinations.APP_INSPECTOR -> onOpenAppInspector()
+            UiDestinations.PROFILER -> onOpenProfiler()
             UiDestinations.LOGS -> state.logsOpen = true
             UiDestinations.PROJECTS -> onCloseProject()
         }
@@ -162,12 +170,16 @@ internal fun DestinationSheets(
         // navigation callbacks. Adding a row is a registration (see BuiltInUiActions), not an edit here.
         val openWirelessAdb = dev.ide.ui.LocalWirelessAdbOpener.current
         val openAppInspector = dev.ide.ui.LocalAppInspectorOpener.current
-        val moreHost = remember(state, openWirelessAdb, openAppInspector) {
+        val openProfiler = dev.ide.ui.LocalProfilerOpener.current
+        val openHybridGradle = dev.ide.ui.LocalHybridGradleOpener.current
+        val moreHost = remember(state, openWirelessAdb, openAppInspector, openProfiler, openHybridGradle) {
             editorActionHost(
                 state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject,
                 onOpenApkAnalyzer = onOpenApkAnalyzer,
                 onOpenWirelessAdb = openWirelessAdb,
                 onOpenAppInspector = openAppInspector,
+                onOpenProfiler = openProfiler,
+                onOpenHybridGradle = openHybridGradle,
                 onDone = { state.moreOpen = false },
             )
         }

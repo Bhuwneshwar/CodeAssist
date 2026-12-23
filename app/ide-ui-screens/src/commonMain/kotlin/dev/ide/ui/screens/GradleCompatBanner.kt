@@ -143,6 +143,17 @@ internal fun GradleCompatBanner(
                         Icon(CaIcons.check, stringResource(Res.string.gradle_convert), Modifier.size(13.dp), tint = Ide.colors.warning)
                         if (!compact) Text(stringResource(Res.string.gradle_convert), color = Ide.colors.warning, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
                     }
+                    val openHybridGradle = dev.ide.ui.LocalHybridGradleOpener.current
+                    Row(
+                        Modifier.background(Ide.colors.warning.copy(alpha = 0.18f), RoundedCornerShape(Ca.radius.pill))
+                            .clickable(onClick = openHybridGradle)
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(CaIcons.cloudUpload, "Cloud / Local Gradle", Modifier.size(13.dp), tint = Ide.colors.warning)
+                        if (!compact) Text("Cloud", color = Ide.colors.warning, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                    }
                     if (hasDetails) {
                         IconButtonCa(
                             if (expanded) CaIcons.caretDown else CaIcons.caretRight,

@@ -82,6 +82,8 @@ import dev.ide.ui.screens.AppIconStudioScreen
 import dev.ide.ui.screens.ApkAnalyzerScreen
 import dev.ide.ui.screens.WirelessAdbScreen
 import dev.ide.ui.screens.AppInspectorScreen
+import dev.ide.ui.screens.ProfilerScreen
+import dev.ide.ui.screens.HybridGradleScreen
 import dev.ide.ui.screens.IconManagerScreen
 import dev.ide.ui.screens.KeystoreManagerScreen
 import dev.ide.ui.screens.LearnScreen
@@ -664,6 +666,16 @@ private fun AppRoute(
         )
 
         Screen.AppInspector -> AppInspectorScreen(
+            onBack = { app.navigateTo(Screen.Editor) },
+        )
+
+        Screen.Profiler -> ProfilerScreen(
+            backend = state.backend,
+            onBack = { app.navigateTo(Screen.Editor) },
+        )
+
+        Screen.HybridGradle -> HybridGradleScreen(
+            backend = state.backend,
             onBack = { app.navigateTo(Screen.Editor) },
         )
 

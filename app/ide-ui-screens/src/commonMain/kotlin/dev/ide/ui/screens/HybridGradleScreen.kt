@@ -1,0 +1,423 @@
+package dev.ide.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import dev.ide.ui.LocalHostFileActions
+import dev.ide.ui.LocalHybridGradleOpener
+import dev.ide.ui.LtrContent
+import dev.ide.ui.backend.IdeBackend
+import dev.ide.ui.backend.LocalHybridGradleBridge
+import dev.ide.ui.components.Chip
+import dev.ide.ui.components.ExpressiveScaffold
+import dev.ide.ui.components.IconButtonCa
+import dev.ide.ui.ext.ToolWindowAnchor
+import dev.ide.ui.ext.ToolWindowContribution
+import dev.ide.ui.ext.UiContributionScope
+import dev.ide.ui.ext.UiPlugin
+import dev.ide.ui.icons.CaIcons
+import dev.ide.ui.theme.Ca
+import dev.ide.ui.theme.Ide
+import kotlinx.coroutines.launch
+
+/**
+ * Contributes the bottom **Gradle / Cloud** tool window inside [dev.ide.ui.components.BuildConsole] for running
+ * real GitHub Actions cloud builds or local/ADB shell `./gradlew` commands on unsupported Gradle projects.
+ */
+object HybridGradleUiPlugin : UiPlugin {
+    override val id: String = "ide-hybrid-gradle"
+
+    override fun contributeUi(scope: UiContributionScope) {
+        scope.toolWindow(
+            ToolWindowContribution(
+                id = "gradle.hybrid",
+                title = "Gradle / Cloud",
+                iconId = "upload",
+                anchor = ToolWindowAnchor.BOTTOM,
+                order = 560,
+                content = { ctx ->
+                    val openFull = LocalHybridGradleOpener.current
+                    HybridGradleContent(
+                        backend = ctx.backend,
+                        compact = true,
+                        onExpand = openFull,
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                },
+            ),
+        )
+    }
+}
+
+private enum class HybridGradleTab(val label: String) {
+    Cloud("GitHub Actions Cloud"),
+    LocalShell("Local / ADB Gradle"),
+}
+
+@Composable
+fun HybridGradleScreen(
+    backend: IdeBackend?,
+    onBack: () -> Unit,
+) {
+    ExpressiveScaffold(
+        title = "Hybrid Cloud & Gradle Runner",
+        onBack = onBack,
+    ) { padding ->
+        HybridGradleContent(
+            backend = backend,
+            compact = false,
+            onExpand = null,
+            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 14.dp, vertical = 8.dp),
+        )
+    }
+}
+
+@Composable
+fun HybridGradleContent(
+    backend: IdeBackend?,
+    compact: Boolean,
+    onExpand: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val bridge = LocalHybridGradleBridge.current
+    val state by bridge.state.collectAsState()
+    val fileActions = LocalHostFileActions.current
+    val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
+    var tab by remember { mutableStateOf(HybridGradleTab.Cloud) }
+
+    var owner by remember(state.repoOwner) { mutableStateOf(state.repoOwner) }
+    var repo by remember(state.repoName) { mutableStateOf(state.repoName) }
+    var branch by remember(state.branch) { mutableStateOf(state.branch.ifBlank { "main" }) }
+    var tokenOverride by remember { mutableStateOf("") }
+    var showToken by remember { mutableStateOf(false) }
+    var selectedWf by remember(state.workflows) { mutableStateOf(state.workflows.firstOrNull()?.fileName.orEmpty()) }
+    var cloudTask by remember { mutableStateOf("assembleDebug") }
+    var localCmd by remember { mutableStateOf("./gradlew assembleDebug") }
+    var useAdbShell by remember { mutableStateOf(false) }
+
+    LaunchedEffect(bridge, backend?.project?.rootPath) {
+        if (bridge.supported) bridge.refreshProjectContext()
+    }
+
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Tab switcher + expand
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            HybridGradleTab.entries.forEach { t ->
+                val sel = t == tab
+                Chip(
+                    text = t.label,
+                    modifier = Modifier.clickable { tab = t },
+                    fill = if (sel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    textColor = if (sel) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (onExpand != null) {
+                IconButtonCa(CaIcons.expand, "Expand Hybrid Gradle Runner", onExpand, boxSize = 28, iconSize = 15)
+            }
+            Chip(
+                text = if (state.hasSignedInToken) "GitHub: ${state.tokenOwnerLogin}" else "No VCS Token",
+                fill = if (state.hasSignedInToken) Ide.colors.success.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                textColor = if (state.hasSignedInToken) Ide.colors.success else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        state.statusMessage?.let { msg ->
+            Text(msg, style = MaterialTheme.typography.labelSmall, color = Ide.colors.success, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        state.errorMessage?.let { err ->
+            Text(err, style = MaterialTheme.typography.labelSmall, color = Ide.colors.error, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        }
+
+        if (!bridge.supported) {
+            Box(Modifier.fillMaxWidth().padding(vertical = 18.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    "Hybrid Gradle Runner requires an Android/JVM backend host.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline,
+                )
+            }
+            return@Column
+        }
+
+        when (tab) {
+            HybridGradleTab.Cloud -> {
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        CompactField("Owner", owner, { owner = it }, Modifier.weight(1f))
+                        CompactField("Repo", repo, { repo = it }, Modifier.weight(1f))
+                        CompactField("Branch", branch, { branch = it }, Modifier.weight(0.8f))
+                    }
+                    if (!state.hasSignedInToken || showToken || !compact) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(Modifier.weight(1f)) {
+                                CompactField(
+                                    label = "GitHub Token Override (optional if signed in via Git)",
+                                    value = tokenOverride,
+                                    onChange = { tokenOverride = it },
+                                    masked = !showToken,
+                                )
+                            }
+                            IconButtonCa(CaIcons.eye, "Toggle token visibility", { showToken = !showToken }, boxSize = 30, iconSize = 16)
+                        }
+                    }
+
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        HybridActionPill("Fetch Runs", CaIcons.refresh, busy = state.busy) {
+                            scope.launch { bridge.loadCloudState(owner, repo, tokenOverride) }
+                        }
+                        HybridActionPill("+ Starter CI YAML", CaIcons.plus, busy = state.busy) {
+                            scope.launch { bridge.createStarterWorkflow() }
+                        }
+                        CompactField("Task", cloudTask, { cloudTask = it }, Modifier.width(140.dp))
+                        HybridActionPill("Run Cloud Build", CaIcons.cloudUpload, accent = true, busy = state.busy) {
+                            val wfTarget = selectedWf.ifBlank { state.workflows.firstOrNull()?.fileName ?: "rebyb-cloud-build.yml" }
+                            scope.launch {
+                                bridge.dispatchCloudBuild(owner, repo, wfTarget, branch, cloudTask, tokenOverride)
+                            }
+                        }
+                    }
+
+                    if (state.workflows.isNotEmpty()) {
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            state.workflows.forEach { wf ->
+                                val key = wf.fileName
+                                val sel = selectedWf == key
+                                Chip(
+                                    text = wf.name,
+                                    modifier = Modifier.clickable { selectedWf = key },
+                                    fill = if (sel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+                                    textColor = if (sel) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+
+                    state.runs.forEach { run ->
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(Ca.radius.md))
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(Ca.radius.md))
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("#${run.id} · ${run.name} (${run.branch})", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                val stLabel = run.conclusion.ifBlank { run.status }
+                                val stColor = when (stLabel) {
+                                    "success" -> Ide.colors.success
+                                    "failure", "cancelled" -> Ide.colors.error
+                                    else -> Ide.colors.warning
+                                }
+                                Chip(text = stLabel, fill = stColor.copy(alpha = 0.16f), textColor = stColor)
+                            }
+                            if (run.steps.isNotEmpty()) {
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    run.steps.take(10).forEach { st ->
+                                        val c = st.conclusion.ifBlank { st.status }
+                                        val prefix = when (c) {
+                                            "success" -> "✓"
+                                            "failure" -> "✕"
+                                            else -> "•"
+                                        }
+                                        Text("$prefix ${st.name} [$c]", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                if (fileActions.canOpenUrl && run.url.isNotBlank()) {
+                                    Chip(
+                                        text = "Open on GitHub",
+                                        modifier = Modifier.clickable { fileActions.openUrl(run.url) },
+                                        fill = MaterialTheme.colorScheme.secondaryContainer,
+                                        textColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    )
+                                }
+                                run.artifacts.forEach { art ->
+                                    val sizeMb = ((art.sizeBytes * 10L) / (1024L * 1024L)) / 10.0
+                                    Chip(
+                                        text = "${art.name} (${sizeMb} MB)",
+                                        modifier = Modifier.clickable {
+                                            if (fileActions.canOpenUrl && run.url.isNotBlank()) fileActions.openUrl(run.url)
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            HybridGradleTab.LocalShell -> {
+                Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        listOf("./gradlew assembleDebug", "./gradlew testDebugUnitTest", "./gradlew bundleDebug", "./gradlew --version").forEach { preset ->
+                            Chip(text = preset.removePrefix("./gradlew "), modifier = Modifier.clickable { localCmd = preset })
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("ADB", style = MaterialTheme.typography.labelSmall)
+                            Switch(checked = useAdbShell, onCheckedChange = { useAdbShell = it })
+                        }
+                    }
+
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.weight(1f)) {
+                            CompactField("Gradle / Shell Command", localCmd, { localCmd = it })
+                        }
+                        if (state.localRunning) {
+                            HybridActionPill("Stop", CaIcons.stop, accent = true) { bridge.stopLocalCommand() }
+                        } else {
+                            HybridActionPill("Run", CaIcons.play, accent = true) {
+                                scope.launch { bridge.runLocalGradle(localCmd, useAdb = useAdbShell) }
+                            }
+                        }
+                        IconButtonCa(CaIcons.copy, "Copy output", {
+                            clipboard.setText(AnnotatedString(state.localOutput.joinToString("\n")))
+                        }, boxSize = 28, iconSize = 15)
+                        IconButtonCa(CaIcons.trash, "Clear output", { bridge.clearLocalOutput() }, boxSize = 28, iconSize = 15)
+                    }
+
+                    val listState = rememberLazyListState()
+                    LaunchedEffect(state.localOutput.size) {
+                        if (state.localOutput.isNotEmpty()) listState.scrollToItem(state.localOutput.lastIndex)
+                    }
+                    LtrContent {
+                        SelectionContainer {
+                            LazyColumn(
+                                state = listState,
+                                modifier = Modifier.weight(1f)
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(Ca.radius.md))
+                                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(Ca.radius.md))
+                                    .padding(8.dp),
+                            ) {
+                                items(state.localOutput) { line ->
+                                    Text(
+                                        line,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactField(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    masked: Boolean = false,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Box(
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(Ca.radius.sm))
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(Ca.radius.sm))
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+        ) {
+            BasicTextField(
+                value = value,
+                onValueChange = onChange,
+                singleLine = true,
+                visualTransformation = if (masked) PasswordVisualTransformation() else VisualTransformation.None,
+                textStyle = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurface),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun HybridActionPill(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    accent: Boolean = false,
+    busy: Boolean = false,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier.clip(RoundedCornerShape(Ca.radius.pill))
+            .background(if (accent) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(enabled = !busy, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Icon(icon, null, Modifier.size(14.dp), tint = if (accent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = if (accent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}

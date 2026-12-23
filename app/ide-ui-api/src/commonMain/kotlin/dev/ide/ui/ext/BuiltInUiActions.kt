@@ -103,6 +103,18 @@ object BuiltInUiPlugin : UiPlugin {
         )
         scope.action(
             SimpleUiAction(
+                "ui.hybridGradle",
+                "Hybrid & Cloud Build",
+                setOf(more, palette),
+                "GitHub Actions cloud Gradle builds & local shell runner",
+                "upload",
+                46
+            ) {
+                it.navigate(UiDestinations.HYBRID_GRADLE)
+            },
+        )
+        scope.action(
+            SimpleUiAction(
                 "ui.wirelessAdb",
                 "Wireless ADB & Shell",
                 setOf(more, palette),
@@ -123,6 +135,18 @@ object BuiltInUiPlugin : UiPlugin {
                 48
             ) {
                 it.navigate(UiDestinations.APP_INSPECTOR)
+            },
+        )
+        scope.action(
+            SimpleUiAction(
+                "ui.profiler",
+                "Performance Profiler",
+                setOf(more, palette),
+                "Real-time CPU, Heap/PSS memory, FPS & jank charts",
+                "analysis",
+                49
+            ) {
+                it.navigate(UiDestinations.PROFILER)
             },
         )
         scope.action(

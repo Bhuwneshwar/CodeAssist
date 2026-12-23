@@ -596,6 +596,16 @@ class IdeServicesBackend(
         if (manager?.env?.pluginCatalog?.isEnabled(VcsPlugin.ID) != false) VcsBackend(this)
         else dev.ide.ui.backend.VcsService.Unsupported
 
+    /** Return the signed-in GitHub account `(login, token)` if available, without modifying VCS RPC contracts. */
+    fun activeGitHubAuth(): Pair<String, String>? {
+        val dir = manager?.sharedRoot?.resolve(VcsBackend.VCS_DIR) ?: return null
+        val store = dev.ide.vcs.impl.FileAccountStore(dir)
+        val active = store.activeAccount() ?: store.accounts().firstOrNull { it.forgeId == dev.ide.vcs.VcsAccount.FORGE_GITHUB } ?: return null
+        if (active.forgeId != dev.ide.vcs.VcsAccount.FORGE_GITHUB) return null
+        val token = store.token(active.id)?.takeIf { it.isNotBlank() } ?: return null
+        return active.login to token
+    }
+
     // The Compose UI facets of the enabled built-in plugins (see BuiltInPlugins). The shell registers them into
     // UiPluginHost; a disabled plugin's facet isn't in this list, so its UI never appears. Empty with no manager.
     override fun uiPlugins(): List<dev.ide.ui.ext.UiPlugin> = manager?.env?.enabledUiPlugins ?: emptyList()

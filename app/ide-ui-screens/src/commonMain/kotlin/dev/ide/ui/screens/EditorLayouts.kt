@@ -483,11 +483,15 @@ internal fun ExpandedLayout(
     // resolved from the registry like the phone's More sheet that lists them there.
     val openWirelessAdb = dev.ide.ui.LocalWirelessAdbOpener.current
     val openAppInspector = dev.ide.ui.LocalAppInspectorOpener.current
+    val openProfiler = dev.ide.ui.LocalProfilerOpener.current
+    val openHybridGradle = dev.ide.ui.LocalHybridGradleOpener.current
     val stripeHost = editorActionHost(
         state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject,
         onOpenApkAnalyzer = onOpenApkAnalyzer,
         onOpenWirelessAdb = openWirelessAdb,
         onOpenAppInspector = openAppInspector,
+        onOpenProfiler = openProfiler,
+        onOpenHybridGradle = openHybridGradle,
         onDone = {},
     )
     UiPluginHost.ensureLoaded()
