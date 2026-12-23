@@ -420,12 +420,15 @@ object NavGraphCodec {
             val key = s.substring(keyStart, pos[0]).trim()
             while (pos[0] < s.length && (s[pos[0]].isWhitespace() || s[pos[0]] == '=')) pos[0]++
             if (pos[0] < s.length && (s[pos[0]] == '"' || s[pos[0]] == '\'')) {
-                val q = s[pos[0]]++
+                val q = s[pos[0]]
+                pos[0]++
                 val vStart = pos[0]
                 while (pos[0] < s.length && s[pos[0]] != q) pos[0]++
                 val valText = unescapeXml(s.substring(vStart, pos[0]))
                 if (pos[0] < s.length) pos[0]++
                 if (key.isNotEmpty()) attrs[key] = valText
+            } else if (key.isEmpty() && pos[0] < s.length && s[pos[0]] != '>' && s[pos[0]] != '/') {
+                pos[0]++
             }
         }
         val children = ArrayList<XmlElement>()
