@@ -46,7 +46,7 @@ object InspectCodeModel {
 
     private val XML_HARDCODED_TEXT = Regex("""\bandroid:(text|hint|contentDescription)\s*=\s*"([^"]+)"""")
     private val COMPOSE_HARDCODED_TEXT = Regex("""\bText\s*\(\s*(?:text\s*=\s*)?"([^"$\\]+)"""")
-    private val TODO_REGEX = Regex("""//\s*(TODO|FIXME|HACK)\b[:\s-]*(.*)$""")
+    private val TODO_REGEX = Regex("""//\s*(TODO|FIXME|HACK)\b[:\s-]*(.*)$""", RegexOption.MULTILINE)
     private val EMPTY_CATCH_REGEX = Regex("""catch\s*\([^)]*\)\s*\{\s*\}""")
     private val RISKY_API_PATTERNS = listOf(
         Triple(Regex("""\bAsyncTask\b"""), InspectionCategory.DEPRECATED_API, "AsyncTask is deprecated in API 30; prefer Kotlin Coroutines or Executor."),
