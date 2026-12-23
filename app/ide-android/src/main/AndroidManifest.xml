@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- "Download prebuilt libraries: Wi-Fi only" asks whether the connection is metered. Normal permission. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Built-in Wireless ADB (mDNS / NSD service discovery for _adb-tls-pairing/_adb-tls-connect on Wi-Fi). -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
     <!-- Package visibility (Android 11+/API 30): the android "Run" installs the user's APK and then
          launches it. getLaunchIntentForPackage / queryIntentActivities are filtered unless the target is

@@ -1259,8 +1259,9 @@ dependencies {
     // here — they ship as jniLibs prebuilts (see fetchAndroidBuildTools below).
     implementation(libs.android.r8)
     implementation(libs.android.apksig)
-    // Bouncy Castle: in-process keystore creation on device (keypair + self-signed cert → PKCS12; no keytool).
+    // Bouncy Castle: in-process keystore creation and Wireless ADB TLS pairing/connect on device (no keytool/adb).
     implementation(libs.bouncycastle.pkix)
+    implementation(libs.bouncycastle.tls)
     // bundletool builds the .aab in-process on device (BundletoolInProcess). It is dexed from :art-compat with
     // its full protobuf relocated (the stock jars are excluded from the runtime classpaths above), so its other
     // runtime dependencies are declared here; guava and slf4j already arrive from elsewhere.

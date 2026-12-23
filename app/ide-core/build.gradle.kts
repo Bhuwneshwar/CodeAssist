@@ -76,14 +76,15 @@ dependencies {
     // Editor customizations (symbol bar / macros) persist + import/export as JSON via the tree API (no
     // @Serializable / compiler plugin needed).
     implementation(libs.kotlinx.serialization.json)
+    // Bouncy Castle PKIX + TLS: keypair/cert handling and TLS 1.3 key exporter for Wireless ADB pairing.
+    implementation(libs.bouncycastle.pkix)
+    implementation(libs.bouncycastle.tls)
 
     testImplementation(libs.kotlinx.coroutines.test)
     // The Supabase store client, for the engine→UI feed mapping test.
     testImplementation(project(":store-impl"))
     // Opt-in regression suites (`regressionTest`): shared benchmark/baseline harness.
     testImplementation(project(":bench-support"))
-    // Bouncy Castle: the keystore-registry test creates a real keystore (KeystoreCrypto.create needs BC at runtime).
-    testImplementation(libs.bouncycastle.pkix)
 }
 
 // Several tests boot a real IdeServices and build the full library index (android.jar, the JDK, the Android

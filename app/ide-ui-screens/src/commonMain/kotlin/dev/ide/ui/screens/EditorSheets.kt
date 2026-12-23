@@ -62,9 +62,11 @@ internal fun PaletteOverlay(
     onOpenApkAnalyzer: (String?) -> Unit = {},
 ) {
     val pluginNavigator = LocalPluginNavigator.current
+    val openWirelessAdb = dev.ide.ui.LocalWirelessAdbOpener.current
     val paletteHost = editorActionHost(
         state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject,
         onOpenApkAnalyzer = onOpenApkAnalyzer,
+        onOpenWirelessAdb = openWirelessAdb,
         onDone = { state.paletteOpen = false },
     )
     // A scope set by a go-to shortcut lasts for that opening only; the toolbar button opens on All.
@@ -109,6 +111,7 @@ internal fun editorActionHost(
     onOpenModuleConfig: (String?) -> Unit,
     onCloseProject: () -> Unit,
     onOpenApkAnalyzer: (String?) -> Unit = {},
+    onOpenWirelessAdb: () -> Unit = {},
     onDone: () -> Unit,
 ): UiActionHost = object : UiActionHost {
     override val backend: IdeBackend = state.backend
@@ -120,6 +123,7 @@ internal fun editorActionHost(
             UiDestinations.DEPENDENCIES -> onOpenDependencies(null)
             UiDestinations.ICONS -> onOpenIconManager()
             UiDestinations.APK_ANALYZER -> onOpenApkAnalyzer(null)
+            UiDestinations.WIRELESS_ADB -> onOpenWirelessAdb()
             UiDestinations.LOGS -> state.logsOpen = true
             UiDestinations.PROJECTS -> onCloseProject()
         }
@@ -152,10 +156,12 @@ internal fun DestinationSheets(
     BottomSheet(visible = state.moreOpen, onDismiss = { state.moreOpen = false }, heightFraction = 0.45f) {
         // The rows are UI-side actions resolved from the registry; the host bridges them to the app's
         // navigation callbacks. Adding a row is a registration (see BuiltInUiActions), not an edit here.
-        val moreHost = remember(state) {
+        val openWirelessAdb = dev.ide.ui.LocalWirelessAdbOpener.current
+        val moreHost = remember(state, openWirelessAdb) {
             editorActionHost(
                 state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject,
                 onOpenApkAnalyzer = onOpenApkAnalyzer,
+                onOpenWirelessAdb = openWirelessAdb,
                 onDone = { state.moreOpen = false },
             )
         }

@@ -165,7 +165,9 @@
 -keep class org.bouncycastle.jcajce.** { *; }
 -keep class org.bouncycastle.jce.** { *; }
 -keep class org.bouncycastle.pqc.jcajce.** { *; }
+-keep class org.bouncycastle.tls.** { *; }
 -keep class org.bouncycastle.x509.** { *; }
+-dontwarn org.bouncycastle.jsse.**
 # kotlin-metadata-jvm: the Kotlin editor backend decodes library @kotlin.Metadata
 # through this to build symbols/completion for classpath binaries.
 -keep class kotlin.metadata.** { public protected *; <init>(...); volatile <fields>; }

@@ -497,10 +497,15 @@ object AndroidIde {
         val r8HeapKey = settingsPrefix + BuiltInSettingsPages.R8_MAX_HEAP
         val r8ModeKey = settingsPrefix + BuiltInSettingsPages.R8_MODE
         val r8ModeProvider = { managerRef.get()?.preference(r8ModeKey)?.trim() }
-        // Installs + launches a built APK (the android Run): the system package installer, or the app the user
-        // picked under "Install with" (see ExternalApkInstaller).
+        // Installs + launches a built APK (the android Run): Wireless ADB when paired/active, else the system
+        // package installer or the app picked under "Install with".
         val installWithKey = settingsPrefix + BuiltInSettingsPages.INSTALL_WITH
-        val apkInstaller = ApkInstallerImpl(context, installWith = { managerRef.get()?.preference(installWithKey) })
+        val adbDir = File(context.applicationContext.filesDir, "adb").toPath()
+        val apkInstaller = ApkInstallerImpl(
+            context,
+            installWith = { managerRef.get()?.preference(installWithKey) },
+            adbDir = adbDir,
+        )
         // The user's heap setting, else the measured device ceiling (so the default matches the slider), else
         // null → the built-in default. Shared by the forked R8 shrinker and the forked D8 merge dexer.
         val r8HeapProvider = {

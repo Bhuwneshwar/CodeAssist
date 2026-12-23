@@ -217,6 +217,7 @@ cfr = { module = "org.benf:cfr", version.ref = "cfr" }
 # bundled into the launchers (:ide-android, :ide-desktop). bcpkix pulls bcprov transitively.
 bouncycastle-pkix = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref = "bouncycastle" }
 bouncycastle-prov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
+bouncycastle-tls = { module = "org.bouncycastle:bctls-jdk18on", version.ref = "bouncycastle" }
 # AdMob native ads, Android launcher only (:ide-android). Ads are rendered through the AdHost seam; no other
 # module links this. Test ad unit IDs are used until real ones are provided.
 play-services-ads = { module = "com.google.android.gms:play-services-ads", version.ref = "playServicesAds" }

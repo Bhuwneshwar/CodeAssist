@@ -29,6 +29,7 @@ import dev.ide.ui.CodeAssistApp
 import dev.ide.ui.editor.preview.OffscreenPreviewRenderer
 import dev.ide.ui.ext.AppKeys
 import dev.ide.ui.ext.PreviewSnapshots
+import dev.ide.android.adb.AndroidAdbBridge
 import dev.ide.android.preview.SurfaceComposer
 import dev.ide.ui.backend.FileActions
 import dev.ide.ui.backend.IdeBackend
@@ -411,6 +412,7 @@ open class MainActivity : ComponentActivity() {
             }
 
             val b = backend
+            val adbBridge = remember { AndroidAdbBridge(applicationContext) }
             // On-device Compose preview: render @Preview composables through the interpreter. The backend instance
             // is stable across project switches (it swaps services internally), so one host suffices.
             val previewHost = remember(b) { (b as? IdeServicesBackend)?.let { AndroidComposePreviewHost(it) } }
@@ -426,6 +428,7 @@ open class MainActivity : ComponentActivity() {
                     CodeAssistApp(
                         b,
                         fileActions = fileActions,
+                        deviceBridge = adbBridge,
                         adHost = adHost,
                         composePreviewHost = previewHost,
                         importPackagePath = importPackagePath,

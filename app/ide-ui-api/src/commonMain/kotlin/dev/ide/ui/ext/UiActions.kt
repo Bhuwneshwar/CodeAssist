@@ -61,6 +61,9 @@ object UiDestinations {
 
     /** Built-in APK Analyzer screen. */
     const val APK_ANALYZER = "apkAnalyzer"
+
+    /** Built-in Wireless ADB, Shell, Quick-Tools & System Logcat screen. */
+    const val WIRELESS_ADB = "wirelessAdb"
 }
 
 /**

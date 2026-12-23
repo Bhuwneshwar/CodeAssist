@@ -13,8 +13,13 @@ import android.provider.Settings
 import androidx.core.content.ContextCompat
 import dev.ide.android.daemon.PackageLaunchBridge
 import dev.ide.core.ApkInstaller
+import dev.ide.core.adb.AdbClient
+import dev.ide.core.adb.AdbDeviceOps
+import dev.ide.core.adb.AdbKeyManager
+import dev.ide.core.adb.AdbStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import java.nio.file.Files
 import java.nio.file.Path
@@ -37,9 +42,15 @@ class ApkInstallerImpl(
      * the system installer, else the component name of an app that takes the APK itself ([ExternalApkInstaller]).
      */
     private val installWith: () -> String? = { null },
+    /** Persistent ADB state directory (`filesDir/adb`) shared with the UI process for silent install & androidTest. */
+    private val adbDir: Path? = null,
 ) : ApkInstaller {
     private val context = context.applicationContext
     private val external = ExternalApkInstaller(context)
+    private val adbStore by lazy { adbDir?.let(::AdbStore) }
+    private val adbKeys by lazy { adbDir?.let(::AdbKeyManager) }
+
+    override val runsInstrumentation: Boolean get() = adbDir != null
 
     /** Launch-intent extras for a package being installed, until its install ends (see the extras overload). */
     private val pendingExtras = java.util.concurrent.ConcurrentHashMap<String, android.os.Bundle>()
@@ -77,6 +88,7 @@ class ApkInstallerImpl(
             // same Run would be a surprise.
             return@withContext handed
         }
+        if (trySilentAdbInstall(apk, packageName, log)) return@withContext true
         val pm = context.packageManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !pm.canRequestPackageInstalls()) {
             if (!requestInstallPermission(log)) return@withContext false
@@ -120,6 +132,78 @@ class ApkInstallerImpl(
         }
         log("Installing ${apk.fileName}…")
         true
+    }
+
+    override suspend fun runInstrumentation(
+        appApk: Path,
+        appPackage: String,
+        testApk: Path,
+        testPackage: String,
+        runner: String,
+        args: List<Pair<String, String>>,
+        target: String?,
+        log: (String) -> Unit,
+        onLine: (String) -> Unit,
+    ): Boolean = runInterruptible(Dispatchers.IO) {
+        val store = adbStore
+        val keys = adbKeys
+        if (store == null || keys == null) {
+            log("Wireless ADB is not configured on this host.")
+            return@runInterruptible false
+        }
+        val state = store.load()
+        val host = state.activeHost
+        val port = state.activePort
+        if (host.isNullOrBlank() || port !in 1..65535) {
+            log("Wireless ADB is not connected. Open More → Wireless ADB & Shell to pair/connect, then run instrumented tests again.")
+            return@runInterruptible false
+        }
+        runCatching {
+            AdbClient.connect(host, port, keys, useTlsHint = state.activeTls, timeoutMs = 8_000).use { client ->
+                AdbDeviceOps.runInstrumentation(
+                    client, appApk, appPackage, testApk, testPackage, runner, args, log, onLine,
+                )
+            }
+        }.getOrElse { err ->
+            log("Wireless ADB test run failed (${err.message ?: err::class.simpleName}). Check connection in More → Wireless ADB & Shell.")
+            false
+        }
+    }
+
+    /** Attempts silent install + launch over Wireless ADB when enabled and connected; returns false to fall back cleanly. */
+    private fun trySilentAdbInstall(apk: Path, packageName: String, log: (String) -> Unit): Boolean {
+        val store = adbStore ?: return false
+        val keys = adbKeys ?: return false
+        val state = store.load()
+        val host = state.activeHost ?: return false
+        val port = state.activePort
+        if (!state.silentInstallEnabled || port !in 1..65535) return false
+
+        return runCatching {
+            AdbClient.connect(host, port, keys, useTlsHint = state.activeTls, timeoutMs = 4_000).use { client ->
+                if (!client.installApk(apk, log)) return@runCatching false
+                log("Installed $packageName via Wireless ADB.")
+                val extrasBundle = pendingExtras.remove(packageName)
+                val extrasMap = bundleToMap(extrasBundle)
+                if (!PackageLaunchBridge.forwardLaunch(packageName, extrasBundle)) {
+                    AdbDeviceOps.launchApp(client, packageName, extrasMap, log)
+                }
+                true
+            }
+        }.getOrElse { err ->
+            log("Wireless ADB unavailable (${err.message ?: "connection failed"}); using system installer…")
+            false
+        }
+    }
+
+    private fun bundleToMap(bundle: android.os.Bundle?): Map<String, Any> {
+        if (bundle == null || bundle.isEmpty) return emptyMap()
+        val out = LinkedHashMap<String, Any>()
+        @Suppress("DEPRECATION")
+        for (key in bundle.keySet()) {
+            bundle.get(key)?.let { out[key] = it }
+        }
+        return out
     }
 
     /**

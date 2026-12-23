@@ -30,8 +30,10 @@ import androidx.compose.ui.text.font.FontFamily
 import dev.ide.ui.ads.BuildAdInterstitial
 import dev.ide.ui.ads.LocalAds
 import dev.ide.ui.backend.AdHost
+import dev.ide.ui.backend.DeviceAdbBridge
 import dev.ide.ui.backend.FileActions
 import dev.ide.ui.backend.IdeBackend
+import dev.ide.ui.backend.LocalDeviceAdbBridge
 import dev.ide.ui.backend.UiAccent
 import dev.ide.ui.components.OnboardingSheet
 import dev.ide.ui.ext.UiPluginHost
@@ -72,6 +74,8 @@ fun CodeAssistApp(
     uiFont: FontFamily? = null,
     codeFont: FontFamily = rememberJetBrainsMono(),
     fileActions: FileActions = FileActions.None,
+    /** Host Wireless ADB + terminal/shell bridge ([DeviceAdbBridge.Unsupported] on desktop/iOS). */
+    deviceBridge: DeviceAdbBridge = DeviceAdbBridge.Unsupported,
     /** Platform advertising bridge (AdMob on Android, [AdHost.None] on desktop). Ads render only through this. */
     adHost: AdHost = AdHost.None,
     composePreviewHost: ComposePreviewHost? = null,
@@ -105,8 +109,9 @@ fun CodeAssistApp(
     // noinspection RememberReturnType
     remember(Unit) {
         UiPluginHost.syncPlugins(backend.uiPlugins())
-        // The shell's own tool window: the notification center, readable from inside a project.
+        // The shell's own tool windows: Notifications and the bottom Terminal.
         UiPluginHost.register(dev.ide.ui.screens.NotificationsUiPlugin)
+        UiPluginHost.register(dev.ide.ui.screens.TerminalUiPlugin)
         UiPluginHost.ensureLoaded()
     }
 
@@ -205,6 +210,8 @@ fun CodeAssistApp(
                 dev.ide.ui.holiday.LocalHolidayLedger provides app.holidayLedger,
                 LocalAds provides app.adController,
                 LocalHostFileActions provides fileActions,
+                LocalDeviceAdbBridge provides deviceBridge,
+                LocalWirelessAdbOpener provides { app.openWirelessAdb() },
                 LocalPluginNavigator provides app::openPluginScreen,
                 dev.ide.ui.screens.LocalNotificationOpener provides { n -> app.openNotificationTarget(n) },
                 LocalSettingsPageOpener provides { id -> app.openSettingsPageFrom(app.screen, id) },

@@ -103,6 +103,18 @@ object BuiltInUiPlugin : UiPlugin {
         )
         scope.action(
             SimpleUiAction(
+                "ui.wirelessAdb",
+                "Wireless ADB & Shell",
+                setOf(more, palette),
+                "Pair on Wi-Fi, silent install, androidTest, shell & Logcat",
+                "terminal",
+                47
+            ) {
+                it.navigate(UiDestinations.WIRELESS_ADB)
+            },
+        )
+        scope.action(
+            SimpleUiAction(
                 "ui.logs",
                 "View logs",
                 setOf(more, palette),

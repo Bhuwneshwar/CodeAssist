@@ -38,11 +38,12 @@ jobs:
       - name: Run IDE UI multiplatform desktop suites
         run: >-
           ./gradlew :ide-ui-api:desktopTest :ide-ui-components:desktopTest
-          :ide-ui-screens:desktopTest --console=plain --stacktrace
+          :ide-ui-screens:desktopTest :ide-ui:desktopTest --console=plain --stacktrace
 
-      - name: Run ApkAnalyzer & core build unit tests
+      - name: Run Phase 1 & 2 core unit tests
         run: >-
           ./gradlew :ide-core:test --tests '*ApkAnalyzerTest*'
+          --tests '*AdbCoreTest*'
           --tests '*BuildFailureKindTest*' --tests '*BuildStartTaskTest*'
           --console=plain --stacktrace
 
