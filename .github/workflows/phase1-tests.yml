@@ -33,18 +33,18 @@ jobs:
           echo "kotlin.incremental=false" >> ~/.gradle/gradle.properties
 
       - name: Run Java & Kotlin language suites
-        run: ./gradlew :lang-java:test :lang-kotlin:jvmTest --console=plain --stacktrace
+        run: ./gradlew :applog-runtime:compileJava :lang-java:test :lang-kotlin:jvmTest --console=plain --stacktrace
 
       - name: Run IDE UI multiplatform desktop suites
         run: >-
           ./gradlew :ide-ui-api:desktopTest :ide-ui-components:desktopTest
-          :ide-ui-screens:desktopTest :ide-ui:desktopTest --console=plain --stacktrace
+          :ide-ui-editor:desktopTest :ide-ui-screens:desktopTest :ide-ui:desktopTest --console=plain --stacktrace
 
       - name: Run Phase 1 & 2 core unit tests
         run: >-
           ./gradlew :ide-core:test --tests '*ApkAnalyzerTest*'
-          --tests '*AdbCoreTest*'
-          --tests '*BuildFailureKindTest*' --tests '*BuildStartTaskTest*'
+          --tests '*AdbCoreTest*' --tests '*JdwpCoreTest*' --tests '*InspectorWireTest*'
+          --tests '*BuildFailureKindTest*' --tests '*BuildStartTaskTest*' --tests '*BuildRuntimeSettingsTest*'
           --console=plain --stacktrace
 
       - name: Print Phase 1 test XML summaries

@@ -81,6 +81,7 @@ import dev.ide.ui.backend.UiInsertionTarget
 import dev.ide.ui.screens.AppIconStudioScreen
 import dev.ide.ui.screens.ApkAnalyzerScreen
 import dev.ide.ui.screens.WirelessAdbScreen
+import dev.ide.ui.screens.AppInspectorScreen
 import dev.ide.ui.screens.IconManagerScreen
 import dev.ide.ui.screens.KeystoreManagerScreen
 import dev.ide.ui.screens.LearnScreen
@@ -659,6 +660,10 @@ private fun AppRoute(
 
         Screen.WirelessAdb -> WirelessAdbScreen(
             backend = state.backend,
+            onBack = { app.navigateTo(Screen.Editor) },
+        )
+
+        Screen.AppInspector -> AppInspectorScreen(
             onBack = { app.navigateTo(Screen.Editor) },
         )
 

@@ -1,10 +1,13 @@
 package dev.ide.applog;
 
+import android.app.Activity;
+import android.app.Application;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.pm.ResolveInfo;
+import android.os.Bundle;
 import android.os.IBinder;
 import android.os.Parcel;
 
@@ -56,6 +59,8 @@ public final class IdeLogBridge {
     public static final String BINDER_DESCRIPTOR = "dev.ide.applog.IAppLogSink";
     /** Submit transaction code ({@code IBinder.FIRST_CALL_TRANSACTION}): a batch of wire payloads. */
     public static final int TXN_SUBMIT = 1;
+    /** Register transaction code: passes the target app's bidirectional App Inspector agent IBinder. */
+    public static final int TXN_REGISTER_AGENT = 2;
     /** Wire protocol version, bumped on any framing change. */
     public static final int PROTOCOL_VERSION = 1;
 
@@ -84,6 +89,7 @@ public final class IdeLogBridge {
     private volatile IBinder sink;
     /** Whether the binding was registered. False means the IDE is not installed or not visible: nothing will come. */
     private volatile boolean bound;
+    private IdeInspectorAgent inspectorAgent;
 
     private IdeLogBridge(String packageName, int pid, String token) {
         this.packageName = packageName;
@@ -101,7 +107,39 @@ public final class IdeLogBridge {
         // Fully-qualified: java.lang.Process (the logcat subprocess) is used below, so we don't import android.os.Process.
         IdeLogBridge bridge = new IdeLogBridge(pkg != null ? pkg : "", android.os.Process.myPid(), tok != null ? tok : "");
         bridge.appContext = context != null ? context.getApplicationContext() : null;
+        if (bridge.appContext != null) {
+            bridge.inspectorAgent = new IdeInspectorAgent(bridge.appContext, bridge.packageName, bridge.pid);
+            bridge.registerActivityTracking();
+        }
         bridge.launch();
+    }
+
+    /** Public helper allowing debug apps / libraries to explicitly log an HTTP event into the Network Inspector. */
+    public static void recordNetwork(
+        String method,
+        String url,
+        int statusCode,
+        long durationMs,
+        String reqHeaders,
+        String resHeaders,
+        String reqPreview,
+        String resPreview
+    ) {
+        IdeNetworkTap.record(method, url, statusCode, durationMs, reqHeaders, resHeaders, reqPreview, resPreview, "App");
+    }
+
+    private void registerActivityTracking() {
+        if (!(appContext instanceof Application) || inspectorAgent == null) return;
+        final IdeInspectorAgent agent = inspectorAgent;
+        ((Application) appContext).registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            @Override public void onActivityCreated(Activity a, Bundle b) { agent.setResumedActivity(a); }
+            @Override public void onActivityStarted(Activity a) { agent.setResumedActivity(a); }
+            @Override public void onActivityResumed(Activity a) { agent.setResumedActivity(a); }
+            @Override public void onActivityPaused(Activity a) {}
+            @Override public void onActivityStopped(Activity a) {}
+            @Override public void onActivitySaveInstanceState(Activity a, Bundle outState) {}
+            @Override public void onActivityDestroyed(Activity a) { agent.clearResumedActivity(a); }
+        });
     }
 
     private void launch() {
@@ -237,6 +275,7 @@ public final class IdeLogBridge {
 
     /** Enqueue a LOG record (drop-oldest when the queue is full so we never block the app or OOM it). */
     private void log(long timestampMs, int tid, char level, String tag, String message) {
+        IdeNetworkTap.observeLogLine(tag, message);
         String safeTag = tag == null ? "" : tag.replace('\t', ' ');
         String payload = "L\t" + timestampMs + "\t" + pid + "\t" + tid + "\t" + level + "\t" + safeTag + "\t"
             + (message == null ? "" : message);
@@ -265,6 +304,7 @@ public final class IdeLogBridge {
                 }
                 if (!helloSent) {
                     submit(b, new String[]{ hello() });
+                    registerInspectorAgent(b);
                     helloSent = true;
                 }
                 String first = queue.poll(30, TimeUnit.SECONDS);
@@ -304,6 +344,30 @@ public final class IdeLogBridge {
     /** The one-time HELLO frame identifying this app to the IDE (which gates on the launched package). */
     private String hello() {
         return "H\t" + PROTOCOL_VERSION + "\t" + packageName + "\t" + pid + "\t" + token;
+    }
+
+    /** Register the App Inspector agent binder with the IDE; if enabled by IDE settings, activates network tap. */
+    private void registerInspectorAgent(IBinder binder) {
+        if (inspectorAgent == null) return;
+        Parcel data = Parcel.obtain();
+        Parcel reply = Parcel.obtain();
+        try {
+            data.writeInterfaceToken(BINDER_DESCRIPTOR);
+            data.writeString(packageName);
+            data.writeInt(pid);
+            data.writeStrongBinder(inspectorAgent);
+            if (binder.transact(TXN_REGISTER_AGENT, data, reply, 0)) {
+                reply.readException();
+                boolean inspectorEnabled = reply.readInt() != 0;
+                if (inspectorEnabled) {
+                    IdeNetworkTap.install();
+                }
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            data.recycle();
+            reply.recycle();
+        }
     }
 
     /** Submit a batch of wire-payload frames to the IDE over Binder (oneway — never blocks the app). */

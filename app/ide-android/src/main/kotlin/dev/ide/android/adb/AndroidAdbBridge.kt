@@ -322,6 +322,9 @@ class AndroidAdbBridge(context: Context) : DeviceAdbBridge {
     }
 
     @Synchronized
+    internal fun ensureAdbClient(): AdbClient? = ensureClient()
+
+    @Synchronized
     private fun ensureClient(): AdbClient? {
         val cur = activeClient
         if (cur != null && cur.isConnected()) return cur

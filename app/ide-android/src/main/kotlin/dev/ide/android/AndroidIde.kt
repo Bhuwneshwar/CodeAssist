@@ -536,6 +536,8 @@ object AndroidIde {
         // "Forward app logs" (Build Runtime page), default on — read lazily like the R8/dex knobs.
         val injectAppLogKey = settingsPrefix + BuiltInSettingsPages.INJECT_APP_LOG
         val appLogEnabledProvider = { managerRef.get()?.preference(injectAppLogKey)?.trim() != "false" }
+        val enableInspectorKey = settingsPrefix + BuiltInSettingsPages.ENABLE_APP_INSPECTOR
+        AppLogSinkRegistry.inspectorEnabledProvider = { managerRef.get()?.preference(enableInspectorKey)?.trim() != "false" }
         // Prebuilt (already-dexed) library downloads for debug builds: the "Download prebuilt libraries" setting
         // (Automatically / Wi-Fi only / Off), read per build. A hidden `dexPackUrl` pref points them at a staging
         // repository instead (how a repository is tried on a device before publishing; "off" also disables).

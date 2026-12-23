@@ -1,0 +1,486 @@
+package dev.ide.applog;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.os.Binder;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Parcel;
+import android.util.DisplayMetrics;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import java.io.File;
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * In-process Binder agent hosted inside debuggable user builds.
+ * Responds to App Inspector RPCs (Process/Threads overview, SQLite DB browser/query, SharedPreferences viewer/editor,
+ * Live View hierarchy dump, and Network traffic log) over an established Binder connection.
+ */
+final class IdeInspectorAgent extends Binder {
+
+    static final String DESCRIPTOR = "dev.ide.applog.IAppInspector";
+
+    static final int CMD_GET_OVERVIEW = 1;
+    static final int CMD_LIST_DATABASES = 2;
+    static final int CMD_QUERY_DATABASE = 3;
+    static final int CMD_LIST_SHARED_PREFS = 4;
+    static final int CMD_EDIT_SHARED_PREF = 5;
+    static final int CMD_DUMP_LAYOUT = 6;
+    static final int CMD_GET_NETWORK_LOG = 7;
+    static final int CMD_CLEAR_NETWORK_LOG = 8;
+
+    private static final int MAX_SQL_ROWS = 150;
+    private static final int MAX_LAYOUT_NODES = 500;
+    private static final int MAX_LAYOUT_DEPTH = 26;
+
+    private final Context appContext;
+    private final String packageName;
+    private final int pid;
+    private volatile WeakReference<Activity> resumedActivity = new WeakReference<Activity>(null);
+
+    IdeInspectorAgent(Context appContext, String packageName, int pid) {
+        this.appContext = appContext;
+        this.packageName = packageName;
+        this.pid = pid;
+    }
+
+    void setResumedActivity(Activity activity) {
+        this.resumedActivity = new WeakReference<Activity>(activity);
+    }
+
+    void clearResumedActivity(Activity activity) {
+        Activity cur = this.resumedActivity.get();
+        if (cur == activity) this.resumedActivity = new WeakReference<Activity>(null);
+    }
+
+    @Override
+    protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) {
+        if (code >= CMD_GET_OVERVIEW && code <= CMD_CLEAR_NETWORK_LOG) {
+            data.enforceInterface(DESCRIPTOR);
+            String arg = data.readString();
+            String jsonResult;
+            try {
+                switch (code) {
+                    case CMD_GET_OVERVIEW: jsonResult = handleOverview(); break;
+                    case CMD_LIST_DATABASES: jsonResult = handleListDatabases(); break;
+                    case CMD_QUERY_DATABASE: jsonResult = handleQueryDatabase(arg); break;
+                    case CMD_LIST_SHARED_PREFS: jsonResult = handleListSharedPrefs(); break;
+                    case CMD_EDIT_SHARED_PREF: jsonResult = handleEditSharedPref(arg); break;
+                    case CMD_DUMP_LAYOUT: jsonResult = handleDumpLayout(); break;
+                    case CMD_GET_NETWORK_LOG: jsonResult = IdeNetworkTap.toJson(); break;
+                    case CMD_CLEAR_NETWORK_LOG:
+                        IdeNetworkTap.clear();
+                        jsonResult = "{\"ok\":true}";
+                        break;
+                    default: jsonResult = "{\"error\":\"Unknown inspector command\"}";
+                }
+            } catch (Throwable t) {
+                jsonResult = "{\"error\":" + jsonString(t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName()) + "}";
+            }
+            if (reply != null) {
+                reply.writeNoException();
+                reply.writeString(jsonResult);
+            }
+            return true;
+        }
+        try {
+            return super.onTransact(code, data, reply, flags);
+        } catch (android.os.RemoteException e) {
+            return false;
+        }
+    }
+
+    private String handleOverview() {
+        Runtime rt = Runtime.getRuntime();
+        int usedMb = (int) ((rt.totalMemory() - rt.freeMemory()) / (1024L * 1024L));
+        int maxMb = (int) (rt.maxMemory() / (1024L * 1024L));
+        Activity act = resumedActivity.get();
+        String actName = act != null ? act.getClass().getName() : "";
+
+        Map<Thread, StackTraceElement[]> allThreads = Thread.getAllStackTraces();
+        List<Thread> sorted = new ArrayList<Thread>(allThreads.keySet());
+        Collections.sort(sorted, new Comparator<Thread>() {
+            @Override public int compare(Thread a, Thread b) {
+                return a.getName().compareToIgnoreCase(b.getName());
+            }
+        });
+
+        StringBuilder sb = new StringBuilder(512);
+        sb.append('{');
+        MiniJson.appendKv(sb, "packageName", packageName, false);
+        MiniJson.appendKvInt(sb, "pid", pid, true);
+        MiniJson.appendKv(sb, "activityName", actName, true);
+        MiniJson.appendKvInt(sb, "heapUsedMb", usedMb, true);
+        MiniJson.appendKvInt(sb, "heapMaxMb", maxMb, true);
+        sb.append(",\"threads\":[");
+        int count = Math.min(sorted.size(), 60);
+        for (int i = 0; i < count; i++) {
+            Thread t = sorted.get(i);
+            StackTraceElement[] st = allThreads.get(t);
+            String top = (st != null && st.length > 0) ? (" — " + st[0].getClassName() + "." + st[0].getMethodName() + ":" + st[0].getLineNumber()) : "";
+            if (i > 0) sb.append(',');
+            MiniJson.appendString(sb, t.getName() + " [" + t.getState().name() + "]" + top);
+        }
+        sb.append("]}");
+        return sb.toString();
+    }
+
+    private String handleListDatabases() {
+        String[] dbNames = appContext.databaseList();
+        StringBuilder sb = new StringBuilder(512);
+        sb.append("{\"databases\":[");
+        boolean firstDb = true;
+        if (dbNames != null) {
+            for (String name : dbNames) {
+                if (name == null || name.endsWith("-journal") || name.endsWith("-wal") || name.endsWith("-shm")) continue;
+                File file = appContext.getDatabasePath(name);
+                if (!file.exists() || !file.isFile()) continue;
+                if (!firstDb) sb.append(',');
+                firstDb = false;
+                sb.append('{');
+                MiniJson.appendKv(sb, "name", name, false);
+                MiniJson.appendKvLong(sb, "sizeBytes", file.length(), true);
+                sb.append(",\"tables\":[");
+                SQLiteDatabase db = null;
+                Cursor c = null;
+                try {
+                    db = SQLiteDatabase.openDatabase(file.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY);
+                    c = db.rawQuery(
+                        "SELECT name, COALESCE(sql, '') FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' ORDER BY name",
+                        null
+                    );
+                    boolean firstTbl = true;
+                    while (c.moveToNext()) {
+                        String tbl = c.getString(0);
+                        String sql = c.getString(1);
+                        int rowCnt = queryRowCount(db, tbl);
+                        if (!firstTbl) sb.append(',');
+                        firstTbl = false;
+                        sb.append('{');
+                        MiniJson.appendKv(sb, "name", tbl, false);
+                        MiniJson.appendKvInt(sb, "rowCount", rowCnt, true);
+                        MiniJson.appendKv(sb, "sql", sql != null ? sql : "", true);
+                        sb.append('}');
+                    }
+                } catch (Throwable ignored) {
+                } finally {
+                    if (c != null) try { c.close(); } catch (Throwable ignored) {}
+                    if (db != null) try { db.close(); } catch (Throwable ignored) {}
+                }
+                sb.append("]}");
+            }
+        }
+        sb.append("]}");
+        return sb.toString();
+    }
+
+    private static int queryRowCount(SQLiteDatabase db, String table) {
+        Cursor c = null;
+        try {
+            c = db.rawQuery("SELECT COUNT(*) FROM \"" + table.replace("\"", "\"\"") + "\"", null);
+            return c.moveToFirst() ? c.getInt(0) : 0;
+        } catch (Throwable t) {
+            return -1;
+        } finally {
+            if (c != null) try { c.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    private String handleQueryDatabase(String argJson) {
+        Map<String, String> args = MiniJson.parseFlatObject(argJson);
+        String dbName = args.get("dbName");
+        String sql = args.get("sql");
+        if (dbName == null || sql == null || sql.trim().isEmpty()) {
+            return "{\"error\":\"Missing dbName or sql\"}";
+        }
+        File file = appContext.getDatabasePath(dbName);
+        if (!file.exists()) return "{\"error\":\"Database not found: " + dbName + "\"}";
+
+        long t0 = System.currentTimeMillis();
+        String trimmed = sql.trim();
+        String upper = trimmed.toUpperCase();
+        boolean isQuery = upper.startsWith("SELECT") || upper.startsWith("PRAGMA") || upper.startsWith("WITH") || upper.startsWith("EXPLAIN");
+
+        SQLiteDatabase db = null;
+        Cursor cursor = null;
+        try {
+            db = SQLiteDatabase.openDatabase(
+                file.getAbsolutePath(),
+                null,
+                isQuery ? SQLiteDatabase.OPEN_READONLY : SQLiteDatabase.OPEN_READWRITE
+            );
+            StringBuilder sb = new StringBuilder(1024);
+            sb.append('{');
+            if (isQuery) {
+                cursor = db.rawQuery(trimmed, null);
+                String[] cols = cursor.getColumnNames();
+                sb.append("\"columns\":[");
+                for (int i = 0; i < cols.length; i++) {
+                    if (i > 0) sb.append(',');
+                    MiniJson.appendString(sb, cols[i]);
+                }
+                sb.append("],\"rows\":[");
+                int rowCount = 0;
+                while (cursor.moveToNext() && rowCount < MAX_SQL_ROWS) {
+                    if (rowCount > 0) sb.append(',');
+                    sb.append('[');
+                    for (int c = 0; c < cols.length; c++) {
+                        if (c > 0) sb.append(',');
+                        MiniJson.appendString(sb, readCell(cursor, c));
+                    }
+                    sb.append(']');
+                    rowCount++;
+                }
+                sb.append("]");
+                MiniJson.appendKvInt(sb, "rowCount", rowCount, true);
+                MiniJson.appendKvLong(sb, "durationMs", Math.max(1L, System.currentTimeMillis() - t0), true);
+                if (cursor.getCount() > MAX_SQL_ROWS) {
+                    MiniJson.appendKv(sb, "message", "Showing first " + MAX_SQL_ROWS + " of " + cursor.getCount() + " rows", true);
+                }
+            } else {
+                db.execSQL(trimmed);
+                sb.append("\"columns\":[],\"rows\":[]");
+                MiniJson.appendKvInt(sb, "rowCount", 0, true);
+                MiniJson.appendKvLong(sb, "durationMs", Math.max(1L, System.currentTimeMillis() - t0), true);
+                MiniJson.appendKv(sb, "message", "Statement executed successfully", true);
+            }
+            sb.append('}');
+            return sb.toString();
+        } catch (Throwable t) {
+            return "{\"error\":" + jsonString(t.getMessage() != null ? t.getMessage() : "SQL failed")
+                + ",\"durationMs\":" + Math.max(1L, System.currentTimeMillis() - t0) + "}";
+        } finally {
+            if (cursor != null) try { cursor.close(); } catch (Throwable ignored) {}
+            if (db != null) try { db.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    private static String readCell(Cursor cursor, int col) {
+        try {
+            int type = cursor.getType(col);
+            switch (type) {
+                case Cursor.FIELD_TYPE_NULL: return "NULL";
+                case Cursor.FIELD_TYPE_INTEGER: return Long.toString(cursor.getLong(col));
+                case Cursor.FIELD_TYPE_FLOAT: return Double.toString(cursor.getDouble(col));
+                case Cursor.FIELD_TYPE_BLOB:
+                    byte[] blob = cursor.getBlob(col);
+                    return "<BLOB " + (blob != null ? blob.length : 0) + "B>";
+                default:
+                    String s = cursor.getString(col);
+                    return s == null ? "NULL" : (s.length() > 300 ? s.substring(0, 300) + "…" : s);
+            }
+        } catch (Throwable t) {
+            return "?";
+        }
+    }
+
+    private String handleListSharedPrefs() {
+        File dataDir = new File(appContext.getApplicationInfo().dataDir);
+        File prefsDir = new File(dataDir, "shared_prefs");
+        File[] files = prefsDir.exists() ? prefsDir.listFiles() : null;
+        List<String> names = new ArrayList<String>();
+        if (files != null) {
+            for (File f : files) {
+                if (f.isFile() && f.getName().endsWith(".xml")) {
+                    String n = f.getName();
+                    names.add(n.substring(0, n.length() - 4));
+                }
+            }
+        }
+        Collections.sort(names);
+
+        StringBuilder sb = new StringBuilder(512);
+        sb.append("{\"files\":[");
+        for (int i = 0; i < names.size(); i++) {
+            String prefName = names.get(i);
+            if (i > 0) sb.append(',');
+            sb.append('{');
+            MiniJson.appendKv(sb, "name", prefName, false);
+            sb.append(",\"entries\":[");
+            SharedPreferences sp = appContext.getSharedPreferences(prefName, Context.MODE_PRIVATE);
+            Map<String, ?> all = sp.getAll();
+            List<String> keys = new ArrayList<String>(all.keySet());
+            Collections.sort(keys);
+            for (int k = 0; k < keys.size(); k++) {
+                String key = keys.get(k);
+                Object val = all.get(key);
+                if (k > 0) sb.append(',');
+                sb.append('{');
+                MiniJson.appendKv(sb, "key", key, false);
+                MiniJson.appendKv(sb, "type", prefType(val), true);
+                MiniJson.appendKv(sb, "value", String.valueOf(val), true);
+                sb.append('}');
+            }
+            sb.append("]}");
+        }
+        sb.append("]}");
+        return sb.toString();
+    }
+
+    private static String prefType(Object val) {
+        if (val instanceof Boolean) return "BOOLEAN";
+        if (val instanceof Integer) return "INT";
+        if (val instanceof Long) return "LONG";
+        if (val instanceof Float) return "FLOAT";
+        if (val instanceof Set) return "STRING_SET";
+        return "STRING";
+    }
+
+    private String handleEditSharedPref(String argJson) {
+        Map<String, String> args = MiniJson.parseFlatObject(argJson);
+        String file = args.get("file");
+        String key = args.get("key");
+        String type = args.get("type");
+        String val = args.get("value");
+        boolean remove = "true".equalsIgnoreCase(args.get("remove"));
+        if (file == null || key == null || key.isEmpty()) return "{\"error\":\"Missing file or key\"}";
+        SharedPreferences.Editor ed = appContext.getSharedPreferences(file, Context.MODE_PRIVATE).edit();
+        if (remove) {
+            ed.remove(key);
+        } else if ("BOOLEAN".equals(type)) {
+            ed.putBoolean(key, Boolean.parseBoolean(val));
+        } else if ("INT".equals(type)) {
+            ed.putInt(key, Integer.parseInt(val != null ? val.trim() : "0"));
+        } else if ("LONG".equals(type)) {
+            ed.putLong(key, Long.parseLong(val != null ? val.trim() : "0"));
+        } else if ("FLOAT".equals(type)) {
+            ed.putFloat(key, Float.parseFloat(val != null ? val.trim() : "0"));
+        } else {
+            ed.putString(key, val != null ? val : "");
+        }
+        boolean ok = ed.commit();
+        return ok ? "{\"ok\":true}" : "{\"error\":\"commit() returned false\"}";
+    }
+
+    private String handleDumpLayout() {
+        final Activity act = resumedActivity.get();
+        if (act == null || act.isFinishing()) {
+            return "{\"error\":\"No resumed Activity visible in target app\"}";
+        }
+        final String[] holder = new String[1];
+        final CountDownLatch latch = new CountDownLatch(1);
+        Runnable captureTask = new Runnable() {
+            @Override public void run() {
+                try {
+                    View decor = act.getWindow() != null ? act.getWindow().getDecorView() : null;
+                    DisplayMetrics dm = new DisplayMetrics();
+                    act.getWindowManager().getDefaultDisplay().getMetrics(dm);
+                    int w = decor != null && decor.getWidth() > 0 ? decor.getWidth() : dm.widthPixels;
+                    int h = decor != null && decor.getHeight() > 0 ? decor.getHeight() : dm.heightPixels;
+                    StringBuilder sb = new StringBuilder(2048);
+                    sb.append('{');
+                    MiniJson.appendKv(sb, "activityName", act.getClass().getSimpleName(), false);
+                    MiniJson.appendKvInt(sb, "screenWidth", w, true);
+                    MiniJson.appendKvInt(sb, "screenHeight", h, true);
+                    sb.append(",\"root\":");
+                    if (decor != null) {
+                        int[] nodeBudget = new int[]{MAX_LAYOUT_NODES};
+                        appendViewNode(sb, decor, "0", 0, nodeBudget);
+                    } else {
+                        sb.append("null");
+                    }
+                    sb.append('}');
+                    holder[0] = sb.toString();
+                } catch (Throwable t) {
+                    holder[0] = "{\"error\":" + jsonString(t.getMessage() != null ? t.getMessage() : "Layout capture failed") + "}";
+                } finally {
+                    latch.countDown();
+                }
+            }
+        };
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            captureTask.run();
+        } else {
+            new Handler(Looper.getMainLooper()).post(captureTask);
+            try {
+                if (!latch.await(2500, TimeUnit.MILLISECONDS)) {
+                    return "{\"error\":\"Timed out capturing UI thread layout\"}";
+                }
+            } catch (InterruptedException e) {
+                return "{\"error\":\"Interrupted capturing layout\"}";
+            }
+        }
+        return holder[0] != null ? holder[0] : "{\"error\":\"Empty layout\"}";
+    }
+
+    private void appendViewNode(StringBuilder sb, View v, String nodeId, int depth, int[] budget) {
+        budget[0]--;
+        int[] loc = new int[2];
+        v.getLocationOnScreen(loc);
+        int l = loc[0];
+        int t = loc[1];
+        int r = l + v.getWidth();
+        int b = t + v.getHeight();
+        String vis;
+        switch (v.getVisibility()) {
+            case View.VISIBLE: vis = "VISIBLE"; break;
+            case View.INVISIBLE: vis = "INVISIBLE"; break;
+            default: vis = "GONE"; break;
+        }
+        String viewId = null;
+        if (v.getId() != View.NO_ID) {
+            try { viewId = v.getResources().getResourceEntryName(v.getId()); } catch (Throwable ignored) {}
+        }
+        String text = null;
+        if (v instanceof TextView) {
+            CharSequence cs = ((TextView) v).getText();
+            if (cs != null && cs.length() > 0) {
+                String raw = cs.toString();
+                text = raw.length() > 160 ? raw.substring(0, 160) + "…" : raw;
+            }
+        }
+        CharSequence descCs = v.getContentDescription();
+        String desc = descCs != null ? descCs.toString() : null;
+
+        sb.append('{');
+        MiniJson.appendKv(sb, "id", nodeId, false);
+        MiniJson.appendKv(sb, "cls", v.getClass().getSimpleName(), true);
+        MiniJson.appendKvNullable(sb, "viewId", viewId, true);
+        MiniJson.appendKvInt(sb, "l", l, true);
+        MiniJson.appendKvInt(sb, "t", t, true);
+        MiniJson.appendKvInt(sb, "r", r, true);
+        MiniJson.appendKvInt(sb, "b", b, true);
+        MiniJson.appendKv(sb, "vis", vis, true);
+        MiniJson.appendKvNullable(sb, "text", text, true);
+        MiniJson.appendKvNullable(sb, "desc", desc, true);
+        MiniJson.appendKvBool(sb, "clickable", v.isClickable(), true);
+        MiniJson.appendKvBool(sb, "enabled", v.isEnabled(), true);
+        sb.append(",\"alpha\":").append(v.getAlpha());
+        sb.append(",\"pad\":[").append(v.getPaddingLeft()).append(',').append(v.getPaddingTop())
+            .append(',').append(v.getPaddingRight()).append(',').append(v.getPaddingBottom()).append(']');
+        sb.append(",\"ch\":[");
+        if (v instanceof ViewGroup && depth < MAX_LAYOUT_DEPTH && budget[0] > 0) {
+            ViewGroup vg = (ViewGroup) v;
+            int cnt = vg.getChildCount();
+            boolean firstChild = true;
+            for (int i = 0; i < cnt && budget[0] > 0; i++) {
+                View child = vg.getChildAt(i);
+                if (child == null) continue;
+                if (!firstChild) sb.append(',');
+                firstChild = false;
+                appendViewNode(sb, child, nodeId + "." + i, depth + 1, budget);
+            }
+        }
+        sb.append("]}");
+    }
+
+    private static String jsonString(String s) {
+        StringBuilder sb = new StringBuilder();
+        MiniJson.appendString(sb, s);
+        return sb.toString();
+    }
+}

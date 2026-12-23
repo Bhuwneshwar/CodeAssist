@@ -185,6 +185,23 @@ class AdbClient private constructor(
 
     fun isConnected(): Boolean = !closed.get() && socket.isConnected && !socket.isClosed
 
+    /** Opens a stream (such as `jdwp:<pid>`) wrapped as blocking [InputStream]/[OutputStream] for JDWP attach. */
+    fun openStreamAsStreams(destination: String, timeoutMs: Int = 10_000): Pair<java.io.InputStream, java.io.OutputStream> {
+        val stream = openStream(destination, timeoutMs)
+        return stream.asInputStream() to stream.asOutputStream()
+    }
+
+    /** Queries currently running debuggable PIDs from `adbd`'s `track-jdwp` service. */
+    fun queryJdwpPids(): List<Int> {
+        return openStream("track-jdwp").use { stream ->
+            val lenHex = stream.readExact(4, 3_000)?.toString(Charsets.US_ASCII) ?: return emptyList()
+            val len = lenHex.toIntOrNull(16) ?: return emptyList()
+            if (len <= 0) return emptyList()
+            val body = stream.readExact(len, 3_000)?.toString(Charsets.UTF_8) ?: return emptyList()
+            body.lines().mapNotNull { it.trim().toIntOrNull() }
+        }
+    }
+
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         streams.values.forEach { it.onClose() }
@@ -280,6 +297,47 @@ class AdbClient private constructor(
             val peer = remoteId
             if (peer != 0 && !closed.get()) {
                 runCatching { sendPacket(A_CLSE, localId, peer, ByteArray(0)) }
+            }
+        }
+
+        fun asInputStream(): java.io.InputStream = object : java.io.InputStream() {
+            private var cur: ByteArray = ByteArray(0)
+            private var pos: Int = 0
+
+            override fun read(): Int {
+                val b = ByteArray(1)
+                val n = read(b, 0, 1)
+                return if (n < 0) -1 else b[0].toInt() and 0xFF
+            }
+
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                if (len == 0) return 0
+                while (pos >= cur.size) {
+                    val next = readChunk(0L) ?: return -1
+                    if (next.isNotEmpty()) {
+                        cur = next
+                        pos = 0
+                    }
+                }
+                val avail = minOf(len, cur.size - pos)
+                System.arraycopy(cur, pos, b, off, avail)
+                pos += avail
+                return avail
+            }
+
+            override fun close() {
+                this@AdbStream.close()
+            }
+        }
+
+        fun asOutputStream(): java.io.OutputStream = object : java.io.OutputStream() {
+            override fun write(b: Int) = this@AdbStream.write(byteArrayOf(b.toByte()))
+            override fun write(b: ByteArray, off: Int, len: Int) {
+                if (len <= 0) return
+                this@AdbStream.write(b.copyOfRange(off, off + len))
+            }
+            override fun close() {
+                this@AdbStream.close()
             }
         }
     }

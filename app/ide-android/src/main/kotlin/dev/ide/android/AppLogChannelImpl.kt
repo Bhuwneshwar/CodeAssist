@@ -31,6 +31,7 @@ class AppLogChannelImpl(
 
     /** applicationIds this channel accepts a HELLO from (the open project's Android apps, all variants). */
     @Volatile private var accepted: Set<String> = emptySet()
+    internal fun acceptedPackages(): Set<String> = accepted
     /** The package + process of the current live session; records are gated on this pid. */
     @Volatile private var sessionPackage: String? = null
     @Volatile private var sessionPid: Int = -1
@@ -141,4 +142,6 @@ class AppLogChannelImpl(
  */
 object AppLogSinkRegistry {
     @Volatile var active: AppLogChannelImpl? = null
+    @Volatile var inspectorEnabledProvider: () -> Boolean = { true }
+    @Volatile var onInspectorAgentConnected: ((packageName: String, pid: Int, binder: android.os.IBinder?) -> Unit)? = null
 }

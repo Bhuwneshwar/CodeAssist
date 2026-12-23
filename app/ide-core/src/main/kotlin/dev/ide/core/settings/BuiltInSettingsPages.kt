@@ -69,6 +69,8 @@ object BuiltInSettingsPages {
     /** Toggle key on the [BUILD_RUNTIME] page: weave the IDE log bridge into DEBUG builds so a running app
      *  forwards its logs to the Logcat tab. Read per build (device only); default on. */
     const val INJECT_APP_LOG = "injectAppLog"
+    /** Toggle key on the [BUILD_RUNTIME] page: expose the live App Inspector & Network hook inside DEBUG builds. */
+    const val ENABLE_APP_INSPECTOR = "enableAppInspector"
 
     /** Choice key on the [BUILD_RUNTIME] page: whether a debug build may download libraries already converted to
      *  dex from the public dex repository instead of dexing them on the device. [PREBUILT_AUTO] (default) always,
@@ -429,6 +431,11 @@ object BuiltInSettingsPages {
             SettingControl.Toggle(
                 INJECT_APP_LOG, "Forward app logs",
                 "On a debug build, inject a small log bridge into your app so its logs (logcat, println, crashes) stream to the Logcat tab. Debug builds only — release builds are never modified. Applies on the next build.",
+                default = true,
+            ),
+            SettingControl.Toggle(
+                ENABLE_APP_INSPECTOR, "App Inspector & Network hook",
+                "Enable live SQLite DB, SharedPreferences, View Hierarchy, and HttpURLConnection/OkHttp network inspection when running a debuggable app. Debug builds only — takes effect on the next app launch.",
                 default = true,
             ),
             // The Build Runtime page's R8 controls are rendered dynamically by SettingsBackend (the slider's

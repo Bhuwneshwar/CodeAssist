@@ -7,6 +7,7 @@ import android.os.IBinder
 import android.os.Parcel
 import dev.ide.android.AppLogSinkRegistry
 import dev.ide.core.applog.AppLogWire
+import dev.ide.core.inspector.InspectorWire
 
 /**
  * The exported Binder service the log bridge injected into a running debug app binds to (resolved by the
@@ -32,6 +33,21 @@ class AppLogSinkService : Service() {
                 if (frames.isNotEmpty()) AppLogSinkRegistry.active?.acceptFrames(frames)
                 return true // oneway transaction — no reply
             }
+            if (code == InspectorWire.TXN_REGISTER_AGENT) {
+                data.enforceInterface(AppLogWire.BINDER_DESCRIPTOR)
+                val pkg = data.readString().orEmpty()
+                val pid = data.readInt()
+                val agentBinder = data.readStrongBinder()
+                val channel = AppLogSinkRegistry.active
+                val accepted = channel != null && pkg in channel.acceptedPackages()
+                val enabled = accepted && AppLogSinkRegistry.inspectorEnabledProvider()
+                if (enabled && agentBinder != null) {
+                    AppLogSinkRegistry.onInspectorAgentConnected?.invoke(pkg, pid, agentBinder)
+                }
+                reply?.writeNoException()
+                reply?.writeInt(if (enabled) 1 else 0)
+                return true
+            }
             return super.onTransact(code, data, reply, flags)
         }
     }
@@ -41,7 +57,10 @@ class AppLogSinkService : Service() {
     override fun onUnbind(intent: Intent?): Boolean {
         // Only the bridge binds by the sink action. The IDE's own keep-alive binding (AppLogSinkKeepAlive) names
         // the component instead, and its release is not an app disconnecting.
-        if (intent?.action == AppLogWire.SINK_ACTION) AppLogSinkRegistry.active?.onClientDisconnected()
+        if (intent?.action == AppLogWire.SINK_ACTION) {
+            AppLogSinkRegistry.active?.onClientDisconnected()
+            AppLogSinkRegistry.onInspectorAgentConnected?.invoke("", 0, null)
+        }
         return false
     }
 }

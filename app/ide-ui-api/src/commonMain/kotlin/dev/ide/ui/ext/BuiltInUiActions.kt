@@ -115,6 +115,18 @@ object BuiltInUiPlugin : UiPlugin {
         )
         scope.action(
             SimpleUiAction(
+                "ui.appInspector",
+                "App Inspector",
+                setOf(more, palette),
+                "Live SQLite DBs, SharedPreferences, View hierarchy & Network",
+                "eye",
+                48
+            ) {
+                it.navigate(UiDestinations.APP_INSPECTOR)
+            },
+        )
+        scope.action(
+            SimpleUiAction(
                 "ui.logs",
                 "View logs",
                 setOf(more, palette),

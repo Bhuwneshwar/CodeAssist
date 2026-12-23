@@ -37,6 +37,9 @@ val LocalSettingsPageOpener = staticCompositionLocalOf<(String) -> Unit> { {} }
 /** Open the Wireless ADB & Shell screen from anywhere inside the IDE (e.g. from the Terminal tab). */
 val LocalWirelessAdbOpener = staticCompositionLocalOf<() -> Unit> { {} }
 
+/** Open the full-screen App Inspector from anywhere inside the IDE. */
+val LocalAppInspectorOpener = staticCompositionLocalOf<() -> Unit> { {} }
+
 /**
  * The translation table for the text the backend writes in English (see [BackendText]), for the language the
  * UI is showing. Empty, so everything passes through as written, until the table has loaded and for every

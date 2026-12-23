@@ -482,10 +482,12 @@ internal fun ExpandedLayout(
     // The screens a project is configured from (Modules, Icon Manager, Logs) sit in the stripe's lower group,
     // resolved from the registry like the phone's More sheet that lists them there.
     val openWirelessAdb = dev.ide.ui.LocalWirelessAdbOpener.current
+    val openAppInspector = dev.ide.ui.LocalAppInspectorOpener.current
     val stripeHost = editorActionHost(
         state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject,
         onOpenApkAnalyzer = onOpenApkAnalyzer,
         onOpenWirelessAdb = openWirelessAdb,
+        onOpenAppInspector = openAppInspector,
         onDone = {},
     )
     UiPluginHost.ensureLoaded()

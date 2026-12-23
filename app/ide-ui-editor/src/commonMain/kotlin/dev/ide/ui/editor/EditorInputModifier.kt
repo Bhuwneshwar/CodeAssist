@@ -92,6 +92,8 @@ internal fun Modifier.editorInput(
     onContextMenu: (Offset) -> Unit,
     /** A Ctrl/⌘-click on the identifier at this offset: go to its declaration. */
     onLinkClick: (Int) -> Unit,
+    /** Tap in the gutter line-number band toggles a debugger breakpoint on that 0-based line. */
+    onToggleBreakpoint: ((Int) -> Unit)? = null,
 ): Modifier = this
     .fillMaxSize()
     .onSizeChanged { onViewportSize(it) }
@@ -297,6 +299,8 @@ internal fun Modifier.editorInput(
                         }
 
                         gutterDiag != null -> acts.openSheet(gutterDiag)
+                        onToggleBreakpoint != null && pos.x < geometry.gutterEdge() ->
+                            onToggleBreakpoint(geometry.lineAtY(pos.y))
                         else -> {
                             val newCaret = geometry.offsetAt(pos)
                             val prev = session.selection

@@ -63,10 +63,12 @@ internal fun PaletteOverlay(
 ) {
     val pluginNavigator = LocalPluginNavigator.current
     val openWirelessAdb = dev.ide.ui.LocalWirelessAdbOpener.current
+    val openAppInspector = dev.ide.ui.LocalAppInspectorOpener.current
     val paletteHost = editorActionHost(
         state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject,
         onOpenApkAnalyzer = onOpenApkAnalyzer,
         onOpenWirelessAdb = openWirelessAdb,
+        onOpenAppInspector = openAppInspector,
         onDone = { state.paletteOpen = false },
     )
     // A scope set by a go-to shortcut lasts for that opening only; the toolbar button opens on All.
@@ -112,6 +114,7 @@ internal fun editorActionHost(
     onCloseProject: () -> Unit,
     onOpenApkAnalyzer: (String?) -> Unit = {},
     onOpenWirelessAdb: () -> Unit = {},
+    onOpenAppInspector: () -> Unit = {},
     onDone: () -> Unit,
 ): UiActionHost = object : UiActionHost {
     override val backend: IdeBackend = state.backend
@@ -124,6 +127,7 @@ internal fun editorActionHost(
             UiDestinations.ICONS -> onOpenIconManager()
             UiDestinations.APK_ANALYZER -> onOpenApkAnalyzer(null)
             UiDestinations.WIRELESS_ADB -> onOpenWirelessAdb()
+            UiDestinations.APP_INSPECTOR -> onOpenAppInspector()
             UiDestinations.LOGS -> state.logsOpen = true
             UiDestinations.PROJECTS -> onCloseProject()
         }
@@ -157,11 +161,13 @@ internal fun DestinationSheets(
         // The rows are UI-side actions resolved from the registry; the host bridges them to the app's
         // navigation callbacks. Adding a row is a registration (see BuiltInUiActions), not an edit here.
         val openWirelessAdb = dev.ide.ui.LocalWirelessAdbOpener.current
-        val moreHost = remember(state, openWirelessAdb) {
+        val openAppInspector = dev.ide.ui.LocalAppInspectorOpener.current
+        val moreHost = remember(state, openWirelessAdb, openAppInspector) {
             editorActionHost(
                 state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject,
                 onOpenApkAnalyzer = onOpenApkAnalyzer,
                 onOpenWirelessAdb = openWirelessAdb,
+                onOpenAppInspector = openAppInspector,
                 onDone = { state.moreOpen = false },
             )
         }

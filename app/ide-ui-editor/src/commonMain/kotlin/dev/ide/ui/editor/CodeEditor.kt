@@ -1260,6 +1260,8 @@ private fun CodeEditorContent(
         scope.launch { acts.resolveContextMenu() }
     }
 
+    val debugBridge = dev.ide.ui.backend.LocalDebugBridge.current
+
     fun runEditorCommand(id: String): Boolean {
         when (id) {
             // The keyboard's way to the context menu: under the caret, as IntelliJ places it.
@@ -1344,6 +1346,10 @@ private fun CodeEditorContent(
             EditorCommands.TOGGLE_CASE -> editorSession.toggleCase()
             EditorCommands.SORT_LINES -> editorSession.sortLines()
             EditorCommands.TOGGLE_BOOKMARK -> editorSession.toggleBookmark()
+            EditorCommands.TOGGLE_BREAKPOINT -> {
+                val ln = editorSession.doc.lineForOffset(editorSession.selection.end)
+                debugBridge.toggleBreakpoint(path, ln + 1)
+            }
 
             EditorCommands.MOVE_LINE_UP -> editorSession.moveLines(-1)
             EditorCommands.MOVE_LINE_DOWN -> editorSession.moveLines(1)
@@ -1617,6 +1623,7 @@ private fun CodeEditorContent(
                 editorSession.setCaret(offset)
                 runNav(UiNavKind.DECLARATION)
             },
+            onToggleBreakpoint = { line -> debugBridge.toggleBreakpoint(path, line + 1) },
         )
 
         EditorOverlayLayers(
@@ -2025,6 +2032,16 @@ private fun BoxScope.EditorOverlayLayers(
         gutterShift = geometry::gutterShift,
     )
 
+    BreakpointGutterLayer(
+        path = path,
+        session = editorSession,
+        metrics = metrics,
+        vlayout = geometry.vlayout,
+        vOffset = geometry.vOffset,
+        gutterWidthPx = gutterWidthPx,
+        gutterShift = geometry::gutterShift,
+    )
+
     ChangeMarkersLayer(
         session = editorSession,
         markers = changeMarkers,
@@ -2192,6 +2209,7 @@ private fun EditorCanvasLayer(
     onKey: (KeyEvent) -> Boolean,
     onContextMenu: (Offset) -> Unit,
     onLinkClick: (Int) -> Unit,
+    onToggleBreakpoint: ((Int) -> Unit)? = null,
 ) {
     var pointerOverGutter by remember { mutableStateOf(false) }
     Box(
@@ -2226,6 +2244,7 @@ private fun EditorCanvasLayer(
                 hover = hover,
                 onContextMenu = onContextMenu,
                 onLinkClick = onLinkClick,
+                onToggleBreakpoint = onToggleBreakpoint,
             )
             // A text (I-beam) cursor over the code, and the normal arrow over the gutter, as in IntelliJ. Reads
             // the hover position on the Initial pass without consuming it, so the editor's input is untouched.

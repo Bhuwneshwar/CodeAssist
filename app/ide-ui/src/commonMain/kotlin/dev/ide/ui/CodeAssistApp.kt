@@ -24,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
@@ -76,6 +78,10 @@ fun CodeAssistApp(
     fileActions: FileActions = FileActions.None,
     /** Host Wireless ADB + terminal/shell bridge ([DeviceAdbBridge.Unsupported] on desktop/iOS). */
     deviceBridge: DeviceAdbBridge = DeviceAdbBridge.Unsupported,
+    /** Host JDWP Step Debugger bridge ([DebugBridge.LocalOnly] keeps editor breakpoints working everywhere). */
+    debugBridge: dev.ide.ui.backend.DebugBridge = remember { dev.ide.ui.backend.DebugBridge.LocalOnly(supported = false) },
+    /** Host live App Inspector bridge (SQLite DB, SharedPrefs, Layout, Network). */
+    inspectorBridge: dev.ide.ui.backend.AppInspectorBridge = dev.ide.ui.backend.AppInspectorBridge.Unsupported,
     /** Platform advertising bridge (AdMob on Android, [AdHost.None] on desktop). Ads render only through this. */
     adHost: AdHost = AdHost.None,
     composePreviewHost: ComposePreviewHost? = null,
@@ -109,9 +115,11 @@ fun CodeAssistApp(
     // noinspection RememberReturnType
     remember(Unit) {
         UiPluginHost.syncPlugins(backend.uiPlugins())
-        // The shell's own tool windows: Notifications and the bottom Terminal.
+        // The shell's own tool windows: Notifications, Terminal, Debugger, and App Inspector.
         UiPluginHost.register(dev.ide.ui.screens.NotificationsUiPlugin)
         UiPluginHost.register(dev.ide.ui.screens.TerminalUiPlugin)
+        UiPluginHost.register(dev.ide.ui.screens.DebugUiPlugin)
+        UiPluginHost.register(dev.ide.ui.screens.InspectorUiPlugin)
         UiPluginHost.ensureLoaded()
     }
 
@@ -131,6 +139,18 @@ fun CodeAssistApp(
     LaunchedEffect(state) { state.runSessionEffects() }
     // Apply settings to the active project's live editor state whenever they change (or the project swaps).
     LaunchedEffect(state, app.settings) { state.applySettings(app.settings) }
+    // Auto-jump the code editor whenever the JDWP debugger pauses at a breakpoint or finishes a step.
+    val activeDebugState by debugBridge.state.collectAsState()
+    LaunchedEffect(state, activeDebugState.status, activeDebugState.activeFilePath, activeDebugState.activeLineOneBased) {
+        val activeFile = activeDebugState.activeFilePath
+        if (activeDebugState.status == dev.ide.ui.backend.DebugSessionStatus.PAUSED &&
+            !activeFile.isNullOrBlank() &&
+            activeDebugState.activeLineOneBased > 0 &&
+            app.projectOpen
+        ) {
+            state.openAtLine(activeFile, activeDebugState.activeLineOneBased, 1)
+        }
+    }
     // A `.caproj` handed in from outside the app ("Open with"): read its preview and open the import screen.
     // Keyed on the path (the host makes each hand-off a distinct path) so it fires once per inbound package.
     LaunchedEffect(importPackagePath) { importPackagePath?.let { app.openImportPackage(it) } }
@@ -211,7 +231,10 @@ fun CodeAssistApp(
                 LocalAds provides app.adController,
                 LocalHostFileActions provides fileActions,
                 LocalDeviceAdbBridge provides deviceBridge,
+                dev.ide.ui.backend.LocalDebugBridge provides debugBridge,
+                dev.ide.ui.backend.LocalAppInspectorBridge provides inspectorBridge,
                 LocalWirelessAdbOpener provides { app.openWirelessAdb() },
+                LocalAppInspectorOpener provides { app.openAppInspector() },
                 LocalPluginNavigator provides app::openPluginScreen,
                 dev.ide.ui.screens.LocalNotificationOpener provides { n -> app.openNotificationTarget(n) },
                 LocalSettingsPageOpener provides { id -> app.openSettingsPageFrom(app.screen, id) },

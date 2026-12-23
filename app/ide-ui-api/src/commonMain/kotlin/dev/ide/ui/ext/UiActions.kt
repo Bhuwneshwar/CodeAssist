@@ -64,6 +64,9 @@ object UiDestinations {
 
     /** Built-in Wireless ADB, Shell, Quick-Tools & System Logcat screen. */
     const val WIRELESS_ADB = "wirelessAdb"
+
+    /** Built-in App Inspector screen (SQLite, SharedPrefs, Live Layout, Network). */
+    const val APP_INSPECTOR = "appInspector"
 }
 
 /**
