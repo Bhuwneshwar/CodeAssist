@@ -50,6 +50,9 @@ final class IdeInspectorAgent extends Binder {
     static final int CMD_CLEAR_NETWORK_LOG = 8;
     static final int CMD_GET_PROFILER_SAMPLE = 9;
     static final int CMD_FORCE_GC = 10;
+    static final int CMD_SOFT_DEBUG_SET_BREAKPOINTS = 11;
+    static final int CMD_SOFT_DEBUG_GET_STATE = 12;
+    static final int CMD_SOFT_DEBUG_RESUME = 13;
 
     private static final int MAX_SQL_ROWS = 150;
     private static final int MAX_LAYOUT_NODES = 500;
@@ -99,7 +102,7 @@ final class IdeInspectorAgent extends Binder {
 
     @Override
     protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) {
-        if (code >= CMD_GET_OVERVIEW && code <= CMD_FORCE_GC) {
+        if (code >= CMD_GET_OVERVIEW && code <= CMD_SOFT_DEBUG_RESUME) {
             data.enforceInterface(DESCRIPTOR);
             String arg = data.readString();
             String jsonResult;
@@ -125,6 +128,15 @@ final class IdeInspectorAgent extends Binder {
                         Runtime.getRuntime().runFinalization();
                         System.gc();
                         jsonResult = handleProfilerSample();
+                        break;
+                    case CMD_SOFT_DEBUG_SET_BREAKPOINTS:
+                        jsonResult = IdeSoftDebug.setBreakpointsJson(arg);
+                        break;
+                    case CMD_SOFT_DEBUG_GET_STATE:
+                        jsonResult = IdeSoftDebug.getStateJson();
+                        break;
+                    case CMD_SOFT_DEBUG_RESUME:
+                        jsonResult = IdeSoftDebug.resumeJson(arg);
                         break;
                     default: jsonResult = "{\"error\":\"Unknown inspector command\"}";
                 }

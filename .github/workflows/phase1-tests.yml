@@ -66,6 +66,7 @@ jobs:
             lang/lang-kotlin/build/test-results/jvmTest/TEST-*KotlinPhase5ActionsTest.xml \
             app/ide-ui-screens/build/test-results/desktopTest/TEST-*MoreMenuActionTest.xml \
             app/ide-ui-screens/build/test-results/desktopTest/TEST-*ApkDiffModelTest.xml \
+            app/ide-ui-screens/build/test-results/desktopTest/TEST-*AnsiTerminalBufferTest.xml \
             app/ide-ui-screens/build/test-results/desktopTest/TEST-*NavGraphModelTest.xml \
             app/ide-ui-screens/build/test-results/desktopTest/TEST-*TranslationsModelTest.xml \
             app/ide-ui-screens/build/test-results/desktopTest/TEST-*InspectCodeModelTest.xml \

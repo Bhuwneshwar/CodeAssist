@@ -29,6 +29,9 @@ object InspectorWire {
     const val CMD_CLEAR_NETWORK_LOG = 8
     const val CMD_GET_PROFILER_SAMPLE = 9
     const val CMD_FORCE_GC = 10
+    const val CMD_SOFT_DEBUG_SET_BREAKPOINTS = 11
+    const val CMD_SOFT_DEBUG_GET_STATE = 12
+    const val CMD_SOFT_DEBUG_RESUME = 13
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
@@ -214,6 +217,36 @@ object InspectorWire {
                 source = ro.str("source"),
             )
         }
+    }
+
+    data class SoftDebugStateData(
+        val enabled: Boolean = false,
+        val paused: Boolean = false,
+        val file: String = "",
+        val line: Int = -1,
+        val thread: String = "",
+        val breakpointCount: Int = 0,
+        val locals: Map<String, String> = emptyMap(),
+        val frames: List<String> = emptyList(),
+    )
+
+    fun parseSoftDebugState(raw: String): SoftDebugStateData {
+        val obj = parseObj(raw) ?: return SoftDebugStateData()
+        val localsObj = obj["locals"] as? JsonObject
+        val localsMap = LinkedHashMap<String, String>()
+        localsObj?.entries?.forEach { (k, v) ->
+            localsMap[k] = runCatching { v.jsonPrimitive.content }.getOrDefault(v.toString())
+        }
+        return SoftDebugStateData(
+            enabled = obj.bool("enabled"),
+            paused = obj.bool("paused"),
+            file = obj.str("file"),
+            line = obj.int("line").let { if (obj["line"] == null) -1 else it },
+            thread = obj.str("thread"),
+            breakpointCount = obj.int("breakpointCount"),
+            locals = localsMap,
+            frames = obj.arr("frames").mapNotNull { runCatching { it.jsonPrimitive.content }.getOrNull() },
+        )
     }
 
     private fun parseObj(raw: String): JsonObject? = runCatching { json.parseToJsonElement(raw).jsonObject }.getOrNull()

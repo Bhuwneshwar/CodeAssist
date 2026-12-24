@@ -38,7 +38,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools platforms;android-36 platforms;android-36.1 build-tools;36.0.0"
+          packages: "platform-tools platforms;android-36 platforms;android-36.1 build-tools;36.0.0 ndk;27.2.12479018 cmake;3.22.1"
 
       # Same as the framework jobs: one-shot CI builds gain nothing from incremental compilation.
       - name: Disable Kotlin incremental compilation (CI)

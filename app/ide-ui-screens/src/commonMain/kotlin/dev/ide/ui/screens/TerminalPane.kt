@@ -48,14 +48,18 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import dev.ide.ui.LocalWirelessAdbOpener
 import dev.ide.ui.LtrContent
 import dev.ide.ui.backend.AdbConnectionStatus
 import dev.ide.ui.backend.AdbStreamSession
-import dev.ide.ui.backend.AnsiParser
+import dev.ide.ui.backend.AnsiStyle
 import dev.ide.ui.backend.IdeBackend
 import dev.ide.ui.backend.LocalDeviceAdbBridge
 import dev.ide.ui.components.Chip
@@ -119,9 +123,9 @@ fun TerminalPane(
     }
     var session by remember { mutableStateOf<AdbStreamSession?>(null) }
     var starting by remember { mutableStateOf(false) }
-    val lines = remember { mutableStateListOf<String>() }
-    val partialLine = remember { StringBuilder() }
-    val ansiParser = remember { AnsiParser() }
+    val termBuffer = remember { AnsiTerminalBuffer(MAX_TERMINAL_LINES) }
+    var bufferRev by remember { mutableStateOf(0) }
+    val lines = remember(bufferRev) { termBuffer.snapshotLines() }
     var inputCmd by remember { mutableStateOf("") }
     val history = remember { mutableStateListOf<String>() }
     var historyIdx by remember { mutableStateOf(-1) }
@@ -131,28 +135,20 @@ fun TerminalPane(
     val clipboard = LocalClipboardManager.current
 
     fun appendTerminalChunk(rawChunk: String) {
-        val clean = StringBuilder()
-        ansiParser.feed(rawChunk) { text, _ -> clean.append(text) }
-        val normalized = clean.toString().replace("\r\n", "\n")
-        for (ch in normalized) {
-            when (ch) {
-                '\n' -> {
-                    lines.add(partialLine.toString())
-                    partialLine.setLength(0)
-                    if (lines.size > MAX_TERMINAL_LINES) lines.removeAt(0)
-                }
-                '\r' -> partialLine.setLength(0)
-                '\b' -> if (partialLine.isNotEmpty()) partialLine.setLength(partialLine.length - 1)
-                else -> if (ch >= ' ' || ch == '\t') partialLine.append(ch)
-            }
-        }
+        termBuffer.feed(rawChunk)
+        bufferRev = termBuffer.revision
+    }
+
+    fun appendNotice(text: String) {
+        termBuffer.appendSystemLine(text)
+        bufferRev = termBuffer.revision
     }
 
     fun startSession() {
         if (!bridge.supported && !bridge.localShellSupported) return
         val wantAdb = useAdb
         if (wantAdb && !adbConnected && adbState.connectedHostPort == null) {
-            lines.add("Wireless ADB is not connected. Tap 'Wireless ADB' above to pair or connect.")
+            appendNotice("Wireless ADB is not connected. Tap 'Wireless ADB' above to pair or connect.")
             return
         }
         session?.close()
@@ -170,10 +166,10 @@ fun TerminalPane(
             starting = false
             if (opened != null) {
                 session = opened
-                val modeName = if (wantAdb) "Wireless ADB Shell" else "Local Shell"
-                lines.add("[$modeName connected]")
+                val modeName = if (wantAdb) "Wireless ADB Shell" else "Local PTY Shell"
+                appendNotice("[$modeName connected]")
             } else {
-                lines.add("[Unable to start ${if (wantAdb) "ADB" else "local"} shell]")
+                appendNotice("[Unable to start ${if (wantAdb) "ADB" else "local"} shell]")
             }
         }
     }
@@ -195,8 +191,8 @@ fun TerminalPane(
         }
     }
 
-    val totalLines = lines.size + if (partialLine.isNotEmpty()) 1 else 0
-    LaunchedEffect(totalLines) {
+    val totalLines = lines.size
+    LaunchedEffect(totalLines, bufferRev) {
         if (totalLines > 0) {
             listState.animateScrollToItem((totalLines - 1).coerceAtLeast(0))
         }
@@ -213,15 +209,17 @@ fun TerminalPane(
         }
         val active = session
         if (active == null) {
-            lines.add("No active shell session — tap Start or switch to Local Shell.")
+            appendNotice("No active shell session — tap Start or switch to Local Shell.")
             return
-        }
-        if (!useAdb) {
-            lines.add("$ $cmd")
         }
         scope.launch(Dispatchers.IO) {
             runCatching { active.sendInput(cmd + "\n") }
         }
+    }
+
+    fun sendRawKey(seq: String) {
+        val active = session ?: return
+        scope.launch(Dispatchers.IO) { runCatching { active.sendInput(seq) } }
     }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -268,36 +266,37 @@ fun TerminalPane(
                     modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable { onOpenWirelessAdb() },
                 )
             }
+            TerminalChipPill("Esc", selected = false) { sendRawKey("\u001b") }
+            TerminalChipPill("Tab", selected = false) { sendRawKey("\t") }
             TerminalChipPill("Ctrl+C", selected = false) {
                 val active = session ?: return@TerminalChipPill
                 scope.launch(Dispatchers.IO) { runCatching { active.sendCtrlC() } }
             }
-            TerminalChipPill("Tab", selected = false) {
-                val active = session ?: return@TerminalChipPill
-                scope.launch(Dispatchers.IO) { runCatching { active.sendInput("\t") } }
-            }
+            TerminalChipPill("Ctrl+D", selected = false) { sendRawKey("\u0004") }
+            TerminalChipPill("Ctrl+L", selected = false) { sendRawKey("\u000c") }
+            TerminalChipPill("←", selected = false) { sendRawKey("\u001b[D") }
+            TerminalChipPill("→", selected = false) { sendRawKey("\u001b[C") }
             TerminalChipPill("↑", selected = false) {
                 if (history.isNotEmpty()) {
                     historyIdx = (historyIdx + 1).coerceAtMost(history.lastIndex)
                     inputCmd = history[historyIdx]
+                } else {
+                    sendRawKey("\u001b[A")
                 }
             }
             TerminalChipPill("↓", selected = false) {
                 when {
                     historyIdx > 0 -> { historyIdx--; inputCmd = history[historyIdx] }
                     historyIdx == 0 -> { historyIdx = -1; inputCmd = "" }
+                    else -> sendRawKey("\u001b[B")
                 }
             }
             IconButtonCa(CaIcons.trash, "Clear terminal", onClick = {
-                lines.clear()
-                partialLine.setLength(0)
+                termBuffer.clear()
+                bufferRev = termBuffer.revision
             })
             IconButtonCa(CaIcons.copy, "Copy terminal output", onClick = {
-                val full = buildString {
-                    lines.forEach { appendLine(it) }
-                    if (partialLine.isNotEmpty()) append(partialLine)
-                }
-                clipboard.setText(AnnotatedString(full))
+                clipboard.setText(AnnotatedString(termBuffer.plainText()))
             })
         }
 
@@ -320,15 +319,16 @@ fun TerminalPane(
                     }
                     Text(hint, style = Ide.type.codeSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
+                    val defaultFg = MaterialTheme.colorScheme.onSurface
+                    val defaultBg = Ide.colors.consoleBg
                     SelectionContainer {
                         LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                             itemsIndexed(lines) { _, line ->
-                                Text(line, style = Ide.type.codeSmall, color = MaterialTheme.colorScheme.onSurface)
-                            }
-                            if (partialLine.isNotEmpty()) {
-                                item {
-                                    Text(partialLine.toString(), style = Ide.type.codeSmall, color = MaterialTheme.colorScheme.onSurface)
-                                }
+                                Text(
+                                    renderAnsiLine(line, defaultFg, defaultBg),
+                                    style = Ide.type.codeSmall,
+                                    color = defaultFg,
+                                )
                             }
                         }
                     }
@@ -398,6 +398,40 @@ fun TerminalPane(
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
+        }
+    }
+}
+
+private fun renderAnsiLine(line: TerminalLine, defaultFg: Color, defaultBg: Color): AnnotatedString {
+    if (line.spans.isEmpty()) return AnnotatedString("")
+    return buildAnnotatedString {
+        for (span in line.spans) {
+            val st = span.style
+            val fgColor = ansiColorToArgb(st.fg)?.let { Color(it) } ?: defaultFg
+            val bgColor = ansiColorToArgb(st.bg)?.let { Color(it) } ?: Color.Unspecified
+            val effFg = if (st.has(AnsiStyle.INVERSE)) (if (bgColor == Color.Unspecified) defaultBg else bgColor) else fgColor
+            val effBg = if (st.has(AnsiStyle.INVERSE)) fgColor else bgColor
+            val finalFg = if (st.has(AnsiStyle.DIM)) effFg.copy(alpha = 0.65f) else effFg
+            val start = length
+            append(span.text)
+            if (st != AnsiStyle.PLAIN) {
+                addStyle(
+                    SpanStyle(
+                        color = finalFg,
+                        background = effBg,
+                        fontWeight = if (st.has(AnsiStyle.BOLD)) FontWeight.Bold else null,
+                        fontStyle = if (st.has(AnsiStyle.ITALIC)) FontStyle.Italic else null,
+                        textDecoration = when {
+                            st.has(AnsiStyle.UNDERLINE) && st.has(AnsiStyle.STRIKE) -> TextDecoration.combine(listOf(TextDecoration.Underline, TextDecoration.LineThrough))
+                            st.has(AnsiStyle.UNDERLINE) -> TextDecoration.Underline
+                            st.has(AnsiStyle.STRIKE) -> TextDecoration.LineThrough
+                            else -> null
+                        },
+                    ),
+                    start,
+                    length,
                 )
             }
         }

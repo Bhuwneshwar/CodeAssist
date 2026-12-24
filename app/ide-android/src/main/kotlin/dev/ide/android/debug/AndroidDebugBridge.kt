@@ -30,11 +30,28 @@ class AndroidDebugBridge(
 ) : DebugBridge.LocalOnly(supported = true) {
 
     @Volatile private var session: JdwpSession? = null
+    @Volatile private var softDebugActive: Boolean = false
+    @Volatile private var softPollThread: Thread? = null
+    @Volatile private var softPausedKey: String = ""
+    @Volatile private var inspectorIsBound: () -> Boolean = { false }
+    @Volatile private var inspectorPkg: () -> String = { "" }
+    @Volatile private var inspectorTransact: ((Int, String) -> String?)? = null
     @Volatile private var projectRootPath: String? = null
     @Volatile private var defaultTargetPackage: String? = null
     @Volatile private var cachedFrames: List<JdwpStackFrame> = emptyList()
     @Volatile private var cachedPausedThreadId: Long = 0L
     private val sourceFileCache = ConcurrentHashMap<String, List<String>>()
+
+    /** Wire the optional `:applog-runtime` Binder agent for zero-ADB soft-debug checkpoint fallback. */
+    fun bindInspectorAgent(
+        isBound: () -> Boolean,
+        packageName: () -> String,
+        transact: (cmd: Int, argJson: String) -> String?,
+    ) {
+        inspectorIsBound = isBound
+        inspectorPkg = packageName
+        inspectorTransact = transact
+    }
 
     override fun setProjectContext(rootPath: String?, defaultPackage: String?) {
         if (projectRootPath != rootPath) {
@@ -48,42 +65,60 @@ class AndroidDebugBridge(
 
     override fun toggleBreakpoint(filePath: String, lineOneBased: Int) {
         super.toggleBreakpoint(filePath, lineOneBased)
-        val live = session ?: return
-        val enabledNow = _state.value.breakpoints.any { it.filePath == filePath && it.lineOneBased == lineOneBased && it.enabled }
-        Thread {
-            runCatching {
-                if (enabledNow) live.setBreakpoint(filePath, lineOneBased)
-                else live.removeBreakpoint(filePath, lineOneBased)
-            }
-        }.apply { isDaemon = true; start() }
+        val live = session
+        if (live != null) {
+            val enabledNow = _state.value.breakpoints.any { it.filePath == filePath && it.lineOneBased == lineOneBased && it.enabled }
+            Thread {
+                runCatching {
+                    if (enabledNow) live.setBreakpoint(filePath, lineOneBased)
+                    else live.removeBreakpoint(filePath, lineOneBased)
+                }
+            }.apply { isDaemon = true; start() }
+        } else if (softDebugActive) {
+            Thread { runCatching { syncSoftBreakpoints() } }.apply { isDaemon = true; start() }
+        }
     }
 
     override fun setBreakpointEnabled(filePath: String, lineOneBased: Int, enabled: Boolean) {
         super.setBreakpointEnabled(filePath, lineOneBased, enabled)
-        val live = session ?: return
-        Thread {
-            runCatching {
-                if (enabled) live.setBreakpoint(filePath, lineOneBased)
-                else live.removeBreakpoint(filePath, lineOneBased)
-            }
-        }.apply { isDaemon = true; start() }
+        val live = session
+        if (live != null) {
+            Thread {
+                runCatching {
+                    if (enabled) live.setBreakpoint(filePath, lineOneBased)
+                    else live.removeBreakpoint(filePath, lineOneBased)
+                }
+            }.apply { isDaemon = true; start() }
+        } else if (softDebugActive) {
+            Thread { runCatching { syncSoftBreakpoints() } }.apply { isDaemon = true; start() }
+        }
     }
 
     override fun removeBreakpoint(filePath: String, lineOneBased: Int) {
         super.removeBreakpoint(filePath, lineOneBased)
-        val live = session ?: return
-        Thread { runCatching { live.removeBreakpoint(filePath, lineOneBased) } }.apply { isDaemon = true; start() }
+        val live = session
+        if (live != null) {
+            Thread { runCatching { live.removeBreakpoint(filePath, lineOneBased) } }.apply { isDaemon = true; start() }
+        } else if (softDebugActive) {
+            Thread { runCatching { syncSoftBreakpoints() } }.apply { isDaemon = true; start() }
+        }
     }
 
     override suspend fun attachToRunningApp(packageName: String?) = withContext(Dispatchers.IO) {
         val pkg = resolveTargetPackage(packageName)
-        if (pkg.isNullOrBlank()) {
-            _state.update { it.copy(errorMessage = "Enter target package name (or launch debug app first).") }
-            return@withContext
-        }
         val client = adbBridge.ensureAdbClient()
         if (client == null) {
-            _state.update { it.copy(errorMessage = "Connect Wireless ADB first (More → Wireless ADB & Shell).") }
+            if (inspectorIsBound() && inspectorTransact != null) {
+                attachSoftDebug(pkg ?: inspectorPkg().ifBlank { "debug-app" })
+                return@withContext
+            }
+            _state.update {
+                it.copy(errorMessage = "Connect Wireless ADB first, or open a debug app with IdeSoftDebug hooks.")
+            }
+            return@withContext
+        }
+        if (pkg.isNullOrBlank()) {
+            _state.update { it.copy(errorMessage = "Enter target package name (or launch debug app first).") }
             return@withContext
         }
         detach()
@@ -343,6 +378,12 @@ class AndroidDebugBridge(
     }
 
     override suspend fun stepOver() = withContext(Dispatchers.IO) {
+        if (softDebugActive) {
+            softPausedKey = ""
+            inspectorTransact?.invoke(dev.ide.core.inspector.InspectorWire.CMD_SOFT_DEBUG_RESUME, """{"step":"true"}""")
+            _state.update { it.copy(status = DebugSessionStatus.RUNNING) }
+            return@withContext
+        }
         val jdwp = session ?: return@withContext
         val tid = cachedPausedThreadId.takeIf { it != 0L } ?: return@withContext
         runCatching { jdwp.step(tid, JdwpProtocol.STEP_OVER) }
@@ -364,7 +405,15 @@ class AndroidDebugBridge(
     }
 
     override suspend fun resume() {
-        withContext(Dispatchers.IO) { session?.resume() }
+        withContext(Dispatchers.IO) {
+            if (softDebugActive) {
+                softPausedKey = ""
+                inspectorTransact?.invoke(dev.ide.core.inspector.InspectorWire.CMD_SOFT_DEBUG_RESUME, """{"step":"false"}""")
+                _state.update { it.copy(status = DebugSessionStatus.RUNNING) }
+            } else {
+                session?.resume()
+            }
+        }
     }
 
     override suspend fun pause() = withContext(Dispatchers.IO) {
@@ -374,6 +423,21 @@ class AndroidDebugBridge(
     }
 
     override fun detach() {
+        val wasSoft = softDebugActive
+        softDebugActive = false
+        softPausedKey = ""
+        softPollThread?.interrupt()
+        softPollThread = null
+        if (wasSoft) {
+            Thread {
+                runCatching {
+                    inspectorTransact?.invoke(
+                        dev.ide.core.inspector.InspectorWire.CMD_SOFT_DEBUG_SET_BREAKPOINTS,
+                        """{"enabled":"false","breakpoints":""}""",
+                    )
+                }
+            }.apply { isDaemon = true; start() }
+        }
         val cur = session
         session = null
         cachedFrames = emptyList()
@@ -382,6 +446,103 @@ class AndroidDebugBridge(
             Thread { runCatching { cur.close() } }.apply { isDaemon = true; start() }
         }
         super.detach()
+    }
+
+    private fun attachSoftDebug(pkg: String) {
+        detach()
+        softDebugActive = true
+        syncSoftBreakpoints()
+        val bpCount = _state.value.breakpoints.count { it.enabled }
+        _state.update {
+            it.copy(
+                status = DebugSessionStatus.RUNNING,
+                targetPackage = pkg,
+                vmName = "Binder Soft-Debug (No-ADB)",
+                errorMessage = null,
+            )
+        }
+        appendConsole("Soft-Debug attached to $pkg over Binder (no ADB) • $bpCount breakpoint(s) synced.")
+        softPollThread = Thread {
+            while (softDebugActive) {
+                if (!inspectorIsBound()) {
+                    _state.update { it.copy(status = DebugSessionStatus.DISCONNECTED, errorMessage = "Debug app disconnected.") }
+                    softDebugActive = false
+                    break
+                }
+                val raw = runCatching {
+                    inspectorTransact?.invoke(dev.ide.core.inspector.InspectorWire.CMD_SOFT_DEBUG_GET_STATE, "{}")
+                }.getOrNull()
+                if (raw != null) {
+                    val sd = dev.ide.core.inspector.InspectorWire.parseSoftDebugState(raw)
+                    if (sd.paused) {
+                        val key = "${sd.file}:${sd.line}:${sd.thread}"
+                        if (key != softPausedKey) {
+                            softPausedKey = key
+                            val uiFrames = sd.frames.mapIndexed { idx, line ->
+                                val loc = line.substringAfterLast('(', "").substringBefore(')', "")
+                                val src = loc.substringBefore(':')
+                                val ln = loc.substringAfter(':', "-1").toIntOrNull() ?: -1
+                                val fq = line.substringBefore('(')
+                                val cls = fq.substringBeforeLast('.', fq)
+                                val mth = fq.substringAfterLast('.', fq)
+                                DebugStackFrame(
+                                    frameId = idx.toLong() + 1L,
+                                    threadId = 1L,
+                                    className = cls,
+                                    methodName = mth,
+                                    sourceFile = src,
+                                    filePath = findSourceFilePath(src, cls),
+                                    lineOneBased = ln,
+                                )
+                            }
+                            val vars = sd.locals.entries.mapIndexed { idx, (k, v) ->
+                                DebugVariableNode(
+                                    id = "sd-$idx-$k",
+                                    name = k,
+                                    typeName = "value",
+                                    value = v,
+                                    expandable = false,
+                                )
+                            }
+                            val resolvedTop = findSourceFilePath(sd.file.substringAfterLast('/'), "")
+                            _state.update {
+                                it.copy(
+                                    status = DebugSessionStatus.PAUSED,
+                                    suspendedThreadName = sd.thread,
+                                    pauseReason = "soft-breakpoint",
+                                    activeFilePath = resolvedTop ?: uiFrames.firstOrNull()?.filePath,
+                                    activeLineOneBased = sd.line,
+                                    selectedFrameId = uiFrames.firstOrNull()?.frameId,
+                                    frames = uiFrames,
+                                    variables = vars,
+                                    errorMessage = null,
+                                )
+                            }
+                            appendConsole("Soft-Debug paused on [${sd.thread}] at ${sd.file}:${sd.line}")
+                        }
+                    } else if (_state.value.status == DebugSessionStatus.PAUSED) {
+                        softPausedKey = ""
+                        _state.update { it.copy(status = DebugSessionStatus.RUNNING) }
+                    }
+                }
+                try {
+                    Thread.sleep(350L)
+                } catch (_: InterruptedException) {
+                    break
+                }
+            }
+        }.apply { isDaemon = true; name = "soft-debug-poll"; start() }
+    }
+
+    private fun syncSoftBreakpoints() {
+        val list = _state.value.breakpoints
+            .filter { it.enabled }
+            .joinToString(",") { "${it.filePath.substringAfterLast('/').substringAfterLast('\\')}:${it.lineOneBased}" }
+        val payload = org.json.JSONObject()
+            .put("enabled", if (list.isEmpty()) "false" else "true")
+            .put("breakpoints", list)
+            .toString()
+        inspectorTransact?.invoke(dev.ide.core.inspector.InspectorWire.CMD_SOFT_DEBUG_SET_BREAKPOINTS, payload)
     }
 
     private fun resolveTargetPackage(explicit: String?): String? {

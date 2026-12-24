@@ -639,6 +639,14 @@ android {
     namespace = "dev.ide.android"
     compileSdk = 36
     compileSdkMinor = 1
+    ndkVersion = "27.2.12479018"
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
 
     defaultConfig {
         // RebyB Code Assist fork identity (distinct from upstream com.tyron.code per TRADEMARKS.md).

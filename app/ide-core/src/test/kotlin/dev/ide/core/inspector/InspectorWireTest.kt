@@ -68,4 +68,20 @@ class InspectorWireTest {
         assertEquals("Selected=true", composeNode.semantics)
         assertTrue(composeNode.clickable)
     }
+
+    @Test
+    fun parsesSoftDebugStatePayload() {
+        val sd = InspectorWire.parseSoftDebugState(
+            """{"enabled":true,"paused":true,"file":"MainActivity.kt","line":42,"thread":"main","breakpointCount":3,"locals":{"count":"7","label":"hello"},"frames":["MainActivity.onCreate(MainActivity.kt:42)"]}"""
+        )
+        assertTrue(sd.enabled)
+        assertTrue(sd.paused)
+        assertEquals("MainActivity.kt", sd.file)
+        assertEquals(42, sd.line)
+        assertEquals("main", sd.thread)
+        assertEquals(3, sd.breakpointCount)
+        assertEquals("7", sd.locals["count"])
+        assertEquals("hello", sd.locals["label"])
+        assertEquals(1, sd.frames.size)
+    }
 }

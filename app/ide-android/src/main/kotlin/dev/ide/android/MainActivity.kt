@@ -414,7 +414,15 @@ open class MainActivity : ComponentActivity() {
             val b = backend
             val adbBridge = remember { AndroidAdbBridge(applicationContext) }
             val debugBridge = remember { dev.ide.android.debug.AndroidDebugBridge(adbBridge) }
-            val inspectorBridge = remember { dev.ide.android.inspector.AndroidAppInspectorBridge(adbBridge) }
+            val inspectorBridge = remember {
+                dev.ide.android.inspector.AndroidAppInspectorBridge(adbBridge).also { insp ->
+                    debugBridge.bindInspectorAgent(
+                        isBound = { insp.isAgentBound },
+                        packageName = { insp.boundPackageName },
+                        transact = { cmd, arg -> insp.transactAgentJson(cmd, arg) },
+                    )
+                }
+            }
             val profilerBridge = remember { dev.ide.android.profiler.AndroidProfilerBridge(inspectorBridge, adbBridge) }
             val hybridGradleBridge = remember(b) { dev.ide.android.build.AndroidHybridGradleBridge(b, adbBridge, applicationContext) }
             val manifestAnalyzerBridge = remember(b) { dev.ide.android.manifest.AndroidManifestAnalyzerBridge(b) }

@@ -1,5 +1,7 @@
 # Interpreting Composable functions on device
 
+> **Note (2026-12-24):** Parts of this design doc describe the historical v1 AST subset. Current previews execute through the `:jvm-interp` / `:interp-compose` bytecode VM (supporting coroutines, `LazyColumn`, `Canvas`, state recomposition, and animations — see `run/interp-compose/src/desktopTest/`).
+
 **Status:** design of record + de-risking spike. No production modules exist yet. The spike under
 `:ide-android` (`dev.ide.android.spike.ComposeAbiSpikeTest`) validates the riskiest assumption before any
 module is built — and is **GREEN on device** (emulator, API "17"/Android baklava image, 2026-06-18): all

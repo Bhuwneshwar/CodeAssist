@@ -255,7 +255,8 @@ class AndroidAdbBridge(context: Context) : DeviceAdbBridge {
             AdbDeviceOps.openAdbShellSession(client, onOutput)
         } else {
             val dir = workDir?.let { File(it) }?.takeIf { it.isDirectory } ?: appContext.filesDir
-            AdbDeviceOps.openLocalShellSession(dir, onOutput)
+            dev.ide.android.terminal.NativePty.openLocalShell(dir, onOutput)
+                ?: AdbDeviceOps.openLocalShellSession(dir, onOutput)
         }
         object : AdbStreamSession {
             override fun sendInput(text: String) = handle.send(text)
