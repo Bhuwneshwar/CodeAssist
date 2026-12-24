@@ -772,7 +772,7 @@ private fun consoleWindows(
                     backend = state.backend,
                     activeFilePath = state.active?.path,
                     appLog = appLog,
-                    onOpenCloudBuild = openHybridGradle,
+                    onOpenCloudBuild = dev.ide.ui.LocalHybridGradleOpener.current,
                     buildModeIsCloud = state.buildMode == dev.ide.ui.AppBuildMode.Cloud,
                 )
             }
