@@ -37,6 +37,14 @@ data class CloudRunUi(
     val artifacts: List<CloudArtifactUi> = emptyList(),
 )
 
+/** Execution backend for running real `./gradlew` / shell commands. */
+enum class GradleRunnerMode(val id: String, val label: String) {
+    Termux("termux", "Termux"),
+    Proot("proot", "Proot"),
+    Local("local", "Local Shell"),
+    Adb("adb", "ADB Shell"),
+}
+
 data class HybridGradleUiState(
     val projectRoot: String = "",
     val repoOwner: String = "",
@@ -53,6 +61,10 @@ data class HybridGradleUiState(
     val localOutput: List<String> = emptyList(),
     val statusMessage: String? = null,
     val errorMessage: String? = null,
+    val termuxInstalled: Boolean = false,
+    val termuxPermissionGranted: Boolean = false,
+    val termuxWorkdirNote: String = "",
+    val localEnvSummary: String = "",
 )
 
 /**
@@ -75,6 +87,24 @@ interface HybridGradleBridge {
     ) {}
 
     suspend fun runLocalGradle(command: String, useAdb: Boolean = false, adbRemoteDir: String = "") {}
+    suspend fun runWithMode(
+        mode: GradleRunnerMode,
+        command: String,
+        projectDirOverride: String = "",
+        distro: String = "ubuntu",
+        sdkDir: String = "",
+        aapt2Override: String = "",
+        useNoDaemon: Boolean = true,
+        runInBackground: Boolean = false,
+        adbRemoteDir: String = "",
+    ) {
+        runLocalGradle(command, useAdb = mode == GradleRunnerMode.Adb, adbRemoteDir = adbRemoteDir)
+    }
+
+    suspend fun refreshLocalEnv() {}
+    fun buildTermuxSetupScript(mode: GradleRunnerMode, distro: String = "ubuntu", sdkDir: String = ""): String = ""
+    fun launchTermuxSetup(mode: GradleRunnerMode, distro: String = "ubuntu", sdkDir: String = "") {}
+    fun openTermuxApp() {}
     fun stopLocalCommand() {}
     fun clearLocalOutput() {}
 

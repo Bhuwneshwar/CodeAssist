@@ -9,6 +9,8 @@
     <!-- Built-in Wireless ADB (mDNS / NSD service discovery for _adb-tls-pairing/_adb-tls-connect on Wi-Fi). -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- Official Termux RUN_COMMAND bridge for running real ./gradlew on-device without Cloud (user grants). -->
+    <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
 
     <!-- Package visibility (Android 11+/API 30): the android "Run" installs the user's APK and then
          launches it. getLaunchIntentForPackage / queryIntentActivities are filtered unless the target is
@@ -30,6 +32,8 @@
             <action android:name="dev.ide.codeassist.action.RUN_APK" />
             <data android:mimeType="application/vnd.android.package-archive" />
         </intent>
+        <!-- Termux package visibility on Android 11+ (API 30+) for the Termux/Proot Gradle bridge. -->
+        <package android:name="com.termux" />
     </queries>
 
     <!-- The android "Run" builds a debug APK and installs it via PackageInstaller; the OS shows its own

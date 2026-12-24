@@ -416,7 +416,7 @@ open class MainActivity : ComponentActivity() {
             val debugBridge = remember { dev.ide.android.debug.AndroidDebugBridge(adbBridge) }
             val inspectorBridge = remember { dev.ide.android.inspector.AndroidAppInspectorBridge(adbBridge) }
             val profilerBridge = remember { dev.ide.android.profiler.AndroidProfilerBridge(inspectorBridge, adbBridge) }
-            val hybridGradleBridge = remember(b) { dev.ide.android.build.AndroidHybridGradleBridge(b, adbBridge) }
+            val hybridGradleBridge = remember(b) { dev.ide.android.build.AndroidHybridGradleBridge(b, adbBridge, applicationContext) }
             val manifestAnalyzerBridge = remember(b) { dev.ide.android.manifest.AndroidManifestAnalyzerBridge(b) }
             val crashBridge = remember(b) { dev.ide.android.crash.AndroidAppCrashBridge(b) }
             DisposableEffect(crashBridge) {

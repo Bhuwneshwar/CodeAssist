@@ -93,7 +93,7 @@ object HybridGradleUiPlugin : UiPlugin {
 
 private enum class HybridGradleTab(val label: String) {
     Cloud("Cloud Build (GitHub Actions)"),
-    LocalShell("Local / ADB Gradle"),
+    LocalShell("Termux / Local Gradle"),
 }
 
 @Composable
@@ -136,7 +136,13 @@ fun HybridGradleContent(
     var selectedWf by remember(state.workflows) { mutableStateOf(state.workflows.firstOrNull()?.fileName.orEmpty()) }
     var cloudTask by remember { mutableStateOf("assembleDebug") }
     var localCmd by remember { mutableStateOf("./gradlew assembleDebug") }
-    var useAdbShell by remember { mutableStateOf(false) }
+    var runnerMode by remember { mutableStateOf(dev.ide.ui.backend.GradleRunnerMode.Termux) }
+    var projectDirOverride by remember { mutableStateOf("") }
+    var prootDistro by remember { mutableStateOf("ubuntu") }
+    var sdkDirOverride by remember { mutableStateOf("") }
+    var aapt2Override by remember { mutableStateOf("") }
+    var useNoDaemon by remember { mutableStateOf(true) }
+    var runInBackground by remember { mutableStateOf(false) }
 
     LaunchedEffect(bridge, backend?.project?.rootPath) {
         if (bridge.supported) bridge.refreshProjectContext()
@@ -322,17 +328,151 @@ fun HybridGradleContent(
 
             HybridGradleTab.LocalShell -> {
                 Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // Runner mode selector: Termux | Proot | Local Shell | ADB Shell
                     Row(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        listOf("./gradlew assembleDebug", "./gradlew testDebugUnitTest", "./gradlew bundleDebug", "./gradlew --version").forEach { preset ->
-                            Chip(text = preset.removePrefix("./gradlew "), modifier = Modifier.clickable { localCmd = preset })
+                        dev.ide.ui.backend.GradleRunnerMode.entries.forEach { m ->
+                            val sel = runnerMode == m
+                            Chip(
+                                text = m.label,
+                                modifier = Modifier.clickable { runnerMode = m },
+                                fill = if (sel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                textColor = if (sel) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("ADB", style = MaterialTheme.typography.labelSmall)
-                            Switch(checked = useAdbShell, onCheckedChange = { useAdbShell = it })
+                        IconButtonCa(
+                            CaIcons.refresh,
+                            "Refresh Termux / Gradle environment",
+                            { scope.launch { bridge.refreshLocalEnv() } },
+                            boxSize = 26,
+                            iconSize = 14,
+                        )
+                    }
+
+                    // Environment status + setup card for Termux / Proot
+                    if (runnerMode == dev.ide.ui.backend.GradleRunnerMode.Termux || runnerMode == dev.ide.ui.backend.GradleRunnerMode.Proot) {
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(Ca.radius.sm))
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(Ca.radius.sm))
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Chip(
+                                    text = if (state.termuxInstalled) "Termux: Installed" else "Termux: Not installed",
+                                    fill = (if (state.termuxInstalled) Ide.colors.success else Ide.colors.warning).copy(alpha = 0.16f),
+                                    textColor = if (state.termuxInstalled) Ide.colors.success else Ide.colors.warning,
+                                )
+                                Chip(
+                                    text = if (state.termuxPermissionGranted) "RUN_COMMAND: Granted" else "RUN_COMMAND: Grant in App Info",
+                                    fill = (if (state.termuxPermissionGranted) Ide.colors.success else Ide.colors.warning).copy(alpha = 0.16f),
+                                    textColor = if (state.termuxPermissionGranted) Ide.colors.success else Ide.colors.warning,
+                                )
+                                Chip(
+                                    text = "Copy Setup Script",
+                                    modifier = Modifier.clickable {
+                                        val script = bridge.buildTermuxSetupScript(runnerMode, prootDistro, sdkDirOverride)
+                                        if (script.isNotBlank()) clipboard.setText(AnnotatedString(script))
+                                    },
+                                    fill = MaterialTheme.colorScheme.secondaryContainer,
+                                    textColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                )
+                                if (state.termuxInstalled && state.termuxPermissionGranted) {
+                                    Chip(
+                                        text = "Run Setup in Termux",
+                                        modifier = Modifier.clickable {
+                                            bridge.launchTermuxSetup(runnerMode, prootDistro, sdkDirOverride)
+                                        },
+                                        fill = MaterialTheme.colorScheme.primaryContainer,
+                                        textColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    )
+                                }
+                                if (state.termuxInstalled) {
+                                    Chip(
+                                        text = "Open Termux",
+                                        modifier = Modifier.clickable { bridge.openTermuxApp() },
+                                    )
+                                }
+                            }
+                            if (state.termuxWorkdirNote.isNotBlank()) {
+                                Text(
+                                    state.termuxWorkdirNote,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (state.localEnvSummary.isNotBlank()) {
+                                Text(
+                                    "Host PATH: ${state.localEnvSummary}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.outline,
+                                )
+                            }
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(Modifier.weight(1f)) {
+                                    CompactField("Project Dir Override (e.g. /sdcard/Projects/App)", projectDirOverride, { projectDirOverride = it })
+                                }
+                                if (runnerMode == dev.ide.ui.backend.GradleRunnerMode.Proot) {
+                                    Box(Modifier.width(96.dp)) {
+                                        CompactField("Distro", prootDistro, { prootDistro = it })
+                                    }
+                                }
+                            }
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Box(Modifier.weight(1f)) {
+                                    CompactField("ANDROID_HOME (optional)", sdkDirOverride, { sdkDirOverride = it })
+                                }
+                                Box(Modifier.weight(1f)) {
+                                    CompactField("AAPT2 Override (ARM64)", aapt2Override, { aapt2Override = it })
+                                }
+                            }
+                            Row(
+                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text("--no-daemon", style = MaterialTheme.typography.labelSmall)
+                                    Switch(checked = useNoDaemon, onCheckedChange = { useNoDaemon = it })
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text("Bg Log Tail", style = MaterialTheme.typography.labelSmall)
+                                    Switch(checked = runInBackground, onCheckedChange = { runInBackground = it })
+                                }
+                            }
+                        }
+                    }
+
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        listOf(
+                            "./gradlew assembleDebug",
+                            "./gradlew assembleRelease",
+                            "./gradlew bundleDebug",
+                            "./gradlew testDebugUnitTest",
+                            "./gradlew --version",
+                            "./gradlew tasks",
+                        ).forEach { preset ->
+                            Chip(text = preset.removePrefix("./gradlew "), modifier = Modifier.clickable { localCmd = preset })
                         }
                     }
 
@@ -344,7 +484,18 @@ fun HybridGradleContent(
                             HybridActionPill("Stop", CaIcons.stop, accent = true) { bridge.stopLocalCommand() }
                         } else {
                             HybridActionPill("Run", CaIcons.play, accent = true) {
-                                scope.launch { bridge.runLocalGradle(localCmd, useAdb = useAdbShell) }
+                                scope.launch {
+                                    bridge.runWithMode(
+                                        mode = runnerMode,
+                                        command = localCmd,
+                                        projectDirOverride = projectDirOverride,
+                                        distro = prootDistro,
+                                        sdkDir = sdkDirOverride,
+                                        aapt2Override = aapt2Override,
+                                        useNoDaemon = useNoDaemon,
+                                        runInBackground = runInBackground,
+                                    )
+                                }
                             }
                         }
                         IconButtonCa(CaIcons.copy, "Copy output", {

@@ -46,7 +46,7 @@ jobs:
           :android-support:test --tests '*InjectAppLogProviderTaskTest*'
           :ide-core:test --tests '*ApkAnalyzerTest*' --tests '*ManifestAnalyzerTest*'
           --tests '*AdbCoreTest*' --tests '*JdwpCoreTest*' --tests '*InspectorWireTest*'
-          --tests '*ProfilerWireTest*' --tests '*HybridGradleRunnerTest*'
+          --tests '*ProfilerWireTest*' --tests '*HybridGradleRunnerTest*' --tests '*TermuxGradleBridgeTest*'
           --tests '*BuildFailureKindTest*' --tests '*BuildStartTaskTest*' --tests '*BuildRuntimeSettingsTest*'
           --tests '*AppLogWireTest*' --tests '*CrashStackParserTest*'
           --console=plain --stacktrace
