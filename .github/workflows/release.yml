@@ -1,0 +1,104 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+env:
+  JAVA_VERSION: "25"
+
+jobs:
+  release:
+    name: Build & Publish Androm Studio APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Android SDK & NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 platforms;android-36.1 build-tools;36.0.0 ndk;27.2.12479018 cmake;3.22.1"
+
+      - name: Disable Kotlin incremental compilation (CI)
+        run: |
+          mkdir -p ~/.gradle
+          echo "kotlin.incremental=false" >> ~/.gradle/gradle.properties
+
+      - name: Build Profile APK (non-debuggable, R8 off, installable)
+        run: ./gradlew :ide-android:assembleProfile -Pcodeassist.r8=false --console=plain --stacktrace
+
+      - name: Package APK & SHA-256 checksum
+        id: pkg
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          mkdir -p dist
+          SRC_APK="$(find app/ide-android/build/outputs/apk/profile -maxdepth 1 -name '*.apk' | head -n 1)"
+          if [ -z "$SRC_APK" ]; then
+            echo "No profile APK found!" >&2
+            exit 1
+          fi
+          OUT_APK="dist/Androm-Studio-${TAG}.apk"
+          cp "$SRC_APK" "$OUT_APK"
+          (cd dist && sha256sum "Androm-Studio-${TAG}.apk" > "Androm-Studio-${TAG}.apk.sha256")
+          ls -lh dist/
+
+      - name: Prepare release notes
+        run: |
+          TAG="${{ steps.pkg.outputs.tag }}"
+          cat > release_notes.md <<EOF
+          # Androm Studio ${TAG}
+
+          First release of **Androm Studio** (\`com.androm.studio\`), a mobile Android Studio-style fork based on [tyron12233/CodeAssist](https://github.com/tyron12233/CodeAssist) (GPLv3).
+
+          ## Build Info
+          - **Variant:** \`profile\` (non-debuggable with ART optimizations, **R8 disabled** for full reflection/Shizuku/PTY compatibility)
+          - **Signing:** Debug-signed (installs directly on Android 8.0+ / API 26+ — no release keystore configured yet)
+          - **Native PTY:** 16 KB page-aligned \`libcodeassist_pty.so\` (NDK r27, CMake 3.22.1)
+          - **Checksum:** Verify download with \`Androm-Studio-${TAG}.apk.sha256\`
+
+          ## Highlights
+          - **Dual Build Mode:** Offline Local Build (\`aapt2\`, \`kotlinc\`, \`ecj\`, D8/R8, \`apksigner\`, \`bundletool\`) + Cloud Build (GitHub Actions) + Termux/Proot real \`./gradlew\` & NDK (\`clang\`/\`cmake\`/\`ninja\`) bridge
+          - **APK Analyzer & Diff + Build Analyzer Waterfall:** DEX 64K budgets, decoded binary manifest, APK comparison tab, phase breakdown, cache hit %, and bottleneck warnings
+          - **Wireless ADB & Shizuku \`13.1.5\`:** Android 11+ Wi-Fi pairing, pairing-free Shizuku silent install & Quick Tools fallback, mobile \`androidTest\`, and system Logcat
+          - **Debugging & Zero-ADB Crash Catcher:** JDWP step debugger, opt-in No-ADB \`IdeSoftDebug\` Binder checkpoints, persistent crash history, \`Crashes\` tab, floating alert banner, and isolated \`:ide_crash\` crash screen
+          - **App Inspector & Profiler:** SQLite query runner, SharedPreferences editor, Live View + Jetpack Compose semantics Layout Inspector, Network traffic tap, FPS/jank/heap/CPU/thread Profiler
+          - **Visual Tools & Refactors:** Compose Multi-Preview, Visual Navigation Graph Editor, Merged Manifest Analyzer, Translations Editor, Inspect Code Studio, R8 Retrace/Keep-Rule Studio, Release \`.aab\` Preflight Wizard, Java Extract Variable/Method & Inline Variable
+          - **Real PTY Terminal:** Native \`forkpty()\` local shell + ANSI 16/256/24-bit color buffer + mobile extra key strip (\`Esc\`, \`Tab\`, \`Ctrl+C/D/L\`, arrows)
+          - **External AI Agents:** Official/ban-safe OpenCode (\`opencode serve\` HTTP + MCP) & Google Antigravity (MCP + Termux launcher) presets and read-only \`CrashTools\`
+
+          ## Optional Permissions Note
+          - Because \`com.androm.studio\` is a distinct \`applicationId\`, grant Termux \`RUN_COMMAND\` and Shizuku permissions once after install if you use those integrations.
+          - Full architecture & context: see [PROJECT_CONTEXT.md](https://github.com/Bhuwneshwar/CodeAssist/blob/${TAG}/PROJECT_CONTEXT.md).
+          EOF
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.pkg.outputs.tag }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+            gh release edit "$TAG" --title "Androm Studio ${TAG}" --notes-file release_notes.md
+          else
+            gh release create "$TAG" dist/* --title "Androm Studio ${TAG}" --notes-file release_notes.md
+          fi
