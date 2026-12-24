@@ -47,7 +47,7 @@ class AgentForegroundService : Service() {
         if (content == null) {
             // Nothing to show: the work ended between the request to start and this call. A service started for
             // the foreground must still enter it once, so do, and leave.
-            enter(Content("CodeAssist AI", "Finished", stopAction = null))
+            enter(Content("Androm Studio AI", "Finished", stopAction = null))
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
@@ -85,7 +85,7 @@ class AgentForegroundService : Service() {
             if (manager != null && manager.getNotificationChannel(CHANNEL_ID) == null) {
                 manager.createNotificationChannel(
                     NotificationChannel(CHANNEL_ID, "AI agent", NotificationManager.IMPORTANCE_LOW).apply {
-                        description = "Shown while the CodeAssist AI agent is working or the AI link is on"
+                        description = "Shown while the Androm Studio AI agent is working or the AI link is on"
                     },
                 )
             }
@@ -178,7 +178,7 @@ object AgentForeground {
                 ?: last?.toolCalls?.lastOrNull()?.title
             val waiting = last?.waitReason?.takeIf { last.waitUntilMs != null && it.isNotBlank() }
             return AgentForegroundService.Content(
-                title = "CodeAssist AI is working",
+                title = "Androm Studio AI is working",
                 text = waiting ?: step ?: "Thinking…",
                 stopAction = AgentForegroundService.ACTION_STOP_TURN,
             )
@@ -188,9 +188,9 @@ object AgentForeground {
                 UiMcpRelayStatus.CONNECTED ->
                     if (relay.inFlight > 0) "An AI app is working on the open project." else "AI apps can reach the open project."
                 UiMcpRelayStatus.OFFLINE -> "No connection. Retrying…"
-                UiMcpRelayStatus.SIGNED_OUT -> "Sign in to CodeAssist again to reconnect."
+                UiMcpRelayStatus.SIGNED_OUT -> "Sign in to Androm Studio again to reconnect."
                 UiMcpRelayStatus.IN_USE -> "This link belongs to another account."
-                UiMcpRelayStatus.REPLACED -> "The link was opened in another CodeAssist."
+                UiMcpRelayStatus.REPLACED -> "The link was opened in another Androm Studio."
                 UiMcpRelayStatus.UNAVAILABLE -> "The relay server is unavailable right now. Trying again in a few minutes."
                 UiMcpRelayStatus.CONNECTING, UiMcpRelayStatus.OFF -> "Connecting…"
             }

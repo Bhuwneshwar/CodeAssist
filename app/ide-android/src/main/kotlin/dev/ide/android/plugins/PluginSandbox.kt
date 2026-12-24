@@ -278,7 +278,7 @@ object SandboxProcess {
                 append(STALL_REPORT_PREFIX)
                 append(if (blamed) (pluginName ?: "the plugin") else "something")
                 append(" blocked its main thread for ").append(stalledMs / 1000.0).append(" s, and Android would have ")
-                append("reported CodeAssist as not responding at 5 s. Move that work off the main thread.\n")
+                append("reported Androm Studio as not responding at 5 s. Move that work off the main thread.\n")
                 append("Main thread while it was blocked:\n")
                 frames.forEach { append("    at ").append(it).append('\n') }
                 append(recentPluginLog(pluginId))
@@ -497,7 +497,7 @@ class AndroidPluginSandbox(
         // Only a plugin build this IDE made is loaded: the path alone proves nothing, since a clone or an import
         // can put any file there, and the sandbox runs the APK's code. Hashes the APK (callers are off main).
         if (!BuiltApks.isRecorded(apk)) {
-            log("Not loading ${apk.fileName}: the sandbox runs only plugin builds CodeAssist made. Build the plugin again.")
+            log("Not loading ${apk.fileName}: the sandbox runs only plugin builds Androm Studio made. Build the plugin again.")
             return false
         }
         val dir = SandboxProcess.stateDir(appContext)
@@ -537,7 +537,7 @@ class AndroidPluginSandbox(
         )
         log("Started the plugin sandbox with ${name ?: "the plugin"} (${copy.length() / 1024} KB).")
         log("")
-        log("It is a separate copy of CodeAssist with its own projects and settings; this IDE is untouched. If the")
+        log("It is a separate copy of Androm Studio with its own projects and settings; this IDE is untouched. If the")
         log("plugin crashes it, the stack trace comes back here. Run again while it is open to reload the plugin in")
         log("place; close it from Recents for a fresh start.")
         manifest?.id?.let { log("What it logs shows in this IDE's Logs viewer under ${PluginSandbox.LOG_SOURCE_PREFIX}$it.") }

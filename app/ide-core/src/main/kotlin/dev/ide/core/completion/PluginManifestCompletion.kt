@@ -131,7 +131,7 @@ class PluginManifestCompletion(
             "dependsOn" to "plugin ids that must load first",
             "optionalDependsOn" to "plugin ids this one works with; load first when installed",
             "capabilities" to "what the plugin declares it does",
-            "minHostVersion" to "oldest CodeAssist this plugin runs on",
+            "minHostVersion" to "oldest Androm Studio this plugin runs on",
         )
 
         /**

@@ -51,7 +51,7 @@ class PluginCrashGuard(private val prefs: Prefs) {
                         Notice(
                             blamed.id,
                             "${blamed.name} was turned off",
-                            "It crashed CodeAssist. It stays off until a new version is installed, or until you turn it back on in Plugins.",
+                            "It crashed Androm Studio. It stays off until a new version is installed, or until you turn it back on in Plugins.",
                         ),
                     ),
                     // A crash with a culprit is not the unexplained kind safe mode exists for.
@@ -84,7 +84,7 @@ class PluginCrashGuard(private val prefs: Prefs) {
                     Notice(
                         null,
                         "Started without plugins",
-                        "CodeAssist closed unexpectedly right after starting several times, so this time it started " +
+                        "Androm Studio closed unexpectedly right after starting several times, so this time it started " +
                             "without your installed plugins. They load again on the next start; turn off the one " +
                             "causing it in Plugins.",
                     ),

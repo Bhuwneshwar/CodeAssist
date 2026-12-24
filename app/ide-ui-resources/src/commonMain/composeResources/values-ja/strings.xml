@@ -2,16 +2,16 @@
 <resources>
     <string name="projects">プロジェクト</string>
     <string name="a_new_build_system">新しいビルドシステム</string>
-    <string name="a_new_build_system_content"><![CDATA[CodeAssistは新しいオンデバイスのビルドシステムで作り直されました。独自のプロジェクト構成を使うため、以前のバージョンのプロジェクトとは互換性がなく、自動では開けません。
+    <string name="a_new_build_system_content"><![CDATA[Androm Studioは新しいオンデバイスのビルドシステムで作り直されました。独自のプロジェクト構成を使うため、以前のバージョンのプロジェクトとは互換性がなく、自動では開けません。
 
 今すぐプロジェクトを.zipにバックアップしてください。ソースファイルは安全に残り、新しいプロジェクトに追加し直せます。]]></string>
     <string name="preparing_backup">バックアップを準備中…</string>
     <string name="backup_projects">プロジェクトをバックアップ</string>
     <string name="got_it">了解</string>
-    <string name="help_improve_codeassist">CodeAssistの改善にご協力ください</string>
+    <string name="help_improve_codeassist">Androm Studioの改善にご協力ください</string>
     <string name="help_improve_codeassist_content"><![CDATA[匿名の使用状況とパフォーマンスのデータを共有していただくと、何が遅いのか、何が失敗しているのか、どの機能がよく使われているのかがわかり、本当に必要な修正ができます。
 
-収集するもの：アプリのバージョンとデバイスのモデル、ビルド、インデックス作成、コード補完、プレビューにかかる時間、ビルドの成功／失敗、個人情報を除去したクラッシュレポート、各機能の使用頻度（たとえばレイアウトプレビューや「使用箇所を検索」を開いた回数）、インストール済みのCodeAssistプラグインとそのパフォーマンス（他の開発者のプラグインは数のみで名前は記録しません）、広告の表示・終了のタイミングと広告設定の変更。
+収集するもの：アプリのバージョンとデバイスのモデル、ビルド、インデックス作成、コード補完、プレビューにかかる時間、ビルドの成功／失敗、個人情報を除去したクラッシュレポート、各機能の使用頻度（たとえばレイアウトプレビューや「使用箇所を検索」を開いた回数）、インストール済みのAndrom Studioプラグインとそのパフォーマンス（他の開発者のプラグインは数のみで名前は記録しません）、広告の表示・終了のタイミングと広告設定の変更。
 
 コード、ファイル名やプロジェクト名、入力内容、あなたを特定できる情報は一切収集しません。この設定は、プロジェクトを開いているときに「その他」からいつでも変更できます。]]></string>
     <string name="learn_more">詳細</string>
@@ -46,7 +46,7 @@
     <string name="your_files_content">プロジェクトはアプリのストレージに保存され、どのファイルマネージャーからも開けます。アイコン、レイアウト、アセットを追加したり、PCから編集したりできます。特別な権限は不要で、隠されたものもありません。</string>
     <string name="jetpack_compose">Jetpack Compose</string>
     <string name="jetpack_compose_title">Jetpack Composeで再構築。</string>
-    <string name="jetpack_compose_content">より速く、より滑らかなCodeAssist。全面的にネイティブのComposeで、@Previewもライブで表示できます。</string>
+    <string name="jetpack_compose_content">より速く、より滑らかなAndrom Studio。全面的にネイティブのComposeで、@Previewもライブで表示できます。</string>
     <string name="create_your_first_project">最初のプロジェクトを作成</string>
     <string name="new_project">新規プロジェクト</string>
     <string name="import_project">プロジェクトをインポート</string>
@@ -55,37 +55,37 @@
     <string name="import_by">作成者：%1$s</string>
     <string name="import_section_contents">内容</string>
     <string name="import_more">他%1$d件</string>
-    <string name="import_incompatible">このパッケージをインポートするには、新しいバージョンのCodeAssistが必要です。</string>
+    <string name="import_incompatible">このパッケージをインポートするには、新しいバージョンのAndrom Studioが必要です。</string>
     <string name="import_deps_bundled">依存関係を同梱</string>
     <string name="import_failed">プロジェクトパッケージをインポートできませんでした。</string>
     <string name="import_unrecognized_title">このファイルはインポートできません</string>
-    <string name="import_unrecognized">CodeAssistはこのファイルを認識できません。インポートする.caprojプロジェクトパッケージか、プロジェクトの.zipを選択してください。</string>
+    <string name="import_unrecognized">Androm Studioはこのファイルを認識できません。インポートする.caprojプロジェクトパッケージか、プロジェクトの.zipを選択してください。</string>
     <string name="import_as_title">インポート名</string>
     <string name="import_as_hint">プロジェクト名</string>
     <string name="import_destination">保存先：%1$s</string>
     <string name="import_show_files">%1$d個のファイルをすべて表示</string>
     <string name="import_hide_files">ファイルを非表示</string>
     <string name="import_gradle_title">プロジェクトをインポート</string>
-    <string name="import_gradle_subtitle">CodeAssistのプロジェクトフォルダー、または既存のGradleビルドを開きます</string>
+    <string name="import_gradle_subtitle">Androm Studioのプロジェクトフォルダー、または既存のGradleビルドを開きます</string>
     <string name="import_gradle_busy">Gradleプロジェクトをインポート中…</string>
-    <string name="import_gradle_failed">そのフォルダーはCodeAssistプロジェクトでもGradleビルドでもありません。</string>
+    <string name="import_gradle_failed">そのフォルダーはAndrom StudioプロジェクトでもGradleビルドでもありません。</string>
     <string name="import_source_title">プロジェクトをインポート</string>
     <string name="import_source_message">プロジェクトはどこにありますか？</string>
     <string name="import_source_folder">プロジェクトフォルダー</string>
-    <string name="import_source_folder_desc">CodeAssistプロジェクト、または既存のGradleビルド</string>
+    <string name="import_source_folder_desc">Androm Studioプロジェクト、または既存のGradleビルド</string>
     <string name="import_source_package">プロジェクトファイル</string>
-    <string name="import_source_package_desc">プロジェクトやGradleビルドの.zip、またはCodeAssistから共有された.caproj</string>
-    <string name="import_archive_codeassist">CodeAssistプロジェクト</string>
+    <string name="import_source_package_desc">プロジェクトやGradleビルドの.zip、またはAndrom Studioから共有された.caproj</string>
+    <string name="import_archive_codeassist">Androm Studioプロジェクト</string>
     <string name="import_archive_gradle">Gradleビルド</string>
     <string name="import_archive_choose_message">このzipには複数のプロジェクトが含まれています。どれをインポートしますか？</string>
     <string name="import_archive_choose_title">プロジェクトを選択</string>
-    <string name="import_archive_empty">そのzipにはCodeAssistプロジェクトもGradleビルドも見つかりませんでした。</string>
+    <string name="import_archive_empty">そのzipにはAndrom StudioプロジェクトもGradleビルドも見つかりませんでした。</string>
     <string name="import_gradle_mode_title">Gradleプロジェクトをインポート</string>
-    <string name="import_gradle_mode_message">このプロジェクトをCodeAssistでどのように開きますか？</string>
+    <string name="import_gradle_mode_message">このプロジェクトをAndrom Studioでどのように開きますか？</string>
     <string name="import_gradle_mode_compat">互換モード</string>
     <string name="import_gradle_mode_compat_desc">Gradleファイルを残し、そこから再同期します。後から変換することもできます。</string>
-    <string name="import_gradle_mode_convert">CodeAssist形式に変換</string>
-    <string name="import_gradle_mode_convert_desc">CodeAssistのモジュールシステムに切り替えます。Gradleファイルはバックアップフォルダーに移動されます。</string>
+    <string name="import_gradle_mode_convert">Androm Studio形式に変換</string>
+    <string name="import_gradle_mode_convert_desc">Androm Studioのモジュールシステムに切り替えます。Gradleファイルはバックアップフォルダーに移動されます。</string>
     <plurals name="caproj_files">
         <item quantity="one">%1$d個のファイル</item>
         <item quantity="other">%1$d個のファイル</item>
@@ -122,8 +122,8 @@
     <string name="export_screenshot_unreadable">この画像はプレビューできません</string>
     <string name="export_intro_gradle">このプロジェクトをGradleビルドとして書き出し、Android Studioで開いたりgradleでビルドしたりできるようにします。</string>
     <string name="export_format_title">形式</string>
-    <string name="export_format_package">CodeAssistパッケージ</string>
-    <string name="export_format_package_desc">CodeAssistがあれば誰でも、ここにあるとおりの状態でインポートできる.caprojファイルです。</string>
+    <string name="export_format_package">Androm Studioパッケージ</string>
+    <string name="export_format_package_desc">Androm Studioがあれば誰でも、ここにあるとおりの状態でインポートできる.caprojファイルです。</string>
     <string name="export_format_gradle">Gradleプロジェクト</string>
     <string name="export_format_gradle_desc">ソースと生成されたGradleビルドファイルを含む.zipです。Android Studioやgradleでのビルド用です。</string>
     <string name="export_gradle_title">生成されるもの</string>
@@ -160,7 +160,7 @@
     <string name="project_kind_android">Android</string>
     <string name="project_kind_gradle">Gradle</string>
     <string name="project_kind_files">ファイル</string>
-    <string name="project_kind_codeassist">CodeAssist</string>
+    <string name="project_kind_codeassist">Androm Studio</string>
     <string name="project_age_just_now">たった今</string>
     <plurals name="project_age_minutes">
         <item quantity="one">%1$d分前</item>
@@ -575,12 +575,12 @@
     <string name="gradle_sync_needed">前回の同期以降にビルドファイルが変更されました。再同期してプロジェクトを更新してください。</string>
     <string name="gradle_syncing">%1$sから同期中…</string>
     <string name="gradle_convert">変換</string>
-    <string name="gradle_convert_title">CodeAssistプロジェクトに変換しますか？</string>
-    <string name="gradle_convert_body">Gradleのビルドファイルはバックアップフォルダーに移動し、CodeAssist独自のモジュールシステムに切り替わります。以降はGradleからの再同期はできなくなります。この操作は元に戻せます。</string>
+    <string name="gradle_convert_title">Androm Studioプロジェクトに変換しますか？</string>
+    <string name="gradle_convert_body">Gradleのビルドファイルはバックアップフォルダーに移動し、Androm Studio独自のモジュールシステムに切り替わります。以降はGradleからの再同期はできなくなります。この操作は元に戻せます。</string>
     <string name="gradle_convert_notes_intro">インポーターはこれらをベストエフォートで読み取りました。変換後に再確認されることはありません：</string>
     <string name="gradle_convert_action">変換</string>
     <string name="gradle_convert_working">変換中…</string>
-    <string name="gradle_converted">CodeAssistプロジェクトに変換しました。</string>
+    <string name="gradle_converted">Androm Studioプロジェクトに変換しました。</string>
     <string name="gradle_convert_failed">このプロジェクトを変換できませんでした。</string>
     <string name="gradle_convert_undo">元に戻す</string>
     <string name="gradle_convert_done">完了</string>
@@ -718,7 +718,7 @@
     <string name="day30_title">ヒント：分解宣言</string>
     <string name="day30_body">ペア、マップのエントリ、データクラスを、ループの中でそのまま名前付きの値に分解できます。もうit.firstやit.secondは不要です。</string>
     <string name="day31_title">あけましておめでとうございます</string>
-    <string name="day31_body">今年もCodeAssistでコーディングしていただき、ありがとうございました。次に何を作るにしても、それがあなたに喜びをもたらしますように。あなたの夜空にオーロラが輝いています。</string>
+    <string name="day31_body">今年もAndrom Studioでコーディングしていただき、ありがとうございました。次に何を作るにしても、それがあなたに喜びをもたらしますように。あなたの夜空にオーロラが輝いています。</string>
     <plurals name="countdown_opens_in_days">
         <item quantity="one">カウントダウンは明日始まります。</item>
         <item quantity="other">カウントダウンはあと%1$d日で始まります。</item>
@@ -794,7 +794,7 @@
     <string name="home_open_in_files">ストレージを「ファイル」で開く</string>
     <string name="home_backup">プロジェクトをバックアップ</string>
     <string name="home_star_github">GitHubでスターを付ける</string>
-    <string name="home_sponsor">CodeAssistを支援</string>
+    <string name="home_sponsor">Androm Studioを支援</string>
     <string name="home_feedback">フィードバックを送信</string>
     <string name="home_legacy_recovery">以前のバージョンのプロジェクトを復元できます。</string>
     <string name="store_title">探す</string>
@@ -813,7 +813,7 @@
     <string name="store_update_conflict_title">このプロジェクトは変更されています</string>
     <string name="store_update_conflict_body">そのままアップデートすると、次のファイルへの変更が上書きされます：</string>
     <string name="store_update_conflict_more">他%1$d件</string>
-    <string name="store_update_conflict_unknown">このプロジェクトはCodeAssistが変更を記録する前にインストールされたため、あなたの編集と元の内容を区別できません。</string>
+    <string name="store_update_conflict_unknown">このプロジェクトはAndrom Studioが変更を記録する前にインストールされたため、あなたの編集と元の内容を区別できません。</string>
     <string name="store_update_conflict_keep">新しいバージョンを別のプロジェクトとしてインストールすれば、あなたのコピーはそのまま残ります。</string>
     <string name="store_update_as_copy">新しいコピーとしてインストール</string>
     <string name="home_update_review">確認</string>
@@ -844,7 +844,7 @@
     <string name="store_hero_download">ダウンロードサイズ</string>
     <string name="store_install_project">プロジェクトをインストール</string>
     <string name="store_get_plugin">%1$sを入手</string>
-    <string name="store_needs_plugin_hint">開くには%1$sプラグインが必要です。入手してCodeAssistを再起動してから、ここでインストールしてください。</string>
+    <string name="store_needs_plugin_hint">開くには%1$sプラグインが必要です。入手してAndrom Studioを再起動してから、ここでインストールしてください。</string>
     <string name="store_open_in_editor">エディターで開く</string>
     <string name="store_item_reviews">%1$d件のレビュー</string>
     <string name="store_item_tab_overview">概要</string>
@@ -865,7 +865,7 @@
     <string name="store_retry">再試行</string>
     <string name="store_signin_title">ストアに公開</string>
     <string name="store_signin_why">公開にはアカウントが必要です。プロジェクトに所有者がいて、モデレーターが連絡を取れる相手がいるようにするためです。閲覧とインストールにはアカウントは不要です。</string>
-    <string name="store_signin_general_title">CodeAssistにサインイン</string>
+    <string name="store_signin_general_title">Androm Studioにサインイン</string>
     <string name="store_signin_general_why">レビュー、フォロー、チャレンジ、公開に使える1つのアカウント。閲覧とインストールには不要です。</string>
     <string name="store_signin_waiting_browser">ブラウザーで完了してください</string>
     <string name="store_signin_github">GitHubで続行</string>
@@ -950,7 +950,7 @@
 <string name="submit_changelog_hint">このバージョンの新機能。掲載ページに表示されます。</string>
 <string name="submit_send_update">%1$sを審査に送信</string>
 <string name="you_new_version">新しいバージョン</string>
-<string name="submit_screenshots_unavailable">新しい掲載ページには1枚以上のスクリーンショットが必要ですが、ここでは画像を選択できません。AndroidまたはデスクトップのCodeAssistから送信してください。</string>
+<string name="submit_screenshots_unavailable">新しい掲載ページには1枚以上のスクリーンショットが必要ですが、ここでは画像を選択できません。AndroidまたはデスクトップのAndrom Studioから送信してください。</string>
 <string name="submit_withdraw">取り下げ</string>
 <string name="you_withdraw_title">この申請を取り下げますか？</string>
 <string name="you_withdraw_body">%1$s %2$sは審査キューから外れます。取り下げた理由を教えてください。回答はストアの改善に役立てられます。</string>
@@ -1074,7 +1074,7 @@
 <string name="notif_kind_build">ビルド</string>
 <string name="notif_kind_agent">AIエージェント</string>
 <string name="notif_kind_learn">学習</string>
-<string name="notif_kind_system">CodeAssist</string>
+<string name="notif_kind_system">Androm Studio</string>
 <string name="notif_just_now">たった今</string>
 <string name="notif_minutes">%1$d分前</string>
 <string name="notif_hours">%1$d時間前</string>
@@ -1091,7 +1091,7 @@
 <string name="reviews_loading_more">読み込んでいます…</string>
 <string name="reviews_helpful">参考になった</string>
 <string name="reviews_helpful_count">参考になった（%1$d）</string>
-<string name="reviews_reader">CodeAssistユーザー</string>
+<string name="reviews_reader">Androm Studioユーザー</string>
 <string name="reviews_reply">公開者の返信</string>
 <string name="reviews_on_version">v%1$sについて</string>
 <string name="reviews_delete">削除</string>
@@ -1131,7 +1131,7 @@
 <string name="review_copy">テキストをコピー</string>
 <string name="link_open_title">このリンクを開きますか？</string>
 <string name="link_mail_title">このアドレスにメールを送りますか？</string>
-<string name="link_from_user">このリンクはコミュニティのユーザーが追加したものです。リンク先はCodeAssistで確認していません。</string>
+<string name="link_from_user">このリンクはコミュニティのユーザーが追加したものです。リンク先はAndrom Studioで確認していません。</string>
 <string name="link_mail_from_user">このアドレスはコミュニティのユーザーが追加したものです。メールアプリが開き、このアドレス宛ての新しいメッセージが作成されます。</string>
 <string name="link_warn_http">暗号化されていません（http）。同じネットワーク上の他の人がページを見たり変更したりできます。</string>
 <string name="link_warn_userinfo">@より前の部分はサイトではありません。このリンクの行き先は%1$sです。</string>
@@ -1297,10 +1297,10 @@
 <string name="unsaved_close_dont_ask">今後確認しない</string>
 <string name="unsaved_close_dont_ask_hint">これは「設定 ▸ エディター」で変更できます。</string>
 <string name="build_notif_title">ビルド通知を表示しますか？</string>
-<string name="build_notif_message">CodeAssistは、ビルドやプログラムを独立した別のプロセスで実行し、実行中に進行状況の通知を表示できます。これにより、他のアプリに切り替えてもAndroidがビルドを停止せず、進行状況を確認できます。有効にするには通知を許可してください。</string>
+<string name="build_notif_message">Androm Studioは、ビルドやプログラムを独立した別のプロセスで実行し、実行中に進行状況の通知を表示できます。これにより、他のアプリに切り替えてもAndroidがビルドを停止せず、進行状況を確認できます。有効にするには通知を許可してください。</string>
 <string name="build_notif_not_now">後で</string>
 <string name="build_notif_inprocess_title">ビルドはアプリ内で実行されます</string>
-<string name="build_notif_inprocess_message">通知の権限がない場合、ビルドは別のプロセスではなくCodeAssist内で実行され、ビルドの進行状況の通知は表示されません。通知はいつでも「設定」の「ビルドランタイム」で有効にできます。</string>
+<string name="build_notif_inprocess_message">通知の権限がない場合、ビルドは別のプロセスではなくAndrom Studio内で実行され、ビルドの進行状況の通知は表示されません。通知はいつでも「設定」の「ビルドランタイム」で有効にできます。</string>
 <string name="build_notif_enabled">ビルド通知を有効にしました</string>
 <string name="preview_live">ライブ</string>
 <string name="preview_paused">一時停止中</string>
@@ -1619,7 +1619,7 @@
 <string name="plugins_arrival_on_title">%1$sがオンになりました</string>
 <string name="plugins_arrival_on_body">すぐに使えます。すでに開いていたプロジェクトには、次に開いたときに追加内容が反映されます。</string>
 <string name="plugins_arrival_restart_title">%1$sは再起動後に開始されます</string>
-<string name="plugins_arrival_restart_body">CodeAssistの実行中は開始できませんでした：%1$s</string>
+<string name="plugins_arrival_restart_body">Androm Studioの実行中は開始できませんでした：%1$s</string>
 <string name="plugins_restarting">再起動しています…</string>
 <string name="plugins_change_installed">インストール済み</string>
 <string name="plugins_change_updated">更新済み</string>
@@ -1632,7 +1632,7 @@
 <string name="plugins_logs">ログ</string>
 <string name="plugins_tab_builtin">組み込み</string>
 <string name="plugins_tab_installed">インストール済み</string>
-<string name="plugins_installed_empty">まだ何もインストールされていません。アプリストアからインストールしたCodeAssistプラグインがここに表示されます。</string>
+<string name="plugins_installed_empty">まだ何もインストールされていません。アプリストアからインストールしたAndrom Studioプラグインがここに表示されます。</string>
 <string name="plugins_failed">読み込めませんでした：%1$s</string>
 <string name="plugins_tab_get">プラグインを入手</string>
 <string name="plugins_search">プラグインを検索</string>
@@ -1642,12 +1642,12 @@
 <string name="plugins_status_review">確認が必要</string>
 <string name="plugins_status_failed">読み込み失敗</string>
 <string name="plugins_not_running">まだ実行されていません。許可する前に、できることを確認してください。</string>
-<string name="plugins_by_codeassist">CodeAssist製</string>
-<string name="plugins_signed_like_ide">CodeAssistによる署名</string>
+<string name="plugins_by_codeassist">Androm Studio製</string>
+<string name="plugins_signed_like_ide">Androm Studioによる署名</string>
 <string name="plugins_open_details">%1$sの詳細</string>
 <string name="plugins_detail_enabled">有効</string>
-<string name="plugins_detail_enabled_hint">CodeAssistの再起動後に反映されます。</string>
-<string name="plugins_detail_builtin">CodeAssistに組み込まれています。</string>
+<string name="plugins_detail_enabled_hint">Androm Studioの再起動後に反映されます。</string>
+<string name="plugins_detail_builtin">Androm Studioに組み込まれています。</string>
 <string name="plugins_detail_adds">追加されるもの</string>
 <string name="plugins_detail_adds_none">追加するものは宣言されていません。</string>
 <string name="plugins_detail_details">詳細</string>
@@ -1656,7 +1656,7 @@
 <string name="plugins_detail_app_version">アプリのバージョン</string>
 <string name="plugins_detail_package">パッケージ</string>
 <string name="plugins_detail_api">プラグインAPI</string>
-<string name="plugins_detail_min_host">必要なCodeAssist</string>
+<string name="plugins_detail_min_host">必要なAndrom Studio</string>
 <string name="plugins_detail_min_host_value">%1$s以降</string>
 <string name="plugins_detail_depends">依存先</string>
 <string name="plugins_detail_works_with">連携先</string>
@@ -1677,11 +1677,11 @@
 <string name="plugins_detail_open_app">概要とライセンス</string>
 <string name="plugins_detail_problem">読み込めませんでした</string>
 <string name="plugins_detail_copied">コピーしました</string>
-<string name="plugins_get_intro">プラグインはCodeAssistに言語やツールを追加します。各プラグインは独立したアプリで、ブラウザーでダウンロードし、Androidのインストール確認を経て、「インストール済み」に表示されたら許可します。</string>
+<string name="plugins_get_intro">プラグインはAndrom Studioに言語やツールを追加します。各プラグインは独立したアプリで、ブラウザーでダウンロードし、Androidのインストール確認を経て、「インストール済み」に表示されたら許可します。</string>
 <string name="plugins_get_download">ダウンロード</string>
 <string name="plugins_get_update">%1$sに更新</string>
 <string name="plugins_get_installed">インストール済み</string>
-<string name="plugins_get_needs_host">CodeAssist %1$s以降が必要です</string>
+<string name="plugins_get_needs_host">Androm Studio %1$s以降が必要です</string>
 <string name="plugins_get_release_notes">リリースノート</string>
 <string name="plugins_get_offline">オフライン：前回アクセス時の一覧を表示しています。</string>
 <string name="plugins_get_retry">もう一度試す</string>
@@ -1689,7 +1689,7 @@
 <string name="plugins_get_loading">プラグインを読み込んでいます…</string>
 <string name="plugins_get_installed_version">インストール済み：%1$s</string>
 <string name="home_get_plugins">プラグインを入手</string>
-<string name="home_get_plugins_content">CodeAssistにC/C++、Dart、Flutterなどを追加できます。</string>
+<string name="home_get_plugins_content">Androm StudioにC/C++、Dart、Flutterなどを追加できます。</string>
 <string name="plugin_cap_group_editor">エディター内</string>
 <string name="plugin_cap_group_ui">画面とコマンド</string>
 <string name="plugin_cap_group_languages">言語</string>
@@ -1699,7 +1699,7 @@
 <string name="plugin_cap_sensitive">要注意</string>
 <string name="plugin_consent_subtitle">バージョン%1$s</string>
 <string name="plugin_consent_full_access">フルアクセスで実行</string>
-<string name="plugin_consent_publisher_ide">CodeAssistによる公開：このアプリと同じ証明書で署名されています。</string>
+<string name="plugin_consent_publisher_ide">Androm Studioによる公開：このアプリと同じ証明書で署名されています。</string>
 <string name="keystore_manager_title">キーストアマネージャー</string>
 <string name="keystore_section_title">署名用キーストア</string>
 <string name="keystore_section_description"><![CDATA[releaseビルドの署名に使うキーストアを作成またはインポートします。キーストアは一度保存すればプロジェクト間で共有されます。モジュールの「署名」タブでビルドタイプに割り当ててください。]]></string>
@@ -2394,7 +2394,7 @@
     <string name="learn_checkpoint_retry">もう一度見直してみましょう。トラックを復習してから、チェックポイントに再挑戦してください。</string>
     <string name="learn_done">完了</string>
     <string name="learn_check">チェック</string>
-    <string name="learn_tour_title">数分でCodeAssistを覚えましょう</string>
+    <string name="learn_tour_title">数分でAndrom Studioを覚えましょう</string>
     <string name="learn_tour_body">エディター内で手を動かして学ぶ短いレッスンです：クイックフィックス、ライブラリの追加、コードの実行、Git。各ステップで、実際に操作したかをチェックします。</string>
     <string name="learn_tour_start">ツアーを始める</string>
     <string name="learn_tour_later">後で</string>
@@ -2674,7 +2674,7 @@
 <string name="store_status_submitted">審査中 · 通常2営業日</string>
 <string name="store_step_listing_body">タイトル、短い説明、カテゴリ、スクリーンショットを入力します。スクリーンショットはアプリ内でエディターから撮影できます。</string>
 <string name="store_step_listing_title">掲載ページを入力</string>
-<string name="store_step_pick_body">任意のローカルプロジェクトを選んでください。CodeAssistが名前、言語、JDK、Gradleの設定を読み取るので、手で書く必要はありません。</string>
+<string name="store_step_pick_body">任意のローカルプロジェクトを選んでください。Androm Studioが名前、言語、JDK、Gradleの設定を読み取るので、手で書く必要はありません。</string>
 <string name="store_step_pick_title">ホームからプロジェクトを選ぶ</string>
 <string name="store_step_submit_body">クリーンな環境でビルドし、担当者がライセンスとREADMEを確認します。通常2営業日かかります。</string>
 <string name="store_step_submit_title">審査に申請</string>
@@ -2839,7 +2839,7 @@
     </plurals>
 <string name="plugin_consent_title">%1$sの実行を許可しますか？</string>
 <string name="plugin_consent_declares">このプラグインが宣言している動作：</string>
-<string name="plugin_consent_warning">プラグインはCodeAssistの内部で動作し、IDE自体と同じようにプロジェクトやアカウントにアクセスできます。サンドボックス化されておらず、上記の一覧も強制されません。公開者を信頼できる場合にのみ許可してください。</string>
+<string name="plugin_consent_warning">プラグインはAndrom Studioの内部で動作し、IDE自体と同じようにプロジェクトやアカウントにアクセスできます。サンドボックス化されておらず、上記の一覧も強制されません。公開者を信頼できる場合にのみ許可してください。</string>
 <string name="plugin_consent_deny">許可しない</string>
 <string name="plugin_consent_publisher_unknown">公開者を特定できませんでした。このパッケージには読み取り可能な署名証明書がありません。</string>
 <string name="plugin_consent_signed_by">%1$sによる署名。同じ公開者からのアップデートにはこの証明書が使われます。</string>
@@ -2967,7 +2967,7 @@
 <string name="match_friend_waiting_detail">このコードを送ってください。相手が「フレンドと対戦」でコードを入力すると、ラウンドが始まります。</string>
 <string name="match_friend_copy">招待をコピー</string>
 <string name="match_friend_copied">コピーしました</string>
-<string name="match_friend_message">CodeAssistのPreview Matchで勝負しましょう。「デイリー」、「Preview Match」、「フレンドと対戦」の順に開いて、%1$sを入力してください。または%2$sを開いてください。</string>
+<string name="match_friend_message">Androm StudioのPreview Matchで勝負しましょう。「デイリー」、「Preview Match」、「フレンドと対戦」の順に開いて、%1$sを入力してください。または%2$sを開いてください。</string>
 <string name="match_friend_joining">ラウンドに参加中</string>
 <string name="match_friendly">フレンド対戦です。レーティングは変動しません。</string>
 <string name="match_ai_hint">作りたいものを説明</string>
@@ -3115,7 +3115,7 @@
 <string name="challenge_board_solutions_locked">今日のチャレンジを解くと、全員のコードを見られます。すべての解答はUTCの午前0時以降に公開されます。</string>
 <string name="you_delete_account">アカウントを削除</string>
 <string name="you_delete_account_title">アカウントを削除しますか？</string>
-<string name="you_delete_account_body">CodeAssistアカウントと、それに保存されているすべてのデータ（プロフィール、公開したプロジェクト、レビュー、いいね、フォロー、チャレンジの結果、AIポイント）が完全に削除されます。このデバイス上のプロジェクトには影響しません。この操作は元に戻せません。</string>
+<string name="you_delete_account_body">Androm Studioアカウントと、それに保存されているすべてのデータ（プロフィール、公開したプロジェクト、レビュー、いいね、フォロー、チャレンジの結果、AIポイント）が完全に削除されます。このデバイス上のプロジェクトには影響しません。この操作は元に戻せません。</string>
 <string name="you_delete_account_deleting">削除中…</string>
 <string name="settings_language_servers">言語サーバー</string>
 <string name="settings_language_servers_subtitle">インストールしたサーバーによるエラー、補完、ナビゲーション</string>
@@ -3198,7 +3198,7 @@
 <string name="settings_use_with_claude">AIアプリを接続</string>
 <string name="settings_use_with_claude_subtitle">ClaudeやMCP対応のAIアプリにプロジェクトの作業を任せます</string>
 <string name="home_claude_title">新機能：AIアプリをプロジェクトに接続</string>
-<string name="home_claude_body">ClaudeやMCP対応のAIアプリを、CodeAssistで開いているプロジェクトに接続できます。</string>
+<string name="home_claude_body">ClaudeやMCP対応のAIアプリを、Androm Studioで開いているプロジェクトに接続できます。</string>
 <string name="home_claude_action">設定する</string>
 <string name="project_plugins_title">このプロジェクトには%1$sが必要です</string>
 <string name="project_plugins_title_unknown">このプロジェクトにはプラグインが必要です</string>

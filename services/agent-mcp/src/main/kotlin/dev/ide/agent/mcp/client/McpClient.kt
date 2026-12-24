@@ -87,7 +87,7 @@ data class McpCallResult(
  */
 class McpClient(
     private val transport: McpTransport,
-    private val clientName: String = "CodeAssist",
+    private val clientName: String = "Androm Studio",
     private val clientVersion: String = "1.0",
 ) : AutoCloseable {
 
@@ -251,7 +251,7 @@ class McpClient(
             } else {
                 putJsonObject("error") {
                     put("code", -32601)
-                    put("message", "CodeAssist does not support $method")
+                    put("message", "Androm Studio does not support $method")
                 }
             }
         }

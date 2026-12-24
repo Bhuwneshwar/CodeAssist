@@ -2,16 +2,16 @@
 <resources>
     <string name="projects">Проекты</string>
     <string name="a_new_build_system">Новая система сборки</string>
-    <string name="a_new_build_system_content"><![CDATA[CodeAssist был переработан с новой системой сборки на устройстве. Он использует собственную конфигурацию проектов, поэтому проекты прошлых версий несовместимы и не откроются автоматически.
+    <string name="a_new_build_system_content"><![CDATA[Androm Studio был переработан с новой системой сборки на устройстве. Он использует собственную конфигурацию проектов, поэтому проекты прошлых версий несовместимы и не откроются автоматически.
 
 Создайте резервную копию проектов в .zip прямо сейчас, ваши исходные файлы останутся в безопасности, и вы сможете снова добавить их в новый проект.]]></string>
     <string name="preparing_backup">Подготовка резервной копии…</string>
     <string name="backup_projects">Резервное копирование</string>
     <string name="got_it">Понятно</string>
-    <string name="help_improve_codeassist">Помочь улучшить CodeAssist</string>
+    <string name="help_improve_codeassist">Помочь улучшить Androm Studio</string>
     <string name="help_improve_codeassist_content"><![CDATA[Делитесь анонимными данными об использовании и производительности, чтобы мы видели задержки, сбои и то, какими функциями пользуются чаще всего, и исправляли нужные вещи.
 
-Мы собираем: версию приложения и модель устройства, время сборки, индексации, автодополнения кода и предпросмотра, статус сборки, очищенные отчеты о сбоях, как часто используется каждая функция (например, сколько раз открывали предпросмотр макета или поиск использований), какие плагины CodeAssist у вас установлены и как они работают (плагины других разработчиков учитываются без названия), а также когда реклама показывается или закрывается и изменения ваших настроек рекламы.
+Мы собираем: версию приложения и модель устройства, время сборки, индексации, автодополнения кода и предпросмотра, статус сборки, очищенные отчеты о сбоях, как часто используется каждая функция (например, сколько раз открывали предпросмотр макета или поиск использований), какие плагины Androm Studio у вас установлены и как они работают (плагины других разработчиков учитываются без названия), а также когда реклама показывается или закрывается и изменения ваших настроек рекламы.
 
 Мы никогда не собираем ваш код, имена файлов или проектов, то, что вы вводите, или что-либо, что идентифицирует вас. Вы можете изменить это в любое время в разделе «Еще» при открытом проекте.]]></string>
     <string name="learn_more">Подробнее</string>
@@ -46,7 +46,7 @@
     <string name="your_files_content">Проекты хранятся в памяти приложения, вы можете открыть их из любого файлового менеджера, добавлять иконки или ресурсы или редактировать с ПК. Без специальных разрешений, ничего скрытого.</string>
     <string name="jetpack_compose">Jetpack Compose</string>
     <string name="jetpack_compose_title">Переработано на Jetpack Compose.</string>
-    <string name="jetpack_compose_content">Более быстрый и плавный CodeAssist на нативном Compose с живым @Preview.</string>
+    <string name="jetpack_compose_content">Более быстрый и плавный Androm Studio на нативном Compose с живым @Preview.</string>
     <string name="create_your_first_project">Создайте свой первый проект</string>
     <string name="new_project">Новый проект</string>
     <string name="import_project">Импорт проекта</string>
@@ -55,11 +55,11 @@
     <string name="import_by">автор %1$s</string>
     <string name="import_section_contents">Содержимое</string>
     <string name="import_more">еще +%1$d</string>
-    <string name="import_incompatible">Для импорта этого пакета требуется более новая версия CodeAssist.</string>
+    <string name="import_incompatible">Для импорта этого пакета требуется более новая версия Androm Studio.</string>
     <string name="import_deps_bundled">Зависимости включены</string>
     <string name="import_failed">Не удалось импортировать пакет проекта.</string>
     <string name="import_unrecognized_title">Не удалось импортировать файл</string>
-    <string name="import_unrecognized">CodeAssist не распознает этот файл. Выберите пакет проекта .caproj или .zip-архив проекта для импорта.</string>
+    <string name="import_unrecognized">Androm Studio не распознает этот файл. Выберите пакет проекта .caproj или .zip-архив проекта для импорта.</string>
 
     <string name="export_title">Экспорт проекта</string>
     <string name="export_intro">Упакуйте проект в файл .caproj, которым можно поделиться с кем угодно.</string>
@@ -454,7 +454,7 @@
     <string name="store_update_conflict_title">Вы изменили этот проект</string>
     <string name="store_update_conflict_body">Обновление на месте перезапишет ваши изменения в:</string>
     <string name="store_update_conflict_more">и ещё %1$d</string>
-    <string name="store_update_conflict_unknown">Этот проект был установлен до того, как CodeAssist начал отслеживать изменения, поэтому он не может отличить ваши правки от оригинала.</string>
+    <string name="store_update_conflict_unknown">Этот проект был установлен до того, как Androm Studio начал отслеживать изменения, поэтому он не может отличить ваши правки от оригинала.</string>
     <string name="store_update_conflict_keep">Если установить новую версию отдельным проектом, ваша копия останется в точности как есть.</string>
     <string name="store_update_as_copy">Установить как новую копию</string>
     <string name="home_update_review">Посмотреть</string>
@@ -580,10 +580,10 @@
     <string name="unsaved_close_dont_ask">Больше не спрашивать</string>
     <string name="unsaved_close_dont_ask_hint">Это можно изменить в Настройки ▸ Редактор.</string>
     <string name="build_notif_title">Показывать уведомления о сборке?</string>
-    <string name="build_notif_message">CodeAssist может выполнять сборки и вашу программу в отдельном изолированном процессе и показывать уведомление о ходе выполнения. Это не даёт Android останавливать сборку, когда вы переключаетесь на другое приложение, и позволяет следить за прогрессом. Разрешите уведомления, чтобы включить эту функцию.</string>
+    <string name="build_notif_message">Androm Studio может выполнять сборки и вашу программу в отдельном изолированном процессе и показывать уведомление о ходе выполнения. Это не даёт Android останавливать сборку, когда вы переключаетесь на другое приложение, и позволяет следить за прогрессом. Разрешите уведомления, чтобы включить эту функцию.</string>
     <string name="build_notif_not_now">Не сейчас</string>
     <string name="build_notif_inprocess_title">Сборки будут выполняться в приложении</string>
-    <string name="build_notif_inprocess_message">Без разрешения на уведомления сборки выполняются внутри CodeAssist, а не в отдельном процессе, и вы не будете видеть уведомления о ходе сборки. Вы можете включить уведомления в любой момент в настройках, в разделе «Среда выполнения сборки».</string>
+    <string name="build_notif_inprocess_message">Без разрешения на уведомления сборки выполняются внутри Androm Studio, а не в отдельном процессе, и вы не будете видеть уведомления о ходе сборки. Вы можете включить уведомления в любой момент в настройках, в разделе «Среда выполнения сборки».</string>
     <string name="build_notif_enabled">Уведомления о сборке включены</string>
     <string name="preview_live">В реальном времени</string>
     <string name="preview_paused">Приостановлено</string>
@@ -1580,7 +1580,7 @@
     <string name="sdk_platform_tools_desc">adb: с его помощью «Запуск» устанавливает и открывает приложение на телефоне или эмуляторе, подключённом к этому компьютеру.</string>
     <string name="you_delete_account">Удалить аккаунт</string>
     <string name="you_delete_account_title">Удалить аккаунт?</string>
-    <string name="you_delete_account_body">Ваш аккаунт CodeAssist будет удалён навсегда вместе со всем, что с ним связано: профилем, опубликованными проектами, отзывами, лайками, подписками, результатами задач и баллами ИИ. Проекты на этом устройстве не затрагиваются. Отменить это нельзя.</string>
+    <string name="you_delete_account_body">Ваш аккаунт Androm Studio будет удалён навсегда вместе со всем, что с ним связано: профилем, опубликованными проектами, отзывами, лайками, подписками, результатами задач и баллами ИИ. Проекты на этом устройстве не затрагиваются. Отменить это нельзя.</string>
     <string name="you_delete_account_deleting">Удаление…</string>
     <string name="you_account">Аккаунт</string>
     <plurals name="you_releases">
@@ -1607,7 +1607,7 @@
     <string name="notif_kind_build">Сборка</string>
     <string name="notif_kind_agent">ИИ-агент</string>
     <string name="notif_kind_learn">Обучение</string>
-    <string name="notif_kind_system">CodeAssist</string>
+    <string name="notif_kind_system">Androm Studio</string>
     <string name="notif_just_now">только что</string>
     <string name="notif_minutes">%1$d мин назад</string>
     <string name="notif_hours">%1$d ч назад</string>
@@ -1637,7 +1637,7 @@
     <string name="review_copy">Копировать текст</string>
     <string name="link_open_title">Открыть эту ссылку?</string>
     <string name="link_mail_title">Написать на этот адрес?</string>
-    <string name="link_from_user">Эту ссылку добавил кто-то из сообщества. CodeAssist не проверял, куда она ведёт.</string>
+    <string name="link_from_user">Эту ссылку добавил кто-то из сообщества. Androm Studio не проверял, куда она ведёт.</string>
     <string name="link_mail_from_user">Этот адрес добавил кто-то из сообщества. Почтовое приложение откроется с новым письмом на него.</string>
     <string name="link_warn_http">Без шифрования (http): другие в вашей сети могут видеть или изменять страницу.</string>
     <string name="link_warn_userinfo">Часть до @ — это не сайт. Ссылка ведёт на %1$s.</string>
@@ -1663,26 +1663,26 @@
     <string name="import_show_files">Показать все файлы (%1$d)</string>
     <string name="import_hide_files">Скрыть файлы</string>
     <string name="import_gradle_title">Импорт проекта</string>
-    <string name="import_gradle_subtitle">Откройте папку проекта CodeAssist или существующую сборку Gradle</string>
+    <string name="import_gradle_subtitle">Откройте папку проекта Androm Studio или существующую сборку Gradle</string>
     <string name="import_gradle_busy">Импорт проекта Gradle…</string>
-    <string name="import_gradle_failed">Эта папка не является проектом CodeAssist или сборкой Gradle.</string>
+    <string name="import_gradle_failed">Эта папка не является проектом Androm Studio или сборкой Gradle.</string>
     <string name="import_source_title">Импорт проекта</string>
     <string name="import_source_message">Где находится проект?</string>
     <string name="import_source_folder">Папка проекта</string>
-    <string name="import_source_folder_desc">Проект CodeAssist или существующая сборка Gradle</string>
+    <string name="import_source_folder_desc">Проект Androm Studio или существующая сборка Gradle</string>
     <string name="import_source_package">Файл проекта</string>
-    <string name="import_source_package_desc">Архив .zip с проектом или сборкой Gradle либо файл .caproj из CodeAssist</string>
-    <string name="import_archive_codeassist">Проект CodeAssist</string>
+    <string name="import_source_package_desc">Архив .zip с проектом или сборкой Gradle либо файл .caproj из Androm Studio</string>
+    <string name="import_archive_codeassist">Проект Androm Studio</string>
     <string name="import_archive_gradle">Сборка Gradle</string>
     <string name="import_archive_choose_message">В этом архиве несколько проектов. Какой из них импортировать?</string>
     <string name="import_archive_choose_title">Выберите проект</string>
-    <string name="import_archive_empty">В этом архиве не найдено ни проекта CodeAssist, ни сборки Gradle.</string>
+    <string name="import_archive_empty">В этом архиве не найдено ни проекта Androm Studio, ни сборки Gradle.</string>
     <string name="import_gradle_mode_title">Импорт проекта Gradle</string>
-    <string name="import_gradle_mode_message">Как CodeAssist должен открыть этот проект?</string>
+    <string name="import_gradle_mode_message">Как Androm Studio должен открыть этот проект?</string>
     <string name="import_gradle_mode_compat">Режим совместимости</string>
     <string name="import_gradle_mode_compat_desc">Сохранить файлы Gradle и синхронизироваться по ним. Преобразовать можно позже.</string>
-    <string name="import_gradle_mode_convert">Преобразовать в CodeAssist</string>
-    <string name="import_gradle_mode_convert_desc">Перейти на систему модулей CodeAssist. Файлы Gradle переносятся в папку резервной копии.</string>
+    <string name="import_gradle_mode_convert">Преобразовать в Androm Studio</string>
+    <string name="import_gradle_mode_convert_desc">Перейти на систему модулей Androm Studio. Файлы Gradle переносятся в папку резервной копии.</string>
     <string name="export_details_title">Сведения</string>
     <string name="export_modules_title">Модули</string>
     <string name="export_modules_desc">Если исключить модуль, исключится и всё, что от него зависит.</string>
@@ -1697,8 +1697,8 @@
     <string name="export_screenshot_unreadable">Не удалось показать это изображение</string>
     <string name="export_intro_gradle">Сохраните проект как сборку Gradle, чтобы открыть его в Android Studio или собрать через gradle.</string>
     <string name="export_format_title">Формат</string>
-    <string name="export_format_package">Пакет CodeAssist</string>
-    <string name="export_format_package_desc">Файл .caproj, который любой пользователь CodeAssist может импортировать в том же виде, что и здесь.</string>
+    <string name="export_format_package">Пакет Androm Studio</string>
+    <string name="export_format_package_desc">Файл .caproj, который любой пользователь Androm Studio может импортировать в том же виде, что и здесь.</string>
     <string name="export_format_gradle">Проект Gradle</string>
     <string name="export_format_gradle_desc">Архив .zip с исходниками и сгенерированными файлами сборки Gradle для Android Studio или сборки через gradle.</string>
     <string name="export_gradle_title">Что будет сгенерировано</string>
@@ -1715,7 +1715,7 @@
     <string name="support_ad_privacy_desc">Просмотрите или измените настройки конфиденциальности рекламы.</string>
     <string name="support_ad_privacy_button">Управление</string>
     <string name="project_kind_gradle">Gradle</string>
-    <string name="project_kind_codeassist">CodeAssist</string>
+    <string name="project_kind_codeassist">Androm Studio</string>
     <string name="project_age_just_now">только что</string>
     <plurals name="project_age_minutes">
         <item quantity="one">%1$d минуту назад</item>
@@ -1820,12 +1820,12 @@
     </plurals>
     <string name="gradle_sync_needed">Файлы сборки изменились с последней синхронизации. Синхронизируйте заново, чтобы обновить проект.</string>
     <string name="gradle_convert">Преобразовать</string>
-    <string name="gradle_convert_title">Преобразовать в проект CodeAssist?</string>
-    <string name="gradle_convert_body">Файлы сборки Gradle переносятся в папку резервной копии, и проектом начинает управлять система модулей CodeAssist. Синхронизация из Gradle после этого будет недоступна. Это можно отменить.</string>
+    <string name="gradle_convert_title">Преобразовать в проект Androm Studio?</string>
+    <string name="gradle_convert_body">Файлы сборки Gradle переносятся в папку резервной копии, и проектом начинает управлять система модулей Androm Studio. Синхронизация из Gradle после этого будет недоступна. Это можно отменить.</string>
     <string name="gradle_convert_notes_intro">Импортёр прочитал это приблизительно, после преобразования оно не будет перепроверяться:</string>
     <string name="gradle_convert_action">Преобразовать</string>
     <string name="gradle_convert_working">Преобразование…</string>
-    <string name="gradle_converted">Преобразовано в проект CodeAssist.</string>
+    <string name="gradle_converted">Преобразовано в проект Androm Studio.</string>
     <string name="gradle_convert_failed">Не удалось преобразовать этот проект.</string>
     <string name="gradle_convert_undo">Отменить</string>
     <string name="gradle_convert_done">Готово</string>
@@ -1937,7 +1937,7 @@
     <string name="day30_title">Совет: деструктуризация</string>
     <string name="day30_body">Разбирайте пару, элемент Map или data class на именованные значения прямо в цикле. Больше никаких it.first и it.second.</string>
     <string name="day31_title">С Новым годом</string>
-    <string name="day31_body">Спасибо, что программировали с CodeAssist в этом году. Что бы вы ни создали дальше, пусть это приносит вам радость. На вашем небе зажглось северное сияние.</string>
+    <string name="day31_body">Спасибо, что программировали с Androm Studio в этом году. Что бы вы ни создали дальше, пусть это приносит вам радость. На вашем небе зажглось северное сияние.</string>
     <plurals name="countdown_opens_in_days">
         <item quantity="one">Обратный отсчёт начнётся через %1$d день.</item>
         <item quantity="few">Обратный отсчёт начнётся через %1$d дня.</item>
@@ -2018,7 +2018,7 @@
     <string name="home_open_in_files">Открыть хранилище в «Файлах»</string>
     <string name="home_backup">Создать бэкап проектов</string>
     <string name="home_star_github">Поставить звезду на GitHub</string>
-    <string name="home_sponsor">Спонсировать CodeAssist</string>
+    <string name="home_sponsor">Спонсировать Androm Studio</string>
     <string name="home_feedback">Отправить отзыв</string>
     <string name="home_legacy_recovery">Проекты из старой версии можно восстановить.</string>
     <string name="store_search_placeholder">Шаблоны, примеры приложений, плагины</string>
@@ -2035,7 +2035,7 @@
     <string name="store_hero_download">загрузка</string>
     <string name="store_install_project">Установить проект</string>
     <string name="store_get_plugin">Получить %1$s</string>
-    <string name="store_needs_plugin_hint">Для открытия нужен плагин %1$s. Получите его, перезапустите CodeAssist, затем установите проект здесь.</string>
+    <string name="store_needs_plugin_hint">Для открытия нужен плагин %1$s. Получите его, перезапустите Androm Studio, затем установите проект здесь.</string>
     <string name="store_open_in_editor">Открыть в редакторе</string>
     <string name="store_item_reviews">Отзывов: %1$d</string>
     <string name="store_item_tab_overview">Обзор</string>
@@ -2052,7 +2052,7 @@
     <string name="store_retry">Повторить</string>
     <string name="store_signin_title">Публикация в магазине</string>
     <string name="store_signin_why">Для публикации нужен аккаунт: у проекта должен быть владелец, а модератору нужно с кем-то связаться. Для просмотра и установки аккаунт не нужен.</string>
-    <string name="store_signin_general_title">Вход в CodeAssist</string>
+    <string name="store_signin_general_title">Вход в Androm Studio</string>
     <string name="store_signin_general_why">Один аккаунт для отзывов, подписок, задач и публикации. Для просмотра и установки аккаунт не нужен.</string>
     <string name="store_signin_waiting_browser">Завершите вход в браузере</string>
     <string name="store_signin_github">Продолжить с GitHub</string>
@@ -2123,7 +2123,7 @@
     <string name="submit_changelog_hint">Что нового в этой версии. Это видно на странице проекта.</string>
     <string name="submit_send_update">Отправить %1$s на проверку</string>
     <string name="you_new_version">Новая версия</string>
-    <string name="submit_screenshots_unavailable">Новой странице нужен хотя бы один скриншот, а здесь нельзя выбрать изображения. Отправьте заявку из CodeAssist на Android или компьютере.</string>
+    <string name="submit_screenshots_unavailable">Новой странице нужен хотя бы один скриншот, а здесь нельзя выбрать изображения. Отправьте заявку из Androm Studio на Android или компьютере.</string>
     <string name="submit_withdraw">Отозвать</string>
     <string name="you_withdraw_title">Отозвать эту заявку?</string>
     <string name="you_withdraw_body">%1$s %2$s покинет очередь на проверку. Почему вы её отзываете? Ваш ответ поможет нам улучшить магазин.</string>
@@ -2236,7 +2236,7 @@
     <string name="reviews_loading_more">Загрузка…</string>
     <string name="reviews_helpful">Полезно</string>
     <string name="reviews_helpful_count">Полезно (%1$d)</string>
-    <string name="reviews_reader">Пользователь CodeAssist</string>
+    <string name="reviews_reader">Пользователь Androm Studio</string>
     <string name="reviews_reply">Ответ издателя</string>
     <string name="reviews_on_version">о версии %1$s</string>
     <string name="reviews_delete">Удалить</string>
@@ -2398,7 +2398,7 @@
     <string name="plugins_arrival_on_title">%1$s включён</string>
     <string name="plugins_arrival_on_body">Плагин готов к работе. Уже открытый проект получит его возможности при следующем открытии.</string>
     <string name="plugins_arrival_restart_title">%1$s запустится после перезапуска</string>
-    <string name="plugins_arrival_restart_body">Не удалось запустить, пока работает CodeAssist: %1$s</string>
+    <string name="plugins_arrival_restart_body">Не удалось запустить, пока работает Androm Studio: %1$s</string>
     <string name="plugins_restarting">Перезапуск…</string>
     <string name="plugins_change_installed">установлен</string>
     <string name="plugins_change_updated">обновлён</string>
@@ -2410,7 +2410,7 @@
     <string name="plugins_logs">Журналы</string>
     <string name="plugins_tab_builtin">Встроенные</string>
     <string name="plugins_tab_installed">Установленные</string>
-    <string name="plugins_installed_empty">Пока ничего не установлено. Плагин CodeAssist, установленный из магазина приложений, появится здесь.</string>
+    <string name="plugins_installed_empty">Пока ничего не установлено. Плагин Androm Studio, установленный из магазина приложений, появится здесь.</string>
     <string name="plugins_failed">Не загрузился: %1$s</string>
     <string name="plugins_tab_get">Найти плагины</string>
     <string name="plugins_search">Поиск плагинов</string>
@@ -2420,12 +2420,12 @@
     <string name="plugins_status_review">Нужна проверка</string>
     <string name="plugins_status_failed">Не загрузился</string>
     <string name="plugins_not_running">Ещё не работает. Проверьте, что он может делать, прежде чем разрешить его.</string>
-    <string name="plugins_by_codeassist">От CodeAssist</string>
-    <string name="plugins_signed_like_ide">Подписан CodeAssist</string>
+    <string name="plugins_by_codeassist">От Androm Studio</string>
+    <string name="plugins_signed_like_ide">Подписан Androm Studio</string>
     <string name="plugins_open_details">Сведения о %1$s</string>
     <string name="plugins_detail_enabled">Включён</string>
-    <string name="plugins_detail_enabled_hint">Вступит в силу после перезапуска CodeAssist.</string>
-    <string name="plugins_detail_builtin">Поставляется в составе CodeAssist.</string>
+    <string name="plugins_detail_enabled_hint">Вступит в силу после перезапуска Androm Studio.</string>
+    <string name="plugins_detail_builtin">Поставляется в составе Androm Studio.</string>
     <string name="plugins_detail_adds">Что он добавляет</string>
     <string name="plugins_detail_adds_none">Плагин не объявляет никаких дополнений.</string>
     <string name="plugins_detail_details">Сведения</string>
@@ -2434,7 +2434,7 @@
     <string name="plugins_detail_app_version">Версия приложения</string>
     <string name="plugins_detail_package">Пакет</string>
     <string name="plugins_detail_api">API плагинов</string>
-    <string name="plugins_detail_min_host">Требуется CodeAssist</string>
+    <string name="plugins_detail_min_host">Требуется Androm Studio</string>
     <string name="plugins_detail_min_host_value">%1$s или новее</string>
     <string name="plugins_detail_depends">Зависит от</string>
     <string name="plugins_detail_works_with">Работает с</string>
@@ -2455,11 +2455,11 @@
     <string name="plugins_detail_open_app">Сведения и лицензии</string>
     <string name="plugins_detail_problem">Плагин не загрузился</string>
     <string name="plugins_detail_copied">Скопировано</string>
-    <string name="plugins_get_intro">Плагины добавляют в CodeAssist языки и инструменты. Каждый плагин является отдельным приложением: он скачивается в браузере, Android предлагает его установить, после чего он появляется в разделе «Установленные», где его нужно разрешить.</string>
+    <string name="plugins_get_intro">Плагины добавляют в Androm Studio языки и инструменты. Каждый плагин является отдельным приложением: он скачивается в браузере, Android предлагает его установить, после чего он появляется в разделе «Установленные», где его нужно разрешить.</string>
     <string name="plugins_get_download">Скачать</string>
     <string name="plugins_get_update">Обновить до %1$s</string>
     <string name="plugins_get_installed">Установлен</string>
-    <string name="plugins_get_needs_host">Требуется CodeAssist %1$s или новее</string>
+    <string name="plugins_get_needs_host">Требуется Androm Studio %1$s или новее</string>
     <string name="plugins_get_release_notes">Примечания к выпуску</string>
     <string name="plugins_get_offline">Нет сети: показан список с вашего прошлого посещения.</string>
     <string name="plugins_get_retry">Повторить</string>
@@ -2467,7 +2467,7 @@
     <string name="plugins_get_loading">Загрузка плагинов…</string>
     <string name="plugins_get_installed_version">Установлена версия: %1$s</string>
     <string name="home_get_plugins">Найти плагины</string>
-    <string name="home_get_plugins_content">Добавьте в CodeAssist C/C++, Dart, Flutter и другое.</string>
+    <string name="home_get_plugins_content">Добавьте в Androm Studio C/C++, Dart, Flutter и другое.</string>
     <string name="plugin_cap_group_editor">В редакторе</string>
     <string name="plugin_cap_group_ui">Экраны и команды</string>
     <string name="plugin_cap_group_languages">Языки</string>
@@ -2477,7 +2477,7 @@
     <string name="plugin_cap_sensitive">Чувствительное</string>
     <string name="plugin_consent_subtitle">Версия %1$s</string>
     <string name="plugin_consent_full_access">Работает с полным доступом</string>
-    <string name="plugin_consent_publisher_ide">Опубликован CodeAssist: подписан тем же сертификатом, что и это приложение.</string>
+    <string name="plugin_consent_publisher_ide">Опубликован Androm Studio: подписан тем же сертификатом, что и это приложение.</string>
     <string name="sdk_jdk_android_runtime">Среда выполнения Android (ART)</string>
     <string name="sdk_jdk_android_runtime_desc">Это устройство работает на ART, а не на JDK. Редактор компилирует Java встроенным набором инструментов. Скачайте ниже исходники JDK для документации java.*.</string>
     <string name="sdk_platforms">Платформы Android SDK</string>
@@ -2535,7 +2535,7 @@
     <string name="learn_checkpoint_retry">Стоит повторить. Пройдитесь по направлению ещё раз и попробуйте контрольную точку снова.</string>
     <string name="learn_done">Готово</string>
     <string name="learn_check">Проверить</string>
-    <string name="learn_tour_title">Освойте CodeAssist за несколько минут</string>
+    <string name="learn_tour_title">Освойте Androm Studio за несколько минут</string>
     <string name="learn_tour_body">Короткие практические уроки прямо в редакторе: быстрые исправления, добавление библиотек, запуск кода и Git. Каждый шаг проверяет, что вы его выполнили.</string>
     <string name="learn_tour_start">Начать знакомство</string>
     <string name="learn_tour_later">Не сейчас</string>
@@ -2799,7 +2799,7 @@
     <string name="store_status_submitted">На проверке · обычно 2 рабочих дня</string>
     <string name="store_step_listing_body">Название, краткое описание, категория и скриншоты, их можно снять из редактора прямо в приложении.</string>
     <string name="store_step_listing_title">Заполните страницу</string>
-    <string name="store_step_pick_body">Выберите любой локальный проект. CodeAssist сам прочитает его имя, язык, JDK и настройки Gradle, ничего не нужно вводить вручную.</string>
+    <string name="store_step_pick_body">Выберите любой локальный проект. Androm Studio сам прочитает его имя, язык, JDK и настройки Gradle, ничего не нужно вводить вручную.</string>
     <string name="store_step_pick_title">Выберите проект на главной</string>
     <string name="store_step_submit_body">Мы собираем проект на чистой машине, а человек проверяет лицензии и README. Обычно это занимает два рабочих дня.</string>
     <string name="store_step_submit_title">Отправьте на проверку</string>
@@ -2967,7 +2967,7 @@
     </plurals>
     <string name="plugin_consent_title">Разрешить запуск %1$s?</string>
     <string name="plugin_consent_declares">Плагин заявляет, что будет:</string>
-    <string name="plugin_consent_warning">Плагин работает внутри CodeAssist с тем же доступом к вашим проектам и аккаунту, что и сама IDE. Он не изолирован, а соблюдение списка выше не контролируется. Разрешайте его, только если доверяете издателю.</string>
+    <string name="plugin_consent_warning">Плагин работает внутри Androm Studio с тем же доступом к вашим проектам и аккаунту, что и сама IDE. Он не изолирован, а соблюдение списка выше не контролируется. Разрешайте его, только если доверяете издателю.</string>
     <string name="plugin_consent_deny">Не разрешать</string>
     <string name="plugin_consent_publisher_unknown">Не удалось определить издателя: у этого пакета нет читаемого сертификата подписи.</string>
     <string name="plugin_consent_signed_by">Подписан: %1$s. Обновление от того же издателя использует этот же сертификат.</string>
@@ -3213,7 +3213,7 @@
     <string name="settings_use_with_claude">Подключение ИИ-приложения</string>
     <string name="settings_use_with_claude_subtitle">Claude или другое ИИ-приложение с поддержкой MCP сможет работать с вашими проектами</string>
     <string name="home_claude_title">Новое: подключите ИИ-приложение к своим проектам</string>
-    <string name="home_claude_body">Подключите Claude или любое ИИ-приложение с поддержкой MCP к проекту, открытому в CodeAssist.</string>
+    <string name="home_claude_body">Подключите Claude или любое ИИ-приложение с поддержкой MCP к проекту, открытому в Androm Studio.</string>
     <string name="home_claude_action">Настроить</string>
     <string name="project_plugins_title">Этому проекту нужен %1$s</string>
     <string name="project_plugins_title_unknown">Этому проекту нужен плагин</string>
@@ -3465,7 +3465,7 @@
     <string name="match_friend_waiting_detail">Отправьте другу этот код. Раунд начнётся, когда он введёт его в разделе «Сыграть с другом».</string>
     <string name="match_friend_copy">Скопировать приглашение</string>
     <string name="match_friend_copied">Скопировано</string>
-    <string name="match_friend_message">Сыграй со мной в Preview Match в CodeAssist. Открой «Ежедневное», затем Preview Match, затем «Сыграть с другом» и введи %1$s. Или открой %2$s</string>
+    <string name="match_friend_message">Сыграй со мной в Preview Match в Androm Studio. Открой «Ежедневное», затем Preview Match, затем «Сыграть с другом» и введи %1$s. Или открой %2$s</string>
     <string name="match_friend_joining">Входим в раунд</string>
     <string name="match_friendly">Товарищеский раунд. Рейтинги остаются прежними.</string>
     <string name="match_ai_hint">Опишите, что собрать</string>

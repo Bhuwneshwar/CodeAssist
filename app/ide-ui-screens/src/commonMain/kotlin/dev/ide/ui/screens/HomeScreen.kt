@@ -203,7 +203,7 @@ private fun HomeSidebar(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                "CodeAssist",
+                "Androm Studio",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = c.onSurface,

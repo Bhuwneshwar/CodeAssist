@@ -12,14 +12,14 @@ class PluginInfoActivity : Activity() {
             TextView(this).apply {
                 setPadding(48, 48, 48, 48)
                 text = buildString {
-                    appendLine("CodeAssist Calc")
+                    appendLine("Androm Studio Calc")
                     appendLine()
-                    appendLine("A sample plugin for CodeAssist, not an app of its own.")
+                    appendLine("A sample plugin for Androm Studio, not an app of its own.")
                     appendLine()
                     appendLine("It teaches the editor a tiny language, Calc (.calc files), through a language")
                     appendLine("server: errors, completion, hover, rename, quick fixes and more.")
                     appendLine()
-                    appendLine("Open CodeAssist, then Settings and tools > Plugins to allow it to run.")
+                    appendLine("Open Androm Studio, then Settings and tools > Plugins to allow it to run.")
                 }
             }
         )

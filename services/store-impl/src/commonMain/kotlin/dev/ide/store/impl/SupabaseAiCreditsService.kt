@@ -111,8 +111,8 @@ class SupabaseAiCreditsService(
     override fun usage(): StoreResult<AiUsage> = call("ai_my_usage", "Could not read your AI usage", ::parseUsage)
 
     private fun <T> call(rpc: String, failure: String, parse: (Any?) -> T): StoreResult<T> {
-        if (!configured) return StoreResult.Unavailable("CodeAssist Free AI is not available in this build")
-        val token = accounts.bearer() ?: return StoreResult.Failed("Sign in to use CodeAssist Free AI", 401)
+        if (!configured) return StoreResult.Unavailable("Androm Studio Free AI is not available in this build")
+        val token = accounts.bearer() ?: return StoreResult.Failed("Sign in to use Androm Studio Free AI", 401)
         val first = send(rpc, failure, token, parse)
         if (first is StoreResult.Failed && first.status == 401) {
             val fresh = accounts.reauthorize(token) ?: return first

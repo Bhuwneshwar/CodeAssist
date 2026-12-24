@@ -120,7 +120,7 @@
     <string name="vcs_clone_search">Pesquisar repositórios</string>
     <string name="vcs_clone_sign_in">Entre para ver seus repositórios e clonar os privados. Este login é separado do login da loja de projetos.</string>
     <string name="vcs_clone_auth_title">Este repositório exige login</string>
-    <string name="vcs_clone_auth_signed_out">Repositórios privados são clonados com uma conta do GitHub adicionada aqui. Entrar na loja de projetos não dá ao CodeAssist acesso aos seus repositórios.</string>
+    <string name="vcs_clone_auth_signed_out">Repositórios privados são clonados com uma conta do GitHub adicionada aqui. Entrar na loja de projetos não dá ao Androm Studio acesso aos seus repositórios.</string>
     <string name="vcs_clone_auth_signed_in">A conta conectada não conseguiu abri-lo. Verifique se a conta tem acesso a este repositório ou adicione outra conta.</string>
     <string name="vcs_clone_none">Nenhum repositório encontrado.</string>
     <string name="vcs_clone_unrecognized_title">Projeto não reconhecido</string>

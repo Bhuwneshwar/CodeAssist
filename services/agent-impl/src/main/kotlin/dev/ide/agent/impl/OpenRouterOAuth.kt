@@ -27,7 +27,7 @@ object OpenRouterOAuth {
     /** One sign-in attempt: [url] is opened in the browser, [verifier] is kept for [exchange]. */
     class Attempt(val url: String, val verifier: String, val state: String)
 
-    fun start(callbackUrl: String, keyLabel: String = "CodeAssist", random: SecureRandom = SecureRandom()): Attempt {
+    fun start(callbackUrl: String, keyLabel: String = "Androm Studio", random: SecureRandom = SecureRandom()): Attempt {
         val verifier = randomToken(random, 48)
         val state = randomToken(random, 16)
         val url = AUTH_URL +

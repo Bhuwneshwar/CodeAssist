@@ -2,16 +2,16 @@
 <resources>
     <string name="projects">Proyek</string>
     <string name="a_new_build_system">Sistem build baru</string>
-    <string name="a_new_build_system_content"><![CDATA[CodeAssist telah dibangun kembali dengan sistem build baru di perangkat. Menggunakan konfigurasi proyek sendiri, jadi proyek dari versi sebelumnya tidak kompatibel dan tidak akan terbuka secara otomatis.
+    <string name="a_new_build_system_content"><![CDATA[Androm Studio telah dibangun kembali dengan sistem build baru di perangkat. Menggunakan konfigurasi proyek sendiri, jadi proyek dari versi sebelumnya tidak kompatibel dan tidak akan terbuka secara otomatis.
 
 Cadangkan proyek Anda ke file .zip sekarang, file sumber Anda tetap aman, dan Anda dapat menambahkannya kembali ke proyek baru.]]></string>
     <string name="preparing_backup">Menyiapkan cadangan…</string>
     <string name="backup_projects">Cadangkan proyek</string>
     <string name="got_it">Mengerti</string>
-    <string name="help_improve_codeassist">Bantu tingkatkan CodeAssist</string>
+    <string name="help_improve_codeassist">Bantu tingkatkan Androm Studio</string>
     <string name="help_improve_codeassist_content"><![CDATA[Bagikan data penggunaan dan performa anonim agar kami dapat melihat apa yang lambat, apa yang gagal, dan fitur mana yang paling diandalkan, serta memperbaiki hal yang benar.
 
-Kami mengumpulkan: versi aplikasi dan model perangkat Anda, berapa lama waktu build, pengindeksan, penyelesaian kode, dan pratinjau, keberhasilan/kegagalan build, laporan kerusakan yang dibersihkan, seberapa sering setiap fitur digunakan (misalnya berapa kali pratinjau tata letak atau Cari Penggunaan dibuka), plugin CodeAssist yang Anda pasang dan kinerjanya (plugin pengembang lain hanya dihitung, tanpa nama), serta kapan iklan ditampilkan atau ditutup dan perubahan pengaturan iklan Anda.
+Kami mengumpulkan: versi aplikasi dan model perangkat Anda, berapa lama waktu build, pengindeksan, penyelesaian kode, dan pratinjau, keberhasilan/kegagalan build, laporan kerusakan yang dibersihkan, seberapa sering setiap fitur digunakan (misalnya berapa kali pratinjau tata letak atau Cari Penggunaan dibuka), plugin Androm Studio yang Anda pasang dan kinerjanya (plugin pengembang lain hanya dihitung, tanpa nama), serta kapan iklan ditampilkan atau ditutup dan perubahan pengaturan iklan Anda.
 
 Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik, atau apa pun yang mengidentifikasi Anda. Anda dapat mengubah ini kapan saja di bagian Lainnya saat proyek terbuka.]]></string>
     <string name="learn_more">Pelajari lebih lanjut</string>
@@ -46,7 +46,7 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="your_files_content">Proyek tersimpan di penyimpanan aplikasi yang dapat Anda buka dari manajer file mana pun, jatuhkan ikon, tata letak, atau aset, atau edit dari PC. Tanpa izin khusus, tidak ada yang tersembunyi.</string>
     <string name="jetpack_compose">Jetpack Compose</string>
     <string name="jetpack_compose_title">Dibangun kembali di Jetpack Compose.</string>
-    <string name="jetpack_compose_content">CodeAssist yang lebih cepat dan lebih lancar, Compose asli di seluruh bagian, dengan @Preview langsung.</string>
+    <string name="jetpack_compose_content">Androm Studio yang lebih cepat dan lebih lancar, Compose asli di seluruh bagian, dengan @Preview langsung.</string>
     <string name="create_your_first_project">Buat proyek pertama Anda</string>
     <string name="new_project">Proyek Baru</string>
     <string name="import_project">Impor proyek</string>
@@ -55,11 +55,11 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="import_by">oleh %1$s</string>
     <string name="import_section_contents">Konten</string>
     <string name="import_more">+%1$d lagi</string>
-    <string name="import_incompatible">Paket ini memerlukan versi CodeAssist yang lebih baru untuk diimpor.</string>
+    <string name="import_incompatible">Paket ini memerlukan versi Androm Studio yang lebih baru untuk diimpor.</string>
     <string name="import_deps_bundled">Dependensi disertakan</string>
     <string name="import_failed">Tidak dapat mengimpor paket proyek.</string>
     <string name="import_unrecognized_title">Tidak dapat mengimpor file ini</string>
-    <string name="import_unrecognized">CodeAssist tidak mengenali file ini. Pilih paket proyek .caproj atau .zip berisi proyek untuk diimpor.</string>
+    <string name="import_unrecognized">Androm Studio tidak mengenali file ini. Pilih paket proyek .caproj atau .zip berisi proyek untuk diimpor.</string>
 
     <string name="export_title">Ekspor proyek</string>
     <string name="export_intro">Kemas proyek ini sebagai file .caproj yang dapat Anda bagikan dengan siapa saja.</string>
@@ -463,7 +463,7 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="store_update_conflict_title">Anda telah mengubah proyek ini</string>
     <string name="store_update_conflict_body">Memperbarui di tempat akan menimpa perubahan Anda pada:</string>
     <string name="store_update_conflict_more">dan %1$d lainnya</string>
-    <string name="store_update_conflict_unknown">Proyek ini dipasang sebelum CodeAssist mencatat perubahan, jadi ia tidak bisa membedakan suntingan Anda dari aslinya.</string>
+    <string name="store_update_conflict_unknown">Proyek ini dipasang sebelum Androm Studio mencatat perubahan, jadi ia tidak bisa membedakan suntingan Anda dari aslinya.</string>
     <string name="store_update_conflict_keep">Memasang versi baru sebagai proyek terpisah membiarkan salinan Anda tetap seperti apa adanya.</string>
     <string name="store_update_as_copy">Pasang sebagai salinan baru</string>
     <string name="home_update_review">Tinjau</string>
@@ -589,10 +589,10 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="unsaved_close_dont_ask">Jangan tanya lagi</string>
     <string name="unsaved_close_dont_ask_hint">Anda dapat mengubahnya di Setelan ▸ Editor.</string>
     <string name="build_notif_title">Tampilkan notifikasi build?</string>
-    <string name="build_notif_message">CodeAssist dapat menjalankan build dan program Anda dalam proses terisolasi yang terpisah dan menampilkan notifikasi progres saat berjalan. Ini mencegah Android menghentikan build ketika Anda beralih aplikasi, dan memungkinkan Anda mengikuti progresnya. Izinkan notifikasi untuk mengaktifkannya.</string>
+    <string name="build_notif_message">Androm Studio dapat menjalankan build dan program Anda dalam proses terisolasi yang terpisah dan menampilkan notifikasi progres saat berjalan. Ini mencegah Android menghentikan build ketika Anda beralih aplikasi, dan memungkinkan Anda mengikuti progresnya. Izinkan notifikasi untuk mengaktifkannya.</string>
     <string name="build_notif_not_now">Nanti saja</string>
     <string name="build_notif_inprocess_title">Build akan berjalan di dalam aplikasi</string>
-    <string name="build_notif_inprocess_message">Tanpa izin notifikasi, build berjalan di dalam CodeAssist alih-alih proses terpisah, dan Anda tidak akan melihat notifikasi progres build. Anda dapat mengaktifkan notifikasi kapan saja di Setelan, pada Build Runtime.</string>
+    <string name="build_notif_inprocess_message">Tanpa izin notifikasi, build berjalan di dalam Androm Studio alih-alih proses terpisah, dan Anda tidak akan melihat notifikasi progres build. Anda dapat mengaktifkan notifikasi kapan saja di Setelan, pada Build Runtime.</string>
     <string name="build_notif_enabled">Notifikasi build diaktifkan</string>
     <string name="preview_live">Langsung</string>
     <string name="preview_paused">Dijeda</string>
@@ -1494,7 +1494,7 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="sdk_platform_tools_desc">adb, yang dipakai Jalankan untuk memasang dan membuka aplikasi Anda di ponsel atau emulator yang terhubung ke komputer ini.</string>
     <string name="you_delete_account">Hapus akun</string>
     <string name="you_delete_account_title">Hapus akun Anda?</string>
-    <string name="you_delete_account_body">Ini menghapus akun CodeAssist Anda secara permanen beserta semua yang tersimpan: profil, proyek yang diterbitkan, ulasan, suka, mengikuti, hasil tantangan, dan poin AI. Proyek di perangkat ini tidak terpengaruh. Tindakan ini tidak bisa dibatalkan.</string>
+    <string name="you_delete_account_body">Ini menghapus akun Androm Studio Anda secara permanen beserta semua yang tersimpan: profil, proyek yang diterbitkan, ulasan, suka, mengikuti, hasil tantangan, dan poin AI. Proyek di perangkat ini tidak terpengaruh. Tindakan ini tidak bisa dibatalkan.</string>
     <string name="you_delete_account_deleting">Menghapus…</string>
     <string name="you_account">Akun</string>
     <plurals name="you_releases">
@@ -1518,7 +1518,7 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="notif_kind_build">Build</string>
     <string name="notif_kind_agent">Agen AI</string>
     <string name="notif_kind_learn">Belajar</string>
-    <string name="notif_kind_system">CodeAssist</string>
+    <string name="notif_kind_system">Androm Studio</string>
     <string name="notif_just_now">baru saja</string>
     <string name="notif_minutes">%1$d mnt lalu</string>
     <string name="notif_hours">%1$d jam lalu</string>
@@ -1548,7 +1548,7 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="review_copy">Salin teks</string>
     <string name="link_open_title">Buka tautan ini?</string>
     <string name="link_mail_title">Tulis ke alamat ini?</string>
-    <string name="link_from_user">Seseorang di komunitas menambahkan tautan ini. CodeAssist belum memeriksa ke mana tujuannya.</string>
+    <string name="link_from_user">Seseorang di komunitas menambahkan tautan ini. Androm Studio belum memeriksa ke mana tujuannya.</string>
     <string name="link_mail_from_user">Seseorang di komunitas menambahkan alamat ini. Aplikasi email Anda akan terbuka dengan pesan baru untuknya.</string>
     <string name="link_warn_http">Tidak terenkripsi (http): orang lain di jaringan Anda dapat melihat atau mengubah halaman.</string>
     <string name="link_warn_userinfo">Bagian sebelum @ bukan situsnya. Tautan ini menuju %1$s.</string>
@@ -1574,26 +1574,26 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="import_show_files">Tampilkan semua %1$d file</string>
     <string name="import_hide_files">Sembunyikan file</string>
     <string name="import_gradle_title">Impor proyek</string>
-    <string name="import_gradle_subtitle">Buka folder proyek CodeAssist, atau build Gradle yang sudah ada</string>
+    <string name="import_gradle_subtitle">Buka folder proyek Androm Studio, atau build Gradle yang sudah ada</string>
     <string name="import_gradle_busy">Mengimpor proyek Gradle…</string>
-    <string name="import_gradle_failed">Folder itu bukan proyek CodeAssist atau build Gradle.</string>
+    <string name="import_gradle_failed">Folder itu bukan proyek Androm Studio atau build Gradle.</string>
     <string name="import_source_title">Impor proyek</string>
     <string name="import_source_message">Di mana proyeknya?</string>
     <string name="import_source_folder">Folder proyek</string>
-    <string name="import_source_folder_desc">Proyek CodeAssist, atau build Gradle yang sudah ada</string>
+    <string name="import_source_folder_desc">Proyek Androm Studio, atau build Gradle yang sudah ada</string>
     <string name="import_source_package">File proyek</string>
-    <string name="import_source_package_desc">File .zip berisi proyek atau build Gradle, atau .caproj yang dibagikan dari CodeAssist</string>
-    <string name="import_archive_codeassist">Proyek CodeAssist</string>
+    <string name="import_source_package_desc">File .zip berisi proyek atau build Gradle, atau .caproj yang dibagikan dari Androm Studio</string>
+    <string name="import_archive_codeassist">Proyek Androm Studio</string>
     <string name="import_archive_gradle">Build Gradle</string>
     <string name="import_archive_choose_message">Zip ini berisi beberapa proyek. Mana yang ingin Anda impor?</string>
     <string name="import_archive_choose_title">Pilih proyek</string>
-    <string name="import_archive_empty">Tidak ada proyek CodeAssist atau build Gradle di dalam zip itu.</string>
+    <string name="import_archive_empty">Tidak ada proyek Androm Studio atau build Gradle di dalam zip itu.</string>
     <string name="import_gradle_mode_title">Impor proyek Gradle</string>
-    <string name="import_gradle_mode_message">Bagaimana CodeAssist harus membuka proyek ini?</string>
+    <string name="import_gradle_mode_message">Bagaimana Androm Studio harus membuka proyek ini?</string>
     <string name="import_gradle_mode_compat">Mode kompatibilitas</string>
     <string name="import_gradle_mode_compat_desc">Pertahankan file Gradle dan sinkronkan ulang darinya. Anda dapat mengonversi nanti.</string>
-    <string name="import_gradle_mode_convert">Konversi ke CodeAssist</string>
-    <string name="import_gradle_mode_convert_desc">Beralih ke sistem modul CodeAssist. File Gradle dipindahkan ke folder cadangan.</string>
+    <string name="import_gradle_mode_convert">Konversi ke Androm Studio</string>
+    <string name="import_gradle_mode_convert_desc">Beralih ke sistem modul Androm Studio. File Gradle dipindahkan ke folder cadangan.</string>
     <string name="export_details_title">Detail</string>
     <string name="export_modules_title">Modul</string>
     <string name="export_modules_desc">Mengecualikan sebuah modul juga mengecualikan semua yang bergantung padanya.</string>
@@ -1608,8 +1608,8 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="export_screenshot_unreadable">Gambar ini tidak dapat dipratinjau</string>
     <string name="export_intro_gradle">Tulis proyek ini sebagai build Gradle, agar dapat dibuka di Android Studio atau di-build dengan gradle.</string>
     <string name="export_format_title">Format</string>
-    <string name="export_format_package">Paket CodeAssist</string>
-    <string name="export_format_package_desc">File .caproj yang dapat diimpor siapa saja yang memiliki CodeAssist, persis seperti di sini.</string>
+    <string name="export_format_package">Paket Androm Studio</string>
+    <string name="export_format_package_desc">File .caproj yang dapat diimpor siapa saja yang memiliki Androm Studio, persis seperti di sini.</string>
     <string name="export_format_gradle">Proyek Gradle</string>
     <string name="export_format_gradle_desc">File .zip berisi sumber Anda dan file build Gradle yang dihasilkan, untuk Android Studio atau build gradle.</string>
     <string name="export_gradle_title">Yang dihasilkan</string>
@@ -1626,7 +1626,7 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="support_ad_privacy_desc">Tinjau atau ubah pilihan privasi iklan Anda.</string>
     <string name="support_ad_privacy_button">Kelola</string>
     <string name="project_kind_gradle">Gradle</string>
-    <string name="project_kind_codeassist">CodeAssist</string>
+    <string name="project_kind_codeassist">Androm Studio</string>
     <string name="project_age_just_now">baru saja</string>
     <plurals name="project_age_minutes">
         <item quantity="other">%1$d menit yang lalu</item>
@@ -1713,12 +1713,12 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     </plurals>
     <string name="gradle_sync_needed">File build berubah sejak sinkronisasi terakhir. Sinkronkan ulang untuk memperbarui proyek.</string>
     <string name="gradle_convert">Konversi</string>
-    <string name="gradle_convert_title">Konversi ke proyek CodeAssist?</string>
-    <string name="gradle_convert_body">File build Gradle dipindahkan ke folder cadangan dan sistem modul CodeAssist mengambil alih. Sinkronisasi ulang dari Gradle tidak akan tersedia setelahnya. Anda dapat mengurungkannya.</string>
+    <string name="gradle_convert_title">Konversi ke proyek Androm Studio?</string>
+    <string name="gradle_convert_body">File build Gradle dipindahkan ke folder cadangan dan sistem modul Androm Studio mengambil alih. Sinkronisasi ulang dari Gradle tidak akan tersedia setelahnya. Anda dapat mengurungkannya.</string>
     <string name="gradle_convert_notes_intro">Pengimpor membaca ini sebisanya, dan tidak akan diperiksa ulang setelah konversi:</string>
     <string name="gradle_convert_action">Konversi</string>
     <string name="gradle_convert_working">Mengonversi…</string>
-    <string name="gradle_converted">Dikonversi ke proyek CodeAssist.</string>
+    <string name="gradle_converted">Dikonversi ke proyek Androm Studio.</string>
     <string name="gradle_convert_failed">Tidak dapat mengonversi proyek ini.</string>
     <string name="gradle_convert_undo">Urungkan</string>
     <string name="gradle_convert_done">Selesai</string>
@@ -1830,7 +1830,7 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="day30_title">Tips: destrukturisasi</string>
     <string name="day30_body">Bongkar pair, entri map, atau data class menjadi nilai-nilai bernama langsung di dalam loop. Tidak perlu lagi it.first dan it.second.</string>
     <string name="day31_title">Selamat Tahun Baru</string>
-    <string name="day31_body">Terima kasih sudah coding bersama CodeAssist tahun ini. Apa pun yang Anda buat selanjutnya, semoga membawa kebahagiaan. Aurora kini menghiasi langit Anda.</string>
+    <string name="day31_body">Terima kasih sudah coding bersama Androm Studio tahun ini. Apa pun yang Anda buat selanjutnya, semoga membawa kebahagiaan. Aurora kini menghiasi langit Anda.</string>
     <plurals name="countdown_opens_in_days">
         <item quantity="other">Hitung mundur dimulai dalam %1$d hari.</item>
     </plurals>
@@ -1905,7 +1905,7 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="home_open_in_files">Buka penyimpanan di Files</string>
     <string name="home_backup">Cadangkan proyek</string>
     <string name="home_star_github">Beri bintang di GitHub</string>
-    <string name="home_sponsor">Sponsori CodeAssist</string>
+    <string name="home_sponsor">Sponsori Androm Studio</string>
     <string name="home_feedback">Kirim masukan</string>
     <string name="home_legacy_recovery">Proyek dari versi lama dapat dipulihkan.</string>
     <string name="store_search_placeholder">Templat, aplikasi contoh, plugin</string>
@@ -1922,7 +1922,7 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="store_hero_download">unduhan</string>
     <string name="store_install_project">Pasang proyek</string>
     <string name="store_get_plugin">Dapatkan %1$s</string>
-    <string name="store_needs_plugin_hint">Memerlukan plugin %1$s untuk dibuka. Dapatkan plugin itu, mulai ulang CodeAssist, lalu pasang di sini.</string>
+    <string name="store_needs_plugin_hint">Memerlukan plugin %1$s untuk dibuka. Dapatkan plugin itu, mulai ulang Androm Studio, lalu pasang di sini.</string>
     <string name="store_open_in_editor">Buka di editor</string>
     <string name="store_item_reviews">%1$d ulasan</string>
     <string name="store_item_tab_overview">Ringkasan</string>
@@ -1939,7 +1939,7 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="store_retry">Coba lagi</string>
     <string name="store_signin_title">Terbitkan ke toko</string>
     <string name="store_signin_why">Penerbitan memerlukan akun agar proyek memiliki pemilik dan moderator punya seseorang untuk dihubungi. Menjelajah dan memasang tidak memerlukannya.</string>
-    <string name="store_signin_general_title">Masuk ke CodeAssist</string>
+    <string name="store_signin_general_title">Masuk ke Androm Studio</string>
     <string name="store_signin_general_why">Satu akun untuk ulasan, mengikuti, tantangan, dan penerbitan. Menjelajah dan memasang tidak pernah memerlukannya.</string>
     <string name="store_signin_waiting_browser">Selesaikan di browser Anda</string>
     <string name="store_signin_github">Lanjutkan dengan GitHub</string>
@@ -2010,7 +2010,7 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="submit_changelog_hint">Apa yang baru di versi ini. Orang melihatnya di listing.</string>
     <string name="submit_send_update">Kirim %1$s untuk ditinjau</string>
     <string name="you_new_version">Versi baru</string>
-    <string name="submit_screenshots_unavailable">Listing baru memerlukan minimal satu tangkapan layar, dan gambar tidak dapat dipilih di sini. Kirim dari CodeAssist di Android atau desktop.</string>
+    <string name="submit_screenshots_unavailable">Listing baru memerlukan minimal satu tangkapan layar, dan gambar tidak dapat dipilih di sini. Kirim dari Androm Studio di Android atau desktop.</string>
     <string name="submit_withdraw">Tarik kembali</string>
     <string name="you_withdraw_title">Tarik kiriman ini?</string>
     <string name="you_withdraw_body">%1$s %2$s akan keluar dari antrean tinjauan. Mengapa Anda menariknya? Jawaban Anda membantu kami meningkatkan toko.</string>
@@ -2123,7 +2123,7 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="reviews_loading_more">Memuat…</string>
     <string name="reviews_helpful">Membantu</string>
     <string name="reviews_helpful_count">Membantu (%1$d)</string>
-    <string name="reviews_reader">Pengguna CodeAssist</string>
+    <string name="reviews_reader">Pengguna Androm Studio</string>
     <string name="reviews_reply">Penerbit membalas</string>
     <string name="reviews_on_version">di v%1$s</string>
     <string name="reviews_delete">Hapus</string>
@@ -2276,7 +2276,7 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="plugins_arrival_on_title">%1$s aktif</string>
     <string name="plugins_arrival_on_body">Sudah siap digunakan. Proyek yang sudah terbuka akan mendapatkan tambahannya saat dibuka lagi.</string>
     <string name="plugins_arrival_restart_title">%1$s dimulai setelah dimulai ulang</string>
-    <string name="plugins_arrival_restart_body">Tidak dapat dijalankan saat CodeAssist berjalan: %1$s</string>
+    <string name="plugins_arrival_restart_body">Tidak dapat dijalankan saat Androm Studio berjalan: %1$s</string>
     <string name="plugins_restarting">Memulai ulang…</string>
     <string name="plugins_change_installed">dipasang</string>
     <string name="plugins_change_updated">diperbarui</string>
@@ -2288,7 +2288,7 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="plugins_logs">Log</string>
     <string name="plugins_tab_builtin">Bawaan</string>
     <string name="plugins_tab_installed">Terpasang</string>
-    <string name="plugins_installed_empty">Belum ada yang terpasang. Plugin CodeAssist yang Anda pasang dari toko aplikasi muncul di sini.</string>
+    <string name="plugins_installed_empty">Belum ada yang terpasang. Plugin Androm Studio yang Anda pasang dari toko aplikasi muncul di sini.</string>
     <string name="plugins_failed">Tidak dimuat: %1$s</string>
     <string name="plugins_tab_get">Dapatkan plugin</string>
     <string name="plugins_search">Cari plugin</string>
@@ -2298,12 +2298,12 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="plugins_status_review">Perlu ditinjau</string>
     <string name="plugins_status_failed">Tidak dimuat</string>
     <string name="plugins_not_running">Belum berjalan. Tinjau apa yang dapat dilakukannya sebelum mengizinkannya.</string>
-    <string name="plugins_by_codeassist">Oleh CodeAssist</string>
-    <string name="plugins_signed_like_ide">Ditandatangani oleh CodeAssist</string>
+    <string name="plugins_by_codeassist">Oleh Androm Studio</string>
+    <string name="plugins_signed_like_ide">Ditandatangani oleh Androm Studio</string>
     <string name="plugins_open_details">Detail untuk %1$s</string>
     <string name="plugins_detail_enabled">Aktif</string>
-    <string name="plugins_detail_enabled_hint">Berlaku saat CodeAssist dimulai ulang.</string>
-    <string name="plugins_detail_builtin">Disertakan di dalam CodeAssist.</string>
+    <string name="plugins_detail_enabled_hint">Berlaku saat Androm Studio dimulai ulang.</string>
+    <string name="plugins_detail_builtin">Disertakan di dalam Androm Studio.</string>
     <string name="plugins_detail_adds">Yang ditambahkan</string>
     <string name="plugins_detail_adds_none">Plugin ini tidak mendeklarasikan tambahan apa pun.</string>
     <string name="plugins_detail_details">Detail</string>
@@ -2312,7 +2312,7 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="plugins_detail_app_version">Versi aplikasi</string>
     <string name="plugins_detail_package">Paket</string>
     <string name="plugins_detail_api">API plugin</string>
-    <string name="plugins_detail_min_host">Memerlukan CodeAssist</string>
+    <string name="plugins_detail_min_host">Memerlukan Androm Studio</string>
     <string name="plugins_detail_min_host_value">%1$s atau lebih baru</string>
     <string name="plugins_detail_depends">Bergantung pada</string>
     <string name="plugins_detail_works_with">Bekerja dengan</string>
@@ -2333,11 +2333,11 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="plugins_detail_open_app">Tentang dan lisensi</string>
     <string name="plugins_detail_problem">Plugin tidak dimuat</string>
     <string name="plugins_detail_copied">Disalin</string>
-    <string name="plugins_get_intro">Plugin menambahkan bahasa dan alat ke CodeAssist. Masing-masing adalah aplikasi tersendiri: diunduh di browser Anda, Android meminta Anda memasangnya, lalu muncul di Terpasang untuk Anda izinkan.</string>
+    <string name="plugins_get_intro">Plugin menambahkan bahasa dan alat ke Androm Studio. Masing-masing adalah aplikasi tersendiri: diunduh di browser Anda, Android meminta Anda memasangnya, lalu muncul di Terpasang untuk Anda izinkan.</string>
     <string name="plugins_get_download">Unduh</string>
     <string name="plugins_get_update">Perbarui ke %1$s</string>
     <string name="plugins_get_installed">Terpasang</string>
-    <string name="plugins_get_needs_host">Memerlukan CodeAssist %1$s atau lebih baru</string>
+    <string name="plugins_get_needs_host">Memerlukan Androm Studio %1$s atau lebih baru</string>
     <string name="plugins_get_release_notes">Catatan rilis</string>
     <string name="plugins_get_offline">Offline: menampilkan daftar dari kunjungan terakhir Anda.</string>
     <string name="plugins_get_retry">Coba lagi</string>
@@ -2345,7 +2345,7 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="plugins_get_loading">Memuat plugin…</string>
     <string name="plugins_get_installed_version">Terpasang: %1$s</string>
     <string name="home_get_plugins">Dapatkan plugin</string>
-    <string name="home_get_plugins_content">Tambahkan C/C++, Dart, Flutter, dan lainnya ke CodeAssist.</string>
+    <string name="home_get_plugins_content">Tambahkan C/C++, Dart, Flutter, dan lainnya ke Androm Studio.</string>
     <string name="plugin_cap_group_editor">Di editor</string>
     <string name="plugin_cap_group_ui">Layar dan perintah</string>
     <string name="plugin_cap_group_languages">Bahasa</string>
@@ -2355,7 +2355,7 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="plugin_cap_sensitive">Sensitif</string>
     <string name="plugin_consent_subtitle">Versi %1$s</string>
     <string name="plugin_consent_full_access">Berjalan dengan akses penuh</string>
-    <string name="plugin_consent_publisher_ide">Diterbitkan oleh CodeAssist: ditandatangani dengan sertifikat yang sama dengan aplikasi ini.</string>
+    <string name="plugin_consent_publisher_ide">Diterbitkan oleh Androm Studio: ditandatangani dengan sertifikat yang sama dengan aplikasi ini.</string>
     <string name="sdk_jdk_android_runtime">Runtime Android (ART)</string>
     <string name="sdk_jdk_android_runtime_desc">Perangkat ini berjalan di ART, bukan JDK. Editor mengompilasi Java dengan toolchain bawaan. Unduh sumber JDK di bawah untuk dokumentasi java.*.</string>
     <string name="sdk_platforms">Platform Android SDK</string>
@@ -2413,7 +2413,7 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="learn_checkpoint_retry">Perlu dilihat lagi. Ulangi jalurnya, lalu ambil checkpoint lagi.</string>
     <string name="learn_done">Selesai</string>
     <string name="learn_check">Periksa</string>
-    <string name="learn_tour_title">Pelajari CodeAssist dalam beberapa menit</string>
+    <string name="learn_tour_title">Pelajari Androm Studio dalam beberapa menit</string>
     <string name="learn_tour_body">Pelajaran praktik singkat langsung di editor: perbaikan cepat, menambah pustaka, menjalankan kode, dan Git. Setiap langkah memeriksa bahwa Anda telah melakukannya.</string>
     <string name="learn_tour_start">Mulai tur</string>
     <string name="learn_tour_later">Nanti saja</string>
@@ -2674,7 +2674,7 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="store_status_submitted">Sedang ditinjau · biasanya 2 hari kerja</string>
     <string name="store_step_listing_body">Judul, deskripsi singkat, kategori, dan tangkapan layar, diambil dari editor Anda di dalam aplikasi.</string>
     <string name="store_step_listing_title">Isi listing</string>
-    <string name="store_step_pick_body">Pilih proyek lokal mana pun. CodeAssist membaca nama, bahasa, JDK, dan pengaturan Gradle-nya untuk Anda, tidak ada yang perlu ditulis manual.</string>
+    <string name="store_step_pick_body">Pilih proyek lokal mana pun. Androm Studio membaca nama, bahasa, JDK, dan pengaturan Gradle-nya untuk Anda, tidak ada yang perlu ditulis manual.</string>
     <string name="store_step_pick_title">Pilih proyek dari Beranda</string>
     <string name="store_step_submit_body">Kami mem-build-nya di mesin bersih dan seseorang memeriksa lisensi serta README. Biasanya dua hari kerja.</string>
     <string name="store_step_submit_title">Kirim untuk ditinjau</string>
@@ -2824,7 +2824,7 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     </plurals>
     <string name="plugin_consent_title">Izinkan %1$s berjalan?</string>
     <string name="plugin_consent_declares">Plugin ini menyatakan akan:</string>
-    <string name="plugin_consent_warning">Plugin berjalan di dalam CodeAssist, dengan akses ke proyek dan akun Anda yang sama seperti IDE itu sendiri. Plugin tidak di-sandbox, dan daftar di atas tidak dipaksakan. Izinkan hanya jika Anda memercayai penerbitnya.</string>
+    <string name="plugin_consent_warning">Plugin berjalan di dalam Androm Studio, dengan akses ke proyek dan akun Anda yang sama seperti IDE itu sendiri. Plugin tidak di-sandbox, dan daftar di atas tidak dipaksakan. Izinkan hanya jika Anda memercayai penerbitnya.</string>
     <string name="plugin_consent_deny">Jangan izinkan</string>
     <string name="plugin_consent_publisher_unknown">Penerbit tidak dapat diidentifikasi: paket ini tidak memiliki sertifikat penandatanganan yang dapat dibaca.</string>
     <string name="plugin_consent_signed_by">Ditandatangani oleh %1$s. Pembaruan dari penerbit yang sama memakai ulang sertifikat ini.</string>
@@ -3061,7 +3061,7 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="settings_use_with_claude">Hubungkan aplikasi AI</string>
     <string name="settings_use_with_claude_subtitle">Biarkan Claude atau aplikasi AI lain yang mendukung MCP mengerjakan proyek Anda</string>
     <string name="home_claude_title">Baru: hubungkan aplikasi AI ke proyek Anda</string>
-    <string name="home_claude_body">Hubungkan Claude atau aplikasi AI apa pun yang mendukung MCP ke proyek yang terbuka di CodeAssist.</string>
+    <string name="home_claude_body">Hubungkan Claude atau aplikasi AI apa pun yang mendukung MCP ke proyek yang terbuka di Androm Studio.</string>
     <string name="home_claude_action">Siapkan</string>
     <string name="project_plugins_title">Proyek ini memerlukan %1$s</string>
     <string name="project_plugins_title_unknown">Proyek ini memerlukan plugin</string>
@@ -3307,7 +3307,7 @@ Kami tidak pernah mengumpulkan kode, nama file atau proyek, apa yang Anda ketik,
     <string name="match_friend_waiting_detail">Kirim kode ini kepadanya. Ronde dimulai saat ia memasukkannya di Main dengan teman.</string>
     <string name="match_friend_copy">Salin undangan</string>
     <string name="match_friend_copied">Disalin</string>
-    <string name="match_friend_message">Lawan aku di Preview Match di CodeAssist. Buka Harian, lalu Preview Match, lalu Main dengan teman, dan masukkan %1$s. Atau buka %2$s</string>
+    <string name="match_friend_message">Lawan aku di Preview Match di Androm Studio. Buka Harian, lalu Preview Match, lalu Main dengan teman, dan masukkan %1$s. Atau buka %2$s</string>
     <string name="match_friend_joining">Bergabung ke ronde</string>
     <string name="match_friendly">Ronde persahabatan. Rating tetap seperti semula.</string>
     <string name="match_ai_hint">Jelaskan apa yang dibangun</string>

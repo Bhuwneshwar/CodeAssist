@@ -36,7 +36,7 @@ class CodeAssistFreeProvider(
     private val anthropic = AnthropicProvider(transport, mapOf(MODEL_NAMES_HEADER to "1"))
 
     override val id: String = ID
-    override val displayName: String = "CodeAssist Free AI"
+    override val displayName: String = "Androm Studio Free AI"
 
     /**
      * Shown only until the proxy's list has been read (signed out, or offline). The ids are the proxy's TIER ids,
@@ -125,6 +125,6 @@ class CodeAssistFreeProvider(
          * user in-chat which model now serves a tier (it does for builds that showed built-in names).
          */
         const val MODEL_NAMES_HEADER = "x-codeassist-model-names"
-        const val SIGNED_OUT_MESSAGE = "Sign in to use CodeAssist Free AI (Settings > AI)."
+        const val SIGNED_OUT_MESSAGE = "Sign in to use Androm Studio Free AI (Settings > AI)."
     }
 }

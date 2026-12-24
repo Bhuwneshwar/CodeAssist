@@ -29,7 +29,7 @@ object InstallFailures {
                     "The app on the phone is still the old copy, without your changes.\n" +
                     (if (uninstallOffered) "Confirm the uninstall prompt for $packageName, then Run again. Its saved data is removed with it.\n"
                     else "Uninstall $packageName (Settings → Apps), then Run again. Its saved data is removed with it.\n") +
-                    "This happens after CodeAssist was reinstalled or its data cleared, or when that copy was built on another device or with another keystore."
+                    "This happens after Androm Studio was reinstalled or its data cleared, or when that copy was built on another device or with another keystore."
             "INSTALL_FAILED_VERSION_DOWNGRADE" in detail ->
                 "Install failed: the copy of $packageName on this phone has a higher versionCode than this build, and Android does not install an older version over a newer one.\n" +
                     "The app on the phone is still the old copy. Raise versionCode in the module's settings, or uninstall $packageName, then Run again."

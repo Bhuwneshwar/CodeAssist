@@ -115,7 +115,7 @@ class StoreUpdates(
      */
     fun merge(itemId: String, rootPath: String, onProgress: (UiInstallProgress) -> Unit): UiStoreMergeResult {
         if (baselines.read(itemId) == null || !baselines.hasArchive(itemId)) {
-            return UiStoreMergeResult(false, "This project was installed before CodeAssist kept the original files, so your changes can't be merged. Install the new version as a separate copy instead.")
+            return UiStoreMergeResult(false, "This project was installed before Androm Studio kept the original files, so your changes can't be merged. Install the new version as a separate copy instead.")
         }
         val row = current(itemId) ?: return UiStoreMergeResult(false, "The store can't be reached right now")
         val payload = StoreInstaller.Payload.of(row)

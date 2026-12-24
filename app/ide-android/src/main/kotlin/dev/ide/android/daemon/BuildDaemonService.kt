@@ -512,7 +512,7 @@ class BuildDaemonService : Service() {
         if (nm != null && nm.getNotificationChannel(CHANNEL_ID) == null) {
             nm.createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, "Builds", NotificationManager.IMPORTANCE_LOW).apply {
-                    description = "Shown while CodeAssist is building or running your project"
+                    description = "Shown while Androm Studio is building or running your project"
                 },
             )
         }
@@ -630,7 +630,7 @@ class BuildDaemonService : Service() {
         val indeterminate: Boolean,
     ) {
         companion object {
-            val PREPARING = NotifContent("CodeAssist", "Preparing…", 0, 0, true)
+            val PREPARING = NotifContent("Androm Studio", "Preparing…", 0, 0, true)
         }
     }
 

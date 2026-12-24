@@ -120,7 +120,7 @@
     <string name="vcs_clone_search">Поиск репозиториев</string>
     <string name="vcs_clone_sign_in">Войдите, чтобы просматривать свои репозитории и клонировать приватные. Это отдельный вход, не связанный с магазином проектов.</string>
     <string name="vcs_clone_auth_title">Для этого репозитория нужен вход</string>
-    <string name="vcs_clone_auth_signed_out">Приватные репозитории клонируются через аккаунт GitHub, добавленный здесь. Вход в магазин проектов не даёт CodeAssist доступа к вашим репозиториям.</string>
+    <string name="vcs_clone_auth_signed_out">Приватные репозитории клонируются через аккаунт GitHub, добавленный здесь. Вход в магазин проектов не даёт Androm Studio доступа к вашим репозиториям.</string>
     <string name="vcs_clone_auth_signed_in">Текущему аккаунту не удалось его открыть. Проверьте, что аккаунт видит этот репозиторий, или добавьте другой аккаунт.</string>
     <string name="vcs_clone_none">Репозитории не найдены.</string>
     <string name="vcs_clone_unrecognized_title">Проект не распознан</string>

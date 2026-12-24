@@ -145,7 +145,7 @@
     <string name="vcs_clone_search">リポジトリを検索</string>
     <string name="vcs_clone_sign_in">サインインすると、自分のリポジトリを閲覧したり、プライベートリポジトリをクローンしたりできます。これはプロジェクトストアのサインインとは別です。</string>
     <string name="vcs_clone_auth_title">このリポジトリにはサインインが必要です</string>
-    <string name="vcs_clone_auth_signed_out">プライベートリポジトリは、ここで追加したGitHubアカウントでクローンされます。プロジェクトストアにサインインしても、CodeAssistがリポジトリにアクセスできるようにはなりません。</string>
+    <string name="vcs_clone_auth_signed_out">プライベートリポジトリは、ここで追加したGitHubアカウントでクローンされます。プロジェクトストアにサインインしても、Androm Studioがリポジトリにアクセスできるようにはなりません。</string>
     <string name="vcs_clone_auth_signed_in">サインイン中のアカウントでは開けませんでした。そのアカウントがこのリポジトリを参照できるか確認するか、別のアカウントを追加してください。</string>
     <string name="vcs_clone_none">リポジトリが見つかりません。</string>
     <string name="vcs_clone_unrecognized_title">認識できないプロジェクト</string>

@@ -120,7 +120,7 @@
     <string name="vcs_clone_search">Buscar repositorios</string>
     <string name="vcs_clone_sign_in">Inicia sesión para explorar tus repositorios y clonar los privados. Es independiente del inicio de sesión de la tienda de proyectos.</string>
     <string name="vcs_clone_auth_title">Este repositorio requiere iniciar sesión</string>
-    <string name="vcs_clone_auth_signed_out">Los repositorios privados se clonan con una cuenta de GitHub agregada aquí. Iniciar sesión en la tienda de proyectos no da a CodeAssist acceso a tus repositorios.</string>
+    <string name="vcs_clone_auth_signed_out">Los repositorios privados se clonan con una cuenta de GitHub agregada aquí. Iniciar sesión en la tienda de proyectos no da a Androm Studio acceso a tus repositorios.</string>
     <string name="vcs_clone_auth_signed_in">La cuenta con sesión iniciada no pudo abrirlo. Comprueba que la cuenta puede ver este repositorio o agrega otra cuenta.</string>
     <string name="vcs_clone_none">No se encontraron repositorios.</string>
     <string name="vcs_clone_unrecognized_title">No es un proyecto reconocido</string>

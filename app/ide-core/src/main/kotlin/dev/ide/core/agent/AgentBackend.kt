@@ -738,7 +738,7 @@ internal class AgentBackend(private val ctx: BackendContext) : AgentService {
                 IllegalStateException(
                     when (cfg.selectedId) {
                         GATEWAY -> "Add the gateway's base URL in the AI tab first."
-                        FREE_AI -> "Sign in to use CodeAssist Free AI, or add an API key in the AI tab."
+                        FREE_AI -> "Sign in to use Androm Studio Free AI, or add an API key in the AI tab."
                         else -> "Add an API key in the AI tab first."
                     },
                 ),
@@ -1116,7 +1116,7 @@ internal class AgentBackend(private val ctx: BackendContext) : AgentService {
             appendError(
                 when (cfg.selectedId) {
                     GATEWAY -> "Add the gateway's base URL to use the agent. Tap the key icon to manage providers."
-                    FREE_AI -> "Sign in to use CodeAssist Free AI. Tap the key icon, then sign in with GitHub or Google."
+                    FREE_AI -> "Sign in to use Androm Studio Free AI. Tap the key icon, then sign in with GitHub or Google."
                     else -> "Add an API key to use the agent. Tap the key icon to manage providers."
                 },
             )
@@ -1796,7 +1796,7 @@ internal class AgentBackend(private val ctx: BackendContext) : AgentService {
 
         private const val INIT_PROMPT = "Explore this project and write an AGENTS.md file at the project root " +
             "for future AI sessions. Cover: what the project is, its modules and layout, how to build and run " +
-            "it in CodeAssist, the coding conventions you observe (language, style, architecture), and anything " +
+            "it in Androm Studio, the coding conventions you observe (language, style, architecture), and anything " +
             "non-obvious a newcomer would trip over. Keep it concise and factual; if an AGENTS.md already " +
             "exists, improve it rather than replacing what is still accurate."
 

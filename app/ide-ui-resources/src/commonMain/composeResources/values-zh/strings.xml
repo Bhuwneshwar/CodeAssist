@@ -2,16 +2,16 @@
 <resources>
     <string name="projects">项目</string>
     <string name="a_new_build_system">全新的构建系统</string>
-    <string name="a_new_build_system_content"><![CDATA[CodeAssist 已基于全新端内构建系统重构。新版本采用独立的项目配置，因此旧版本工程不兼容，无法打开。
+    <string name="a_new_build_system_content"><![CDATA[Androm Studio 已基于全新端内构建系统重构。新版本采用独立的项目配置，因此旧版本工程不兼容，无法打开。
 
 请立即将工程备份为.zip压缩包，保障项目文件安全，后续可在新项目内重新导入。]]></string>
     <string name="preparing_backup">准备备份…</string>
     <string name="backup_projects">备份工程项目</string>
     <string name="got_it">知道了</string>
-    <string name="help_improve_codeassist">帮助我们改进 CodeAssist</string>
+    <string name="help_improve_codeassist">帮助我们改进 Androm Studio</string>
     <string name="help_improve_codeassist_content"><![CDATA[共享匿名使用与性能数据，帮助我们了解哪里卡顿、哪里出错、大家最常用哪些功能，并针对性改进。
 
-我们会收集以下信息：您的应用版本和设备型号、构建、索引、代码补全和预览所需时间、构建成功/失败情况、已清理的崩溃报告、各功能的使用次数（例如布局预览或“查找用法”被打开的次数）、您安装了哪些 CodeAssist 插件及其运行表现（其他开发者的插件只计数，不记录名称），以及广告的展示与关闭情况和您的广告设置变更。
+我们会收集以下信息：您的应用版本和设备型号、构建、索引、代码补全和预览所需时间、构建成功/失败情况、已清理的崩溃报告、各功能的使用次数（例如布局预览或“查找用法”被打开的次数）、您安装了哪些 Androm Studio 插件及其运行表现（其他开发者的插件只计数，不记录名称），以及广告的展示与关闭情况和您的广告设置变更。
 
 我们不会收集代码、文件名、项目名、您输入的内容以及任何个人身份信息。您可以在项目打开时随时在 “更多” 选项中更改此设置。]]></string>
     <string name="learn_more">了解更多</string>
@@ -46,7 +46,7 @@
     <string name="your_files_content">项目文件存储于应用独立目录，任意文件管理器均可查看、编辑，也可复制至电脑修改；无需额外权限，无任何隐藏文件</string>
     <string name="jetpack_compose">Jetpack Compose</string>
     <string name="jetpack_compose_title">基于 Jetpack Compose 全新重构</string>
-    <string name="jetpack_compose_content">CodeAssist 运行更快、操作更流畅，全界面原生搭载 Jetpack Compose，支持 @Preview 实时预览。</string>
+    <string name="jetpack_compose_content">Androm Studio 运行更快、操作更流畅，全界面原生搭载 Jetpack Compose，支持 @Preview 实时预览。</string>
     <string name="create_your_first_project">创建你的第一个项目</string>
     <string name="new_project">新建项目</string>
     <!-- Project import / export (.caproj packages) -->
@@ -56,11 +56,11 @@
     <string name="import_by">作者：%1$s</string>
     <string name="import_section_contents">内容</string>
     <string name="import_more">还有 %1$d 项</string>
-    <string name="import_incompatible">导入该项目工程包需要更高版本的CodeAssist！</string>
+    <string name="import_incompatible">导入该项目工程包需要更高版本的Androm Studio！</string>
     <string name="import_deps_bundled">已内置依赖库</string>
     <string name="import_failed">无法导入该项目工程包！</string>
     <string name="import_unrecognized_title">该文件导入失败!</string>
-    <string name="import_unrecognized">CodeAssist 无法识别此文件！请选择 .caproj 项目工程包或项目的 .zip 压缩包进行导入。</string>
+    <string name="import_unrecognized">Androm Studio 无法识别此文件！请选择 .caproj 项目工程包或项目的 .zip 压缩包进行导入。</string>
     <string name="import_as_title">导入为</string>
     <string name="import_as_hint">项目名称</string>
     <string name="import_destination">导入到 %1$s</string>
@@ -75,20 +75,20 @@
     <string name="import_source_title">导入项目</string>
     <string name="import_source_message">项目在哪里？</string>
     <string name="import_source_folder">项目文件夹</string>
-    <string name="import_source_folder_desc">CodeAssist 项目或现有的 Gradle 构建</string>
+    <string name="import_source_folder_desc">Androm Studio 项目或现有的 Gradle 构建</string>
     <string name="import_source_package">项目文件</string>
-    <string name="import_source_package_desc">项目或 Gradle 构建的 .zip 压缩包，或从 CodeAssist 共享的 .caproj 文件</string>
-    <string name="import_archive_codeassist">CodeAssist 项目</string>
+    <string name="import_source_package_desc">项目或 Gradle 构建的 .zip 压缩包，或从 Androm Studio 共享的 .caproj 文件</string>
+    <string name="import_archive_codeassist">Androm Studio 项目</string>
     <string name="import_archive_gradle">Gradle 构建</string>
     <string name="import_archive_choose_message">此 zip 文件包含多个项目。要导入哪一个？</string>
     <string name="import_archive_choose_title">选择项目</string>
-    <string name="import_archive_empty">该 zip 文件中未找到 CodeAssist 项目或 Gradle 构建。</string>
+    <string name="import_archive_empty">该 zip 文件中未找到 Androm Studio 项目或 Gradle 构建。</string>
     <string name="import_gradle_mode_title">导入 Gradle 项目</string>
-    <string name="import_gradle_mode_message">CodeAssist 应该如何打开此项目？</string>
+    <string name="import_gradle_mode_message">Androm Studio 应该如何打开此项目？</string>
     <string name="import_gradle_mode_compat">兼容模式</string>
     <string name="import_gradle_mode_compat_desc">保留 Gradle 文件并从中重新同步。你可以稍后转换。</string>
-    <string name="import_gradle_mode_convert">转换为 CodeAssist</string>
-    <string name="import_gradle_mode_convert_desc">切换到 CodeAssist 的模块系统。Gradle 文件会移动到备份文件夹。</string>
+    <string name="import_gradle_mode_convert">转换为 Androm Studio</string>
+    <string name="import_gradle_mode_convert_desc">切换到 Androm Studio 的模块系统。Gradle 文件会移动到备份文件夹。</string>
     <plurals name="caproj_files">
         <item quantity="one">%1$d 个文件</item>
         <item quantity="other">%1$d 个文件</item>
@@ -125,8 +125,8 @@
     <string name="export_screenshot_unreadable">无法预览此图片</string>
     <string name="export_intro_gradle">将此项目导出为 Gradle 构建，以便在 Android Studio 中打开或使用 gradle 构建。</string>
     <string name="export_format_title">格式</string>
-    <string name="export_format_package">CodeAssist 包</string>
-    <string name="export_format_package_desc">一个 .caproj 文件，任何 CodeAssist 用户都可以原样导入。</string>
+    <string name="export_format_package">Androm Studio 包</string>
+    <string name="export_format_package_desc">一个 .caproj 文件，任何 Androm Studio 用户都可以原样导入。</string>
     <string name="export_format_gradle">Gradle 项目</string>
     <string name="export_format_gradle_desc">一个 .zip 文件，包含你的源代码和生成的 Gradle 构建文件，适用于 Android Studio 或 gradle 构建。</string>
     <string name="export_gradle_title">生成的内容</string>
@@ -595,12 +595,12 @@
     <string name="gradle_sync_needed">自上次同步以来构建文件已更改。重新同步以更新项目。</string>
     <string name="gradle_syncing">正在从 %1$s 同步…</string>
     <string name="gradle_convert">转换</string>
-    <string name="gradle_convert_title">转换为 CodeAssist 项目？</string>
-    <string name="gradle_convert_body">Gradle 构建文件将移动到备份文件夹，由 CodeAssist 的模块系统接管。之后将无法从 Gradle 重新同步。你可以撤销此操作。</string>
+    <string name="gradle_convert_title">转换为 Androm Studio 项目？</string>
+    <string name="gradle_convert_body">Gradle 构建文件将移动到备份文件夹，由 Androm Studio 的模块系统接管。之后将无法从 Gradle 重新同步。你可以撤销此操作。</string>
     <string name="gradle_convert_notes_intro">导入器尽力读取了以下内容 — 转换后不会重新检查：</string>
     <string name="gradle_convert_action">转换</string>
     <string name="gradle_convert_working">正在转换…</string>
-    <string name="gradle_converted">已转换为 CodeAssist 项目。</string>
+    <string name="gradle_converted">已转换为 Androm Studio 项目。</string>
     <string name="gradle_convert_failed">无法转换此项目。</string>
     <string name="gradle_convert_undo">撤销</string>
     <string name="gradle_convert_done">完成</string>
@@ -746,7 +746,7 @@
     <string name="day30_title">小技巧：解构</string>
     <string name="day30_body">在循环中直接把 Pair、Map 条目或 data class 拆成具名的值。再也不用写 it.first 和 it.second 了。</string>
     <string name="day31_title">新年快乐</string>
-    <string name="day31_body">感谢你今年与 CodeAssist 一起写代码。无论你接下来做什么，愿它都能带给你快乐。北极光已经点亮了你的夜空。</string>
+    <string name="day31_body">感谢你今年与 Androm Studio 一起写代码。无论你接下来做什么，愿它都能带给你快乐。北极光已经点亮了你的夜空。</string>
     <plurals name="countdown_opens_in_days">
         <item quantity="other">倒计时将在 %1$d 天后开始。</item>
     </plurals>
@@ -821,7 +821,7 @@
     <string name="home_open_in_files">在文件管理中打开存储</string>
     <string name="home_backup">备份项目</string>
     <string name="home_star_github">去 GitHub 加星</string>
-    <string name="home_sponsor">赞助 CodeAssist</string>
+    <string name="home_sponsor">赞助 Androm Studio</string>
     <string name="home_feedback">发送反馈</string>
     <string name="home_legacy_recovery">旧版本的项目可以恢复。</string>
     <string name="store_title">发现</string>
@@ -841,7 +841,7 @@
     <string name="store_update_conflict_title">你修改过这个项目</string>
     <string name="store_update_conflict_body">原地更新会覆盖你对以下文件的修改：</string>
     <string name="store_update_conflict_more">以及另外 %1$d 个</string>
-    <string name="store_update_conflict_unknown">此项目安装于 CodeAssist 开始记录更改之前，因此无法区分你的修改与原始文件。</string>
+    <string name="store_update_conflict_unknown">此项目安装于 Androm Studio 开始记录更改之前，因此无法区分你的修改与原始文件。</string>
     <string name="store_update_conflict_keep">将新版本安装为单独的项目，你的副本会保持原样。</string>
     <string name="store_update_as_copy">安装为新副本</string>
     <string name="home_update_review">查看</string>
@@ -873,7 +873,7 @@
     <string name="store_hero_download">下载量</string>
     <string name="store_install_project">安装项目</string>
     <string name="store_get_plugin">获取 %1$s</string>
-    <string name="store_needs_plugin_hint">需要 %1$s 插件才能打开。请先获取它并重启 CodeAssist，然后在此安装。</string>
+    <string name="store_needs_plugin_hint">需要 %1$s 插件才能打开。请先获取它并重启 Androm Studio，然后在此安装。</string>
     <string name="store_open_in_editor">在编辑器中打开</string>
     <string name="store_item_reviews">%1$d 条评价</string>
     <string name="store_item_tab_overview">概览</string>
@@ -894,7 +894,7 @@
     <string name="store_retry">重试</string>
     <string name="store_signin_title">发布到商店</string>
     <string name="store_signin_why">发布需要账号，这样项目才有归属者，审核员也有对象可沟通。浏览和安装则从不需要。</string>
-    <string name="store_signin_general_title">登录 CodeAssist</string>
+    <string name="store_signin_general_title">登录 Androm Studio</string>
     <string name="store_signin_general_why">一个账号即可用于评价、关注、挑战和发布。浏览和安装则从不需要账号。</string>
     <string name="store_signin_waiting_browser">在浏览器中完成</string>
     <string name="store_signin_github">使用 GitHub 继续</string>
@@ -979,7 +979,7 @@
     <string name="submit_changelog_hint">这个版本有什么新内容。会显示在项目页面上。</string>
     <string name="submit_send_update">提交 %1$s 审核</string>
     <string name="you_new_version">新版本</string>
-    <string name="submit_screenshots_unavailable">新作品至少需要一张截图，但这里无法选择图片。请在 Android 或桌面版 CodeAssist 中提交。</string>
+    <string name="submit_screenshots_unavailable">新作品至少需要一张截图，但这里无法选择图片。请在 Android 或桌面版 Androm Studio 中提交。</string>
     <string name="submit_withdraw">撤回</string>
     <string name="you_withdraw_title">撤回此提交？</string>
     <string name="you_withdraw_body">%1$s %2$s 将离开审核队列。你为什么要撤回？你的回答有助于我们改进商店。</string>
@@ -1104,7 +1104,7 @@
     <string name="notif_kind_build">构建</string>
     <string name="notif_kind_agent">AI 智能体</string>
     <string name="notif_kind_learn">学习</string>
-    <string name="notif_kind_system">CodeAssist</string>
+    <string name="notif_kind_system">Androm Studio</string>
     <string name="notif_just_now">刚刚</string>
     <string name="notif_minutes">%1$d 分钟前</string>
     <string name="notif_hours">%1$d 小时前</string>
@@ -1121,7 +1121,7 @@
     <string name="reviews_loading_more">加载中…</string>
     <string name="reviews_helpful">有帮助</string>
     <string name="reviews_helpful_count">有帮助（%1$d）</string>
-    <string name="reviews_reader">一位 CodeAssist 用户</string>
+    <string name="reviews_reader">一位 Androm Studio 用户</string>
     <string name="reviews_reply">发布者已回复</string>
     <string name="reviews_on_version">于 v%1$s</string>
     <string name="reviews_delete">删除</string>
@@ -1161,7 +1161,7 @@
     <string name="review_copy">复制文字</string>
     <string name="link_open_title">打开此链接？</string>
     <string name="link_mail_title">给此地址写邮件？</string>
-    <string name="link_from_user">此链接由社区成员添加。CodeAssist 未检查它指向哪里。</string>
+    <string name="link_from_user">此链接由社区成员添加。Androm Studio 未检查它指向哪里。</string>
     <string name="link_mail_from_user">此地址由社区成员添加。将打开你的邮件应用并新建一封发往该地址的邮件。</string>
     <string name="link_warn_http">未加密 (http)：你所在网络中的其他人可以查看或篡改该页面。</string>
     <string name="link_warn_userinfo">@ 之前的部分并不是网站。此链接实际前往 %1$s。</string>
@@ -1328,10 +1328,10 @@
     <string name="unsaved_close_dont_ask_hint">可在 设置 ▸ 编辑器 中更改。</string>
     <!-- Build notifications: the first-build permission prompt + its in-process fallback, and the Settings re-request -->
     <string name="build_notif_title">显示构建通知？</string>
-    <string name="build_notif_message">CodeAssist 可以在独立的隔离进程中运行构建和程序，并在运行期间显示进度通知。这能避免你切换应用时 Android 中止构建，也方便你跟踪进度。允许通知即可启用此功能。</string>
+    <string name="build_notif_message">Androm Studio 可以在独立的隔离进程中运行构建和程序，并在运行期间显示进度通知。这能避免你切换应用时 Android 中止构建，也方便你跟踪进度。允许通知即可启用此功能。</string>
     <string name="build_notif_not_now">暂不</string>
     <string name="build_notif_inprocess_title">构建将在应用内运行</string>
-    <string name="build_notif_inprocess_message">未授予通知权限时，构建会在 CodeAssist 内部运行，而不是使用独立进程，你也不会收到构建进度通知。可随时在“设置”的“构建运行时”中开启通知。</string>
+    <string name="build_notif_inprocess_message">未授予通知权限时，构建会在 Androm Studio 内部运行，而不是使用独立进程，你也不会收到构建进度通知。可随时在“设置”的“构建运行时”中开启通知。</string>
     <string name="build_notif_enabled">已启用构建通知</string>
     <string name="preview_live">实时</string>
     <string name="preview_paused">已暂停</string>
@@ -1652,7 +1652,7 @@
     <string name="plugins_arrival_on_title">%1$s 已启用</string>
     <string name="plugins_arrival_on_body">现在即可使用。已打开的项目会在下次打开时获得它新增的功能。</string>
     <string name="plugins_arrival_restart_title">%1$s 将在重启后启动</string>
-    <string name="plugins_arrival_restart_body">CodeAssist 运行期间无法启动它：%1$s</string>
+    <string name="plugins_arrival_restart_body">Androm Studio 运行期间无法启动它：%1$s</string>
     <string name="plugins_restarting">正在重启…</string>
     <string name="plugins_change_installed">已安装</string>
     <string name="plugins_change_updated">已更新</string>
@@ -1665,7 +1665,7 @@
     <string name="plugins_logs">日志</string>
     <string name="plugins_tab_builtin">内置</string>
     <string name="plugins_tab_installed">已安装</string>
-    <string name="plugins_installed_empty">还没有安装任何插件。从应用商店安装的 CodeAssist 插件会显示在这里。</string>
+    <string name="plugins_installed_empty">还没有安装任何插件。从应用商店安装的 Androm Studio 插件会显示在这里。</string>
     <string name="plugins_failed">加载失败：%1$s</string>
 
     <!-- keystore (KeystoreManagerScreen) -->
@@ -2572,7 +2572,7 @@
     <string name="store_status_submitted">审核中 · 通常 2 个工作日</string>
     <string name="store_step_listing_body">标题、一句话简介、分类和截图——直接取自应用内的编辑器。</string>
     <string name="store_step_listing_title">填写列表信息</string>
-    <string name="store_step_pick_body">选择任意本地项目，CodeAssist 会替你读取名称、语言、JDK 和 Gradle 配置——无需手写任何内容。</string>
+    <string name="store_step_pick_body">选择任意本地项目，Androm Studio 会替你读取名称、语言、JDK 和 Gradle 配置——无需手写任何内容。</string>
     <string name="store_step_pick_title">从“项目”页选择一个项目</string>
     <string name="store_step_submit_body">我们会在干净的机器上构建，并由真人检查许可协议与 README。通常两个工作日。</string>
     <string name="store_step_submit_title">提交审核</string>
@@ -2666,7 +2666,7 @@
     <string name="sdk_platform_tools_desc">adb：“运行”通过它把应用安装并启动到连接此电脑的手机或模拟器上。</string>
     <string name="you_delete_account">删除账号</string>
     <string name="you_delete_account_title">删除你的账号？</string>
-    <string name="you_delete_account_body">这将永久删除你的 CodeAssist 账号及其保存的所有内容：个人资料、已发布的项目、评价、点赞、关注、挑战成绩和 AI 积分。此设备上的项目不受影响。此操作无法撤销。</string>
+    <string name="you_delete_account_body">这将永久删除你的 Androm Studio 账号及其保存的所有内容：个人资料、已发布的项目、评价、点赞、关注、挑战成绩和 AI 积分。此设备上的项目不受影响。此操作无法撤销。</string>
     <string name="you_delete_account_deleting">正在删除…</string>
     <string name="settings_language_servers">语言服务器</string>
     <string name="settings_language_servers_subtitle">来自你已安装服务器的错误提示、补全和导航</string>
@@ -2692,7 +2692,7 @@
     <string name="lsp_status_not_started">未启动</string>
     <string name="colors_plugin_notice">%1$s 来自插件。你的更改会保存到副本。</string>
     <string name="project_kind_gradle">Gradle</string>
-    <string name="project_kind_codeassist">CodeAssist</string>
+    <string name="project_kind_codeassist">Androm Studio</string>
     <string name="color_opacity">不透明度</string>
     <string name="symbolbar_hide_keyboard">隐藏键盘</string>
     <string name="plugins_tab_get">获取插件</string>
@@ -2703,12 +2703,12 @@
     <string name="plugins_status_review">待确认</string>
     <string name="plugins_status_failed">未能加载</string>
     <string name="plugins_not_running">尚未运行。请先查看它能做什么，再决定是否允许。</string>
-    <string name="plugins_by_codeassist">由 CodeAssist 提供</string>
-    <string name="plugins_signed_like_ide">由 CodeAssist 签名</string>
+    <string name="plugins_by_codeassist">由 Androm Studio 提供</string>
+    <string name="plugins_signed_like_ide">由 Androm Studio 签名</string>
     <string name="plugins_open_details">%1$s 的详情</string>
     <string name="plugins_detail_enabled">已启用</string>
-    <string name="plugins_detail_enabled_hint">重启 CodeAssist 后生效。</string>
-    <string name="plugins_detail_builtin">随 CodeAssist 内置。</string>
+    <string name="plugins_detail_enabled_hint">重启 Androm Studio 后生效。</string>
+    <string name="plugins_detail_builtin">随 Androm Studio 内置。</string>
     <string name="plugins_detail_adds">新增功能</string>
     <string name="plugins_detail_adds_none">它没有声明任何新增功能。</string>
     <string name="plugins_detail_details">详情</string>
@@ -2717,7 +2717,7 @@
     <string name="plugins_detail_app_version">应用版本</string>
     <string name="plugins_detail_package">包名</string>
     <string name="plugins_detail_api">插件 API</string>
-    <string name="plugins_detail_min_host">需要 CodeAssist</string>
+    <string name="plugins_detail_min_host">需要 Androm Studio</string>
     <string name="plugins_detail_min_host_value">%1$s 或更高版本</string>
     <string name="plugins_detail_depends">依赖于</string>
     <string name="plugins_detail_works_with">配合使用</string>
@@ -2738,11 +2738,11 @@
     <string name="plugins_detail_open_app">关于与许可</string>
     <string name="plugins_detail_problem">未能加载</string>
     <string name="plugins_detail_copied">已复制</string>
-    <string name="plugins_get_intro">插件可为 CodeAssist 添加语言和工具。每个插件都是一个独立的应用：它会在浏览器中下载，由 Android 提示你安装，然后出现在“已安装”中等待你允许。</string>
+    <string name="plugins_get_intro">插件可为 Androm Studio 添加语言和工具。每个插件都是一个独立的应用：它会在浏览器中下载，由 Android 提示你安装，然后出现在“已安装”中等待你允许。</string>
     <string name="plugins_get_download">下载</string>
     <string name="plugins_get_update">更新到 %1$s</string>
     <string name="plugins_get_installed">已安装</string>
-    <string name="plugins_get_needs_host">需要 CodeAssist %1$s 或更高版本</string>
+    <string name="plugins_get_needs_host">需要 Androm Studio %1$s 或更高版本</string>
     <string name="plugins_get_release_notes">更新说明</string>
     <string name="plugins_get_offline">离线：正在显示上次访问时的列表。</string>
     <string name="plugins_get_retry">重试</string>
@@ -2750,7 +2750,7 @@
     <string name="plugins_get_loading">正在加载插件…</string>
     <string name="plugins_get_installed_version">已安装：%1$s</string>
     <string name="home_get_plugins">获取插件</string>
-    <string name="home_get_plugins_content">为 CodeAssist 添加 C/C++、Dart、Flutter 等支持。</string>
+    <string name="home_get_plugins_content">为 Androm Studio 添加 C/C++、Dart、Flutter 等支持。</string>
     <string name="plugin_cap_group_editor">编辑器</string>
     <string name="plugin_cap_group_ui">界面与命令</string>
     <string name="plugin_cap_group_languages">语言</string>
@@ -2760,7 +2760,7 @@
     <string name="plugin_cap_sensitive">敏感</string>
     <string name="plugin_consent_subtitle">版本 %1$s</string>
     <string name="plugin_consent_full_access">以完全访问权限运行</string>
-    <string name="plugin_consent_publisher_ide">由 CodeAssist 发布：使用与本应用相同的证书签名。</string>
+    <string name="plugin_consent_publisher_ide">由 Androm Studio 发布：使用与本应用相同的证书签名。</string>
     <string name="sdk_platforms">Android SDK 平台</string>
     <string name="sdk_platforms_desc">模块编译和补全所依据的 android.jar，与其 compileSdk 对应。未安装对应平台的模块会使用默认平台。</string>
     <string name="sdk_license_title">许可协议</string>
@@ -2790,7 +2790,7 @@
     <string name="learn_checkpoint_retry">值得再看一遍。重温这条学习路径，然后再做一次阶段测验。</string>
     <string name="learn_done">完成</string>
     <string name="learn_check">检查</string>
-    <string name="learn_tour_title">几分钟上手 CodeAssist</string>
+    <string name="learn_tour_title">几分钟上手 Androm Studio</string>
     <string name="learn_tour_body">直接在编辑器中动手完成的简短课程：快速修复、添加库、运行代码和 Git。每一步都会检查你是否完成。</string>
     <string name="learn_tour_start">开始导览</string>
     <string name="learn_tour_later">暂不</string>
@@ -2950,7 +2950,7 @@
     </plurals>
     <string name="plugin_consent_title">允许 %1$s 运行？</string>
     <string name="plugin_consent_declares">它声明将会：</string>
-    <string name="plugin_consent_warning">插件在 CodeAssist 内部运行，对你的项目和账号拥有与 IDE 本身相同的访问权限。它不在沙盒中运行，上面的列表也不会被强制执行。请仅在信任其发布者时才允许。</string>
+    <string name="plugin_consent_warning">插件在 Androm Studio 内部运行，对你的项目和账号拥有与 IDE 本身相同的访问权限。它不在沙盒中运行，上面的列表也不会被强制执行。请仅在信任其发布者时才允许。</string>
     <string name="plugin_consent_deny">不允许</string>
     <string name="plugin_consent_publisher_unknown">无法确认发布者：此软件包没有可读取的签名证书。</string>
     <string name="plugin_consent_signed_by">由 %1$s 签名。同一发布者的更新会沿用此证书。</string>
@@ -3190,7 +3190,7 @@
     <string name="settings_use_with_claude">连接 AI 应用</string>
     <string name="settings_use_with_claude_subtitle">让 Claude 或其他支持 MCP 的 AI 应用处理你的项目</string>
     <string name="home_claude_title">新功能：将 AI 应用连接到你的项目</string>
-    <string name="home_claude_body">将 Claude 或任何支持 MCP 的 AI 应用连接到 CodeAssist 中打开的项目。</string>
+    <string name="home_claude_body">将 Claude 或任何支持 MCP 的 AI 应用连接到 Androm Studio 中打开的项目。</string>
     <string name="home_claude_action">设置</string>
     <string name="project_plugins_title">此项目需要 %1$s</string>
     <string name="project_plugins_title_unknown">此项目需要一个插件</string>
@@ -3437,7 +3437,7 @@
     <string name="match_friend_waiting_detail">把这个邀请码发给好友。对方在“与好友对战”中输入后，对局即开始。</string>
     <string name="match_friend_copy">复制邀请</string>
     <string name="match_friend_copied">已复制</string>
-    <string name="match_friend_message">来 CodeAssist 的 Preview Match 和我比一局。依次打开“每日”、Preview Match、“与好友对战”，输入 %1$s。或者直接打开 %2$s</string>
+    <string name="match_friend_message">来 Androm Studio 的 Preview Match 和我比一局。依次打开“每日”、Preview Match、“与好友对战”，输入 %1$s。或者直接打开 %2$s</string>
     <string name="match_friend_joining">正在加入对局</string>
     <string name="match_friendly">友谊赛，积分保持不变。</string>
     <string name="match_ai_hint">描述要搭建的内容</string>

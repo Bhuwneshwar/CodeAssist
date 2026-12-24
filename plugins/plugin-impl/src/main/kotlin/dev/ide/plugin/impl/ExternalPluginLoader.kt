@@ -63,7 +63,7 @@ class ExternalPluginLoader(
         }
         val min = manifest.minHostVersion
         if (!PluginVersions.satisfies(hostVersion, min)) {
-            return Result.Failed(manifest, "requires CodeAssist $min or newer")
+            return Result.Failed(manifest, "requires Androm Studio $min or newer")
         }
         if (manifest.entryPoints.isEmpty() && manifest.uiEntryPoints.isEmpty()) {
             return Result.Failed(manifest, "declares no entry point")

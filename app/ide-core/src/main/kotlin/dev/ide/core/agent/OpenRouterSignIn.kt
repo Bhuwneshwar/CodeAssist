@@ -129,13 +129,13 @@ internal class OpenRouterSignIn(
             relay = LoopbackPages.SIGN_IN.relay,
             done = LoopbackPages.page(
                 "OpenRouter connected",
-                "Your key is saved in CodeAssist. You can close this tab.",
+                "Your key is saved in Androm Studio. You can close this tab.",
                 // Only Android registers the link; a desktop browser would show an error for it.
                 "<script>if(/Android/i.test(navigator.userAgent)){var a=document.createElement('a');" +
-                    "a.className='btn';a.href='$RETURN_LINK';a.textContent='Back to CodeAssist';" +
+                    "a.className='btn';a.href='$RETURN_LINK';a.textContent='Back to Androm Studio';" +
                     "document.querySelector('main').appendChild(a)}</script>",
             ),
-            failed = LoopbackPages.page("OpenRouter sign-in did not finish", "Go back to CodeAssist to see why, and try again."),
+            failed = LoopbackPages.page("OpenRouter sign-in did not finish", "Go back to Androm Studio to see why, and try again."),
         )
     }
 }

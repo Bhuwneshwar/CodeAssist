@@ -120,7 +120,7 @@
     <string name="vcs_clone_search">Cari repositori</string>
     <string name="vcs_clone_sign_in">Masuk untuk menjelajahi repositori Anda dan mengkloning yang privat. Ini terpisah dari proses masuk Toko Proyek.</string>
     <string name="vcs_clone_auth_title">Repositori ini memerlukan proses masuk</string>
-    <string name="vcs_clone_auth_signed_out">Repositori privat dikloning dengan akun GitHub yang ditambahkan di sini. Masuk ke Toko Proyek tidak memberi CodeAssist akses ke repositori Anda.</string>
+    <string name="vcs_clone_auth_signed_out">Repositori privat dikloning dengan akun GitHub yang ditambahkan di sini. Masuk ke Toko Proyek tidak memberi Androm Studio akses ke repositori Anda.</string>
     <string name="vcs_clone_auth_signed_in">Akun yang masuk tidak dapat membukanya. Periksa apakah akun itu dapat melihat repositori ini, atau tambahkan akun lain.</string>
     <string name="vcs_clone_none">Tidak ada repositori yang ditemukan.</string>
     <string name="vcs_clone_unrecognized_title">Bukan proyek yang dikenali</string>

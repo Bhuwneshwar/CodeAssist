@@ -88,7 +88,7 @@ internal fun findGreetings(ctx: ActionContext): ActionResult {
     val index = try {
         ctx.workspaceServices.getServiceOrNull(INDEX_QUERIES)
     } catch (_: LinkageError) {
-        return ActionResult.message("This version of CodeAssist cannot search a plugin's index.")
+        return ActionResult.message("This version of Androm Studio cannot search a plugin's index.")
     } ?: return ActionResult.message("Open a project to search its .hello files.")
     // Before the first build finishes, an empty answer means "not indexed yet", not "nobody is greeted".
     if (!index.status.ready) return ActionResult.message("Still indexing; try again in a moment.")

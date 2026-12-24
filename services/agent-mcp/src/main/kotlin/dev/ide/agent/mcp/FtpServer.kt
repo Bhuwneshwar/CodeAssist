@@ -115,7 +115,7 @@ class FtpServer(
 
         fun run() {
             try {
-                reply(220, "CodeAssist FTP asset server ready.")
+                reply(220, "Androm Studio FTP asset server ready.")
                 while (true) {
                     val line = reader.readLine() ?: break
                     if (line.isBlank()) continue

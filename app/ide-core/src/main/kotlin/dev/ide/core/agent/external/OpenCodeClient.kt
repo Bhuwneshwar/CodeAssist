@@ -169,7 +169,7 @@ class OpenCodeClient(
             connectTimeout = timeoutMs
             readTimeout = timeoutMs
             setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "RebyB-CodeAssist")
+            setRequestProperty("User-Agent", "Androm-Studio")
         }
 
     private fun parseMessageElement(el: JsonElement): Message? {

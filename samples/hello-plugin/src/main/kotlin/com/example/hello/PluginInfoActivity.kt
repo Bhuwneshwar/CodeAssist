@@ -26,10 +26,10 @@ class PluginInfoActivity : Activity() {
             setPadding(pad, dp(48), pad, pad)
         }
         body.addView(text("Hello Plugin", size = 28f, bold = true))
-        body.addView(text("A CodeAssist plugin shipped as its own app.", size = 15f, color = "#B0B0BC"))
+        body.addView(text("An Androm Studio plugin shipped as its own app.", size = 15f, color = "#B0B0BC"))
         body.addView(
             text(
-                "\nInstall CodeAssist, then open Settings › Plugins › Installed. " +
+                "\nInstall Androm Studio, then open Settings › Plugins › Installed. " +
                     "This app appears there, and the plugin loads on the IDE's next launch.\n\n" +
                     "It adds:\n" +
                     "  • a “Hello: say hello” command in the command palette and the More menu\n" +

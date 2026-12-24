@@ -49,7 +49,7 @@ internal object FalseErrorReport {
 
     fun render(input: Input): String = buildString {
         val shorten = PathShortener(input.projectRoot)
-        append("# CodeAssist false error report\n\n")
+        append("# Androm Studio false error report\n\n")
         append("- App version: ").append(input.appVersion ?: "unknown").append('\n')
         append("- Host: ").append(input.host).append('\n')
         append("- Index: ").append(input.indexState).append("\n\n")

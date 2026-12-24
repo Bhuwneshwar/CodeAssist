@@ -113,10 +113,10 @@ interface AiCreditsService {
     fun refreshAccessToken(stale: String?): String? = null
 
     /** The signed-in caller's wallet. Creates it, with its sign-up bonus, on the first call. */
-    fun wallet(): StoreResult<AiWallet> = StoreResult.Unavailable("CodeAssist Free AI is not available in this build")
+    fun wallet(): StoreResult<AiWallet> = StoreResult.Unavailable("Androm Studio Free AI is not available in this build")
 
     /** The signed-in caller's usage summary. */
-    fun usage(): StoreResult<AiUsage> = StoreResult.Unavailable("CodeAssist Free AI is not available in this build")
+    fun usage(): StoreResult<AiUsage> = StoreResult.Unavailable("Androm Studio Free AI is not available in this build")
 
     companion object {
         val Unsupported: AiCreditsService = object : AiCreditsService {}

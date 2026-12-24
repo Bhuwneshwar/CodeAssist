@@ -1206,7 +1206,7 @@ class IdeServicesBackend(
         if (plugin == null) return
         runCatching {
             Log.logger("CodeAssist", plugin.id).warn(
-                "Blocked the main thread for ${durationMs} ms; CodeAssist stopped responding meanwhile. " +
+                "Blocked the main thread for ${durationMs} ms; Androm Studio stopped responding meanwhile. " +
                     "Move this work off the main thread:\n" + frames.take(25).joinToString("\n") { "    at $it" },
             )
         }
@@ -1214,7 +1214,7 @@ class IdeServicesBackend(
         runCatching {
             notificationCenter.post(
                 kind = dev.ide.ui.backend.UiNotificationKind.SYSTEM,
-                title = "${plugin.name} is slowing CodeAssist down",
+                title = "${plugin.name} is slowing Androm Studio down",
                 body = "It froze the app ${if (count == 1) "once" else "$count times"} this session " +
                     "(longest ${(longest + 500) / 1000} s). If it keeps happening, turn it off in Plugins.",
                 target = dev.ide.ui.backend.UiNotificationTarget.Screen(PLUGINS_ROUTE),

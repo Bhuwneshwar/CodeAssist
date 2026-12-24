@@ -105,7 +105,7 @@ object McpOAuth {
      * Discovers the server's authorization setup, registers a client for [redirectUri], and builds the URL to open
      * in the browser. [wwwAuthenticate] is the challenge from the server's 401, when there was one.
      */
-    suspend fun begin(serverUrl: String, redirectUri: String, wwwAuthenticate: String?, clientName: String = "CodeAssist"): Attempt =
+    suspend fun begin(serverUrl: String, redirectUri: String, wwwAuthenticate: String?, clientName: String = "Androm Studio"): Attempt =
         withContext(Dispatchers.IO) {
             val resource = canonicalResource(serverUrl)
             val challenge = parseChallenge(wwwAuthenticate)
@@ -123,7 +123,7 @@ object McpOAuth {
                 )
             }
             val methods = (asMeta?.get("code_challenge_methods_supported") as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
-            if (methods != null && "S256" !in methods) throw OAuthException("This server's sign-in does not support PKCE, which CodeAssist requires.")
+            if (methods != null && "S256" !in methods) throw OAuthException("This server's sign-in does not support PKCE, which Androm Studio requires.")
 
             val (clientId, clientSecret) = registerClient(register, redirectUri, clientName)
             val scope = challenge["scope"]
@@ -218,9 +218,9 @@ object McpOAuth {
             val obj = runCatching { JSON.parseToJsonElement(text) as? JsonObject }.getOrNull()
             if (!response.isSuccessful || obj == null) {
                 val reason = obj?.str("error_description") ?: obj?.str("error") ?: "HTTP ${response.code}"
-                throw OAuthException("The server would not register CodeAssist for sign-in: $reason")
+                throw OAuthException("The server would not register Androm Studio for sign-in: $reason")
             }
-            val id = obj.str("client_id") ?: throw OAuthException("The server registered CodeAssist without a client id.")
+            val id = obj.str("client_id") ?: throw OAuthException("The server registered Androm Studio without a client id.")
             return id to obj.str("client_secret")
         }
     }

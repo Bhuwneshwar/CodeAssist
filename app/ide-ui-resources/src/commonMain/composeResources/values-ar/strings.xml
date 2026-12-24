@@ -2,16 +2,16 @@
 <resources>
     <string name="projects">المشاريع</string>
     <string name="a_new_build_system">نظام بناء جديد</string>
-    <string name="a_new_build_system_content"><![CDATA[تمت إعادة بناء CodeAssist باستخدام نظام بناء جديد على الجهاز. يستخدم تكوين المشروع الخاص به، لذا فإن المشاريع من الإصدارات السابقة غير متوافقة ولن تفتح تلقائيًا.
+    <string name="a_new_build_system_content"><![CDATA[تمت إعادة بناء Androm Studio باستخدام نظام بناء جديد على الجهاز. يستخدم تكوين المشروع الخاص به، لذا فإن المشاريع من الإصدارات السابقة غير متوافقة ولن تفتح تلقائيًا.
 
 قم بعمل نسخة احتياطية لمشاريعك إلى ملف ⁦.zip⁩ الآن، وستظل ملفات المصدر آمنة ويمكنك إعادة إضافتها إلى مشروع جديد.]]></string>
     <string name="preparing_backup">جاري إعداد النسخة الاحتياطية…</string>
     <string name="backup_projects">نسخ المشاريع احتياطيًا</string>
     <string name="got_it">حسناً</string>
-    <string name="help_improve_codeassist">المساعدة في تحسين CodeAssist</string>
+    <string name="help_improve_codeassist">المساعدة في تحسين Androm Studio</string>
     <string name="help_improve_codeassist_content"><![CDATA[شارِك بيانات الاستخدام والأداء مجهولة الهوية حتى نتمكن من معرفة ما هو بطيء وما يفشل وما الميزات التي يعتمد عليها الناس، وإصلاح الأشياء الصحيحة.
 
-نجمع: إصدار التطبيق ونموذج الجهاز، والوقت الذي تستغرقه عمليات البناء والفهرسة وإكمال الكود والمعاينات، ونجاح/فشل البناء، وتقارير العطل المنظفة، وعدد مرات استخدام كل ميزة (مثلًا كم مرة فُتحت معاينة التخطيط أو البحث عن الاستخدامات)، وإضافات CodeAssist المثبتة لديك وأداؤها (تُحسب إضافات المطورين الآخرين دون ذكر أسمائها)، ومتى تُعرض الإعلانات أو تُغلق والتغييرات على إعدادات الإعلانات لديك.
+نجمع: إصدار التطبيق ونموذج الجهاز، والوقت الذي تستغرقه عمليات البناء والفهرسة وإكمال الكود والمعاينات، ونجاح/فشل البناء، وتقارير العطل المنظفة، وعدد مرات استخدام كل ميزة (مثلًا كم مرة فُتحت معاينة التخطيط أو البحث عن الاستخدامات)، وإضافات Androm Studio المثبتة لديك وأداؤها (تُحسب إضافات المطورين الآخرين دون ذكر أسمائها)، ومتى تُعرض الإعلانات أو تُغلق والتغييرات على إعدادات الإعلانات لديك.
 
 لا نجمع مطلقًا الكود أو أسماء الملفات أو المشاريع الخاصة بك، أو ما تكتبه، أو أي شيء يحدد هويتك. يمكنك تغيير هذا في أي وقت تحت "المزيد" أثناء فتح المشروع.]]></string>
     <string name="learn_more">معرفة المزيد</string>
@@ -46,7 +46,7 @@
     <string name="your_files_content">توجد المشاريع في سعة تخزين التطبيق التي يمكنك فتحها من أي مدير ملفات، أو إفلات الأيقونات أو المخططات أو الأصول، أو التعديل من جهاز الكمبيوتر. لا توجد أذونات خاصة، ولا شيء مخفي.</string>
     <string name="jetpack_compose">Jetpack Compose</string>
     <string name="jetpack_compose_title">إعادة البناء على Jetpack Compose.</string>
-    <string name="jetpack_compose_content">تجربة CodeAssist أسرع وأسلس، مع Compose الأصلي في كل مكان مع المعاينة المباشرة.</string>
+    <string name="jetpack_compose_content">تجربة Androm Studio أسرع وأسلس، مع Compose الأصلي في كل مكان مع المعاينة المباشرة.</string>
     <string name="create_your_first_project">أنشئ مشروعك الأول</string>
     <string name="new_project">مشروع جديد</string>
     <!-- Project import / export (.caproj packages) -->
@@ -56,11 +56,11 @@
     <string name="import_by">بواسطة %1$s</string>
     <string name="import_section_contents">المحتويات</string>
     <string name="import_more">‏+%1$d المزيد</string>
-    <string name="import_incompatible">تحتاج هذه الحزمة إلى إصدار أحدث من CodeAssist للاستيراد.</string>
+    <string name="import_incompatible">تحتاج هذه الحزمة إلى إصدار أحدث من Androm Studio للاستيراد.</string>
     <string name="import_deps_bundled">المكتبات المضمنة</string>
     <string name="import_failed">تعذر استيراد حزمة المشروع.</string>
     <string name="import_unrecognized_title">تعذر استيراد هذا الملف</string>
-    <string name="import_unrecognized">لا يتعرف CodeAssist على هذا الملف. اختر حزمة مشروع ⁦.caproj⁩ أو ملف ⁦.zip⁩ لمشروع للاستيراد.</string>
+    <string name="import_unrecognized">لا يتعرف Androm Studio على هذا الملف. اختر حزمة مشروع ⁦.caproj⁩ أو ملف ⁦.zip⁩ لمشروع للاستيراد.</string>
     <string name="import_as_title">استيراد باسم</string>
     <string name="import_as_hint">اسم المشروع</string>
     <string name="import_destination">سيوضع في %1$s</string>
@@ -68,27 +68,27 @@
     <string name="import_hide_files">إخفاء الملفات</string>
     <!-- Gradle project import (best-effort compatibility mode) -->
     <string name="import_gradle_title">استيراد مشروع</string>
-    <string name="import_gradle_subtitle">افتح مجلد مشروع CodeAssist، أو بناء Gradle موجودًا</string>
+    <string name="import_gradle_subtitle">افتح مجلد مشروع Androm Studio، أو بناء Gradle موجودًا</string>
     <string name="import_gradle_busy">جاري استيراد مشروع Gradle…</string>
-    <string name="import_gradle_failed">هذا المجلد ليس مشروع CodeAssist ولا بناء Gradle.</string>
+    <string name="import_gradle_failed">هذا المجلد ليس مشروع Androm Studio ولا بناء Gradle.</string>
     <!-- Import-time choice: keep Gradle (compatibility) vs convert to the native module system -->
     <string name="import_source_title">استيراد مشروع</string>
     <string name="import_source_message">أين يوجد المشروع؟</string>
     <string name="import_source_folder">مجلد المشروع</string>
-    <string name="import_source_folder_desc">مشروع CodeAssist، أو بناء Gradle موجود</string>
+    <string name="import_source_folder_desc">مشروع Androm Studio، أو بناء Gradle موجود</string>
     <string name="import_source_package">ملف المشروع</string>
-    <string name="import_source_package_desc">ملف ‎⁦.zip⁩ لمشروع أو بناء Gradle، أو ملف ‎⁦.caproj⁩ تمت مشاركته من CodeAssist</string>
-    <string name="import_archive_codeassist">مشروع CodeAssist</string>
+    <string name="import_source_package_desc">ملف ‎⁦.zip⁩ لمشروع أو بناء Gradle، أو ملف ‎⁦.caproj⁩ تمت مشاركته من Androm Studio</string>
+    <string name="import_archive_codeassist">مشروع Androm Studio</string>
     <string name="import_archive_gradle">بناء Gradle</string>
     <string name="import_archive_choose_message">يحتوي ملف zip هذا على عدة مشاريع. أيها تريد استيراده؟</string>
     <string name="import_archive_choose_title">اختر مشروعًا</string>
-    <string name="import_archive_empty">لم يُعثر على مشروع CodeAssist أو بناء Gradle في ملف zip هذا.</string>
+    <string name="import_archive_empty">لم يُعثر على مشروع Androm Studio أو بناء Gradle في ملف zip هذا.</string>
     <string name="import_gradle_mode_title">استيراد مشروع Gradle</string>
-    <string name="import_gradle_mode_message">كيف ينبغي أن يفتح CodeAssist هذا المشروع؟</string>
+    <string name="import_gradle_mode_message">كيف ينبغي أن يفتح Androm Studio هذا المشروع؟</string>
     <string name="import_gradle_mode_compat">وضع التوافق</string>
     <string name="import_gradle_mode_compat_desc">الإبقاء على ملفات Gradle وإعادة المزامنة منها. يمكنك التحويل لاحقًا.</string>
-    <string name="import_gradle_mode_convert">التحويل إلى CodeAssist</string>
-    <string name="import_gradle_mode_convert_desc">الانتقال إلى نظام الوحدات في CodeAssist. تُنقل ملفات Gradle إلى مجلد نسخ احتياطي.</string>
+    <string name="import_gradle_mode_convert">التحويل إلى Androm Studio</string>
+    <string name="import_gradle_mode_convert_desc">الانتقال إلى نظام الوحدات في Androm Studio. تُنقل ملفات Gradle إلى مجلد نسخ احتياطي.</string>
     <plurals name="caproj_files">
         <item quantity="one">ملف واحد</item>
         <item quantity="two">ملفان</item>
@@ -128,8 +128,8 @@
     <string name="export_screenshot_unreadable">تعذّرت معاينة هذه الصورة</string>
     <string name="export_intro_gradle">اكتب هذا المشروع في صورة بناء Gradle، لتتمكن من فتحه في Android Studio أو بنائه باستخدام gradle.</string>
     <string name="export_format_title">الصيغة</string>
-    <string name="export_format_package">حزمة CodeAssist</string>
-    <string name="export_format_package_desc">ملف ‎⁦.caproj⁩ يستطيع أي شخص لديه CodeAssist استيراده، كما هو تمامًا هنا.</string>
+    <string name="export_format_package">حزمة Androm Studio</string>
+    <string name="export_format_package_desc">ملف ‎⁦.caproj⁩ يستطيع أي شخص لديه Androm Studio استيراده، كما هو تمامًا هنا.</string>
     <string name="export_format_gradle">مشروع Gradle</string>
     <string name="export_format_gradle_desc">ملف ‎⁦.zip⁩ يضم مصادرك مع ملفات بناء Gradle المولَّدة، من أجل Android Studio أو بناء gradle.</string>
     <string name="export_gradle_title">ما الذي سيُولَّد</string>
@@ -168,7 +168,7 @@
     <string name="project_kind_android">أندرويد</string>
     <string name="project_kind_gradle">Gradle</string>
     <string name="project_kind_files">ملفات</string>
-    <string name="project_kind_codeassist">CodeAssist</string>
+    <string name="project_kind_codeassist">Androm Studio</string>
     <!-- Short forms for the compact project row, where "4 modules · Android · Opened 2 hours ago"
          does not fit and the "Opened" is carried by the context. -->
     <string name="project_age_just_now">قبل قليل</string>
@@ -663,12 +663,12 @@
     <string name="gradle_sync_needed">تغيّرت ملفات البناء منذ آخر مزامنة. أعد المزامنة لتحديث المشروع.</string>
     <string name="gradle_syncing">جاري المزامنة من %1$s…</string>
     <string name="gradle_convert">تحويل</string>
-    <string name="gradle_convert_title">التحويل إلى مشروع CodeAssist؟</string>
-    <string name="gradle_convert_body">تُنقل ملفات بناء Gradle إلى مجلد نسخ احتياطي ويتولّى نظام الوحدات الخاص بـ CodeAssist. لن تتوفر بعدها إعادة المزامنة من Gradle. يمكنك التراجع عن هذا.</string>
+    <string name="gradle_convert_title">التحويل إلى مشروع Androm Studio؟</string>
+    <string name="gradle_convert_body">تُنقل ملفات بناء Gradle إلى مجلد نسخ احتياطي ويتولّى نظام الوحدات الخاص بـ Androm Studio. لن تتوفر بعدها إعادة المزامنة من Gradle. يمكنك التراجع عن هذا.</string>
     <string name="gradle_convert_notes_intro">قرأ المستورِد هذه بأفضل ما يمكن — ولن يُعاد فحصها بعد التحويل:</string>
     <string name="gradle_convert_action">تحويل</string>
     <string name="gradle_convert_working">جاري التحويل…</string>
-    <string name="gradle_converted">تم التحويل إلى مشروع CodeAssist.</string>
+    <string name="gradle_converted">تم التحويل إلى مشروع Androm Studio.</string>
     <string name="gradle_convert_failed">تعذّر تحويل هذا المشروع.</string>
     <string name="gradle_convert_undo">تراجع</string>
     <string name="gradle_convert_done">تم</string>
@@ -814,7 +814,7 @@
     <string name="day30_title">نصيحة: التفكيك</string>
     <string name="day30_body">فكّك زوجًا أو عنصرًا من خريطة أو data class إلى قيم مسمّاة داخل الحلقة مباشرة. وداعًا لـ it.first و it.second.</string>
     <string name="day31_title">عام جديد سعيد</string>
-    <string name="day31_body">شكرًا لأنك برمجت مع CodeAssist هذا العام. مهما كان ما ستبنيه لاحقًا، نتمنى أن يجلب لك السعادة. الشفق القطبي يضيء سماءك الآن.</string>
+    <string name="day31_body">شكرًا لأنك برمجت مع Androm Studio هذا العام. مهما كان ما ستبنيه لاحقًا، نتمنى أن يجلب لك السعادة. الشفق القطبي يضيء سماءك الآن.</string>
     <plurals name="countdown_opens_in_days">
         <item quantity="zero">يبدأ العدّ التنازلي بعد %1$d يوم.</item>
         <item quantity="one">يبدأ العدّ التنازلي غدًا.</item>
@@ -899,7 +899,7 @@
     <string name="home_open_in_files">فتح وحدة التخزين في «الملفات»</string>
     <string name="home_backup">نسخ المشاريع احتياطيًا</string>
     <string name="home_star_github">ضع نجمة على GitHub</string>
-    <string name="home_sponsor">ادعم CodeAssist</string>
+    <string name="home_sponsor">ادعم Androm Studio</string>
     <string name="home_feedback">إرسال ملاحظات</string>
     <string name="home_legacy_recovery">يمكن استرجاع المشاريع من إصدار أقدم.</string>
     <string name="store_title">استكشاف</string>
@@ -919,7 +919,7 @@
     <string name="store_update_conflict_title">لقد غيّرت هذا المشروع</string>
     <string name="store_update_conflict_body">التحديث في المكان نفسه سيستبدل تغييراتك على:</string>
     <string name="store_update_conflict_more">و%1$d أخرى</string>
-    <string name="store_update_conflict_unknown">ثُبّت هذا المشروع قبل أن يبدأ CodeAssist بتتبع التغييرات، لذا لا يمكنه التمييز بين تعديلاتك والأصل.</string>
+    <string name="store_update_conflict_unknown">ثُبّت هذا المشروع قبل أن يبدأ Androm Studio بتتبع التغييرات، لذا لا يمكنه التمييز بين تعديلاتك والأصل.</string>
     <string name="store_update_conflict_keep">تثبيت الإصدار الجديد كمشروع منفصل يترك نسختك كما هي تمامًا.</string>
     <string name="store_update_as_copy">التثبيت كنسخة جديدة</string>
     <string name="home_update_review">مراجعة</string>
@@ -950,7 +950,7 @@
     <string name="store_hero_download">تنزيل</string>
     <string name="store_install_project">تثبيت المشروع</string>
     <string name="store_get_plugin">احصل على %1$s</string>
-    <string name="store_needs_plugin_hint">يحتاج إلى إضافة %1$s ليُفتح. احصل عليها، وأعد تشغيل CodeAssist، ثم ثبّته من هنا.</string>
+    <string name="store_needs_plugin_hint">يحتاج إلى إضافة %1$s ليُفتح. احصل عليها، وأعد تشغيل Androm Studio، ثم ثبّته من هنا.</string>
     <string name="store_open_in_editor">فتح في المحرر</string>
     <string name="store_item_reviews">‏%1$d مراجعة</string>
     <string name="store_item_tab_overview">نظرة عامة</string>
@@ -971,7 +971,7 @@
     <string name="store_retry">إعادة المحاولة</string>
     <string name="store_signin_title">النشر في المتجر</string>
     <string name="store_signin_why">يتطلب النشر حسابًا ليكون للمشروع مالك وليجد المشرف من يخاطبه. أما التصفح والتثبيت فلا يتطلبان ذلك أبدًا.</string>
-    <string name="store_signin_general_title">تسجيل الدخول إلى CodeAssist</string>
+    <string name="store_signin_general_title">تسجيل الدخول إلى Androm Studio</string>
     <string name="store_signin_general_why">حساب واحد للمراجعات والمتابعة والتحديات والنشر. أما التصفح والتثبيت فلا يتطلبان حسابًا أبدًا.</string>
     <string name="store_signin_waiting_browser">أكمل في المتصفح</string>
     <string name="store_signin_github">المتابعة باستخدام GitHub</string>
@@ -1056,7 +1056,7 @@
     <string name="submit_changelog_hint">ما الجديد في هذا الإصدار. يراه الناس في صفحة المشروع.</string>
     <string name="submit_send_update">أرسل %1$s للمراجعة</string>
     <string name="you_new_version">إصدار جديد</string>
-    <string name="submit_screenshots_unavailable">تحتاج القائمة الجديدة إلى لقطة شاشة واحدة على الأقل، ولا يمكن اختيار الصور هنا. أرسلها من CodeAssist على أندرويد أو سطح المكتب.</string>
+    <string name="submit_screenshots_unavailable">تحتاج القائمة الجديدة إلى لقطة شاشة واحدة على الأقل، ولا يمكن اختيار الصور هنا. أرسلها من Androm Studio على أندرويد أو سطح المكتب.</string>
     <string name="submit_withdraw">سحب</string>
     <string name="you_withdraw_title">سحب هذا الإرسال؟</string>
     <string name="you_withdraw_body">سيخرج %1$s %2$s من قائمة انتظار المراجعة. ما الذي دفعك إلى سحبه؟ تساعدنا إجابتك على تحسين المتجر.</string>
@@ -1186,7 +1186,7 @@
     <string name="notif_kind_build">البناء</string>
     <string name="notif_kind_agent">وكيل الذكاء الاصطناعي</string>
     <string name="notif_kind_learn">تعلّم</string>
-    <string name="notif_kind_system">CodeAssist</string>
+    <string name="notif_kind_system">Androm Studio</string>
     <string name="notif_just_now">قبل قليل</string>
     <string name="notif_minutes">قبل %1$d د</string>
     <string name="notif_hours">قبل %1$d س</string>
@@ -1201,7 +1201,7 @@
     <string name="reviews_sort_recent">الأحدث</string>
     <string name="reviews_helpful">مفيدة</string>
     <string name="reviews_helpful_count">مفيدة (%1$d)</string>
-    <string name="reviews_reader">أحد مستخدمي CodeAssist</string>
+    <string name="reviews_reader">أحد مستخدمي Androm Studio</string>
     <string name="reviews_reply">ردّ الناشر</string>
     <string name="reviews_on_version">على الإصدار %1$s</string>
     <string name="reviews_delete">حذف</string>
@@ -1241,7 +1241,7 @@
     <string name="review_copy">نسخ النص</string>
     <string name="link_open_title">فتح هذا الرابط؟</string>
     <string name="link_mail_title">مراسلة هذا العنوان؟</string>
-    <string name="link_from_user">أضاف أحد أفراد المجتمع هذا الرابط. لم يتحقق CodeAssist من وجهته.</string>
+    <string name="link_from_user">أضاف أحد أفراد المجتمع هذا الرابط. لم يتحقق Androm Studio من وجهته.</string>
     <string name="link_mail_from_user">أضاف أحد أفراد المجتمع هذا العنوان. سيفتح تطبيق البريد برسالة جديدة إليه.</string>
     <string name="link_warn_http">غير مشفّر (http): يمكن للآخرين على شبكتك رؤية الصفحة أو تغييرها.</string>
     <string name="link_warn_userinfo">الجزء الذي قبل @ ليس هو الموقع. هذا الرابط يذهب إلى %1$s.</string>
@@ -1418,10 +1418,10 @@
     <string name="unsaved_close_dont_ask_hint">يمكنك تغيير ذلك من الإعدادات ◂ المحرر.</string>
     <!-- Build notifications: the first-build permission prompt + its in-process fallback, and the Settings re-request -->
     <string name="build_notif_title">عرض إشعارات البناء؟</string>
-    <string name="build_notif_message">يمكن لـ CodeAssist تشغيل عمليات البناء وبرنامجك في عملية منفصلة ومعزولة وعرض إشعار تقدّم أثناء تشغيلها. يمنع هذا Android من إيقاف البناء عند التبديل إلى تطبيق آخر، ويتيح لك متابعة التقدّم. اسمح بالإشعارات لتفعيل هذا.</string>
+    <string name="build_notif_message">يمكن لـ Androm Studio تشغيل عمليات البناء وبرنامجك في عملية منفصلة ومعزولة وعرض إشعار تقدّم أثناء تشغيلها. يمنع هذا Android من إيقاف البناء عند التبديل إلى تطبيق آخر، ويتيح لك متابعة التقدّم. اسمح بالإشعارات لتفعيل هذا.</string>
     <string name="build_notif_not_now">ليس الآن</string>
     <string name="build_notif_inprocess_title">ستُشغَّل عمليات البناء داخل التطبيق</string>
-    <string name="build_notif_inprocess_message">بدون إذن الإشعارات، تُشغَّل عمليات البناء داخل CodeAssist بدلاً من عملية منفصلة، ولن ترى إشعارات تقدّم البناء. يمكنك تفعيل الإشعارات في أي وقت من الإعدادات، ضمن وقت تشغيل البناء.</string>
+    <string name="build_notif_inprocess_message">بدون إذن الإشعارات، تُشغَّل عمليات البناء داخل Androm Studio بدلاً من عملية منفصلة، ولن ترى إشعارات تقدّم البناء. يمكنك تفعيل الإشعارات في أي وقت من الإعدادات، ضمن وقت تشغيل البناء.</string>
     <string name="build_notif_enabled">تم تفعيل إشعارات البناء</string>
     <string name="preview_live">مباشر</string>
     <string name="preview_paused">متوقف مؤقتًا</string>
@@ -1795,7 +1795,7 @@
     <string name="plugins_arrival_on_title">‏%1$s مُفعّلة</string>
     <string name="plugins_arrival_on_body">أصبحت جاهزة للاستخدام. المشروع المفتوح مسبقًا يحصل على ما تضيفه عند فتحه في المرة القادمة.</string>
     <string name="plugins_arrival_restart_title">تبدأ %1$s بعد إعادة التشغيل</string>
-    <string name="plugins_arrival_restart_body">تعذّر تشغيلها أثناء عمل CodeAssist: %1$s</string>
+    <string name="plugins_arrival_restart_body">تعذّر تشغيلها أثناء عمل Androm Studio: %1$s</string>
     <string name="plugins_restarting">جاري إعادة التشغيل…</string>
     <string name="plugins_change_installed">مثبّتة</string>
     <string name="plugins_change_updated">محدّثة</string>
@@ -1808,7 +1808,7 @@
     <string name="plugins_logs">السجلات</string>
     <string name="plugins_tab_builtin">مضمَّنة</string>
     <string name="plugins_tab_installed">مثبّتة</string>
-    <string name="plugins_installed_empty">لا شيء مثبّت بعد. تظهر هنا إضافة CodeAssist التي تثبّتها من متجر التطبيقات لديك.</string>
+    <string name="plugins_installed_empty">لا شيء مثبّت بعد. تظهر هنا إضافة Androm Studio التي تثبّتها من متجر التطبيقات لديك.</string>
     <string name="plugins_failed">لم تُحمَّل: %1$s</string>
 
     <!-- keystore (KeystoreManagerScreen) -->
@@ -2724,7 +2724,7 @@
     <string name="store_status_submitted">قيد المراجعة · عادةً يومَي عمل</string>
     <string name="store_step_listing_body">العنوان، ووصف قصير، والفئة، ولقطات الشاشة — تُلتقط من محررك داخل التطبيق.</string>
     <string name="store_step_listing_title">املأ بطاقة المتجر</string>
-    <string name="store_step_pick_body">اختر أي مشروع محلي. يقرأ CodeAssist اسمه ولغته وإعداد JDK وGradle نيابةً عنك — لا شيء تكتبه بيدك.</string>
+    <string name="store_step_pick_body">اختر أي مشروع محلي. يقرأ Androm Studio اسمه ولغته وإعداد JDK وGradle نيابةً عنك — لا شيء تكتبه بيدك.</string>
     <string name="store_step_pick_title">اختر مشروعًا من الصفحة الرئيسية</string>
     <string name="store_step_submit_body">نبنيه على جهاز نظيف ويتحقق شخص من الترخيص وملف README. عادةً في يومَي عمل.</string>
     <string name="store_step_submit_title">أرسل للمراجعة</string>
@@ -2933,7 +2933,7 @@
     <!-- Plugin consent dialog -->
     <string name="plugin_consent_title">السماح بتشغيل %1$s؟</string>
     <string name="plugin_consent_declares">تقول الإضافة إنها ستقوم بما يلي:</string>
-    <string name="plugin_consent_warning">تعمل الإضافة داخل CodeAssist، بصلاحيات الوصول نفسها إلى مشاريعك وحسابك التي تملكها بيئة التطوير. وهي غير معزولة، والقائمة أعلاه غير مُلزِمة. لا تسمح بها إلا إذا كنت تثق بناشرها.</string>
+    <string name="plugin_consent_warning">تعمل الإضافة داخل Androm Studio، بصلاحيات الوصول نفسها إلى مشاريعك وحسابك التي تملكها بيئة التطوير. وهي غير معزولة، والقائمة أعلاه غير مُلزِمة. لا تسمح بها إلا إذا كنت تثق بناشرها.</string>
     <string name="plugin_consent_deny">عدم السماح</string>
     <string name="plugin_consent_publisher_unknown">تعذّر التعرّف على الناشر: لا تحتوي هذه الحزمة على شهادة توقيع قابلة للقراءة.</string>
     <string name="plugin_consent_signed_by">موقّعة من %1$s. أي تحديث من الناشر نفسه يستخدم هذه الشهادة.</string>
@@ -3127,7 +3127,7 @@
     <string name="sdk_platform_tools_desc">‏adb، الذي يستخدمه «تشغيل» لتثبيت تطبيقك وتشغيله على هاتف أو محاكي متصل بهذا الحاسوب.</string>
     <string name="you_delete_account">حذف الحساب</string>
     <string name="you_delete_account_title">حذف حسابك؟</string>
-    <string name="you_delete_account_body">سيؤدي هذا إلى حذف حسابك في CodeAssist نهائيًا مع كل ما هو محفوظ معه: ملفك الشخصي، والمشاريع المنشورة، والمراجعات، والإعجابات، والمتابعات، ونتائج التحديات، ونقاط الذكاء الاصطناعي. لن تتأثر المشاريع الموجودة على هذا الجهاز. لا يمكن التراجع عن ذلك.</string>
+    <string name="you_delete_account_body">سيؤدي هذا إلى حذف حسابك في Androm Studio نهائيًا مع كل ما هو محفوظ معه: ملفك الشخصي، والمشاريع المنشورة، والمراجعات، والإعجابات، والمتابعات، ونتائج التحديات، ونقاط الذكاء الاصطناعي. لن تتأثر المشاريع الموجودة على هذا الجهاز. لا يمكن التراجع عن ذلك.</string>
     <string name="you_delete_account_deleting">جارٍ الحذف…</string>
     <string name="settings_language_servers">خوادم اللغات</string>
     <string name="settings_language_servers_subtitle">الأخطاء والإكمال والتنقل من خوادم مثبتة لديك</string>
@@ -3189,12 +3189,12 @@
     <string name="plugins_status_review">تحتاج مراجعة</string>
     <string name="plugins_status_failed">لم تُحمَّل</string>
     <string name="plugins_not_running">لا تعمل بعد. راجع ما يمكنها فعله قبل السماح بها.</string>
-    <string name="plugins_by_codeassist">من CodeAssist</string>
-    <string name="plugins_signed_like_ide">موقّعة من CodeAssist</string>
+    <string name="plugins_by_codeassist">من Androm Studio</string>
+    <string name="plugins_signed_like_ide">موقّعة من Androm Studio</string>
     <string name="plugins_open_details">تفاصيل %1$s</string>
     <string name="plugins_detail_enabled">مفعّلة</string>
-    <string name="plugins_detail_enabled_hint">يسري التغيير عند إعادة تشغيل CodeAssist.</string>
-    <string name="plugins_detail_builtin">مضمَّنة في CodeAssist.</string>
+    <string name="plugins_detail_enabled_hint">يسري التغيير عند إعادة تشغيل Androm Studio.</string>
+    <string name="plugins_detail_builtin">مضمَّنة في Androm Studio.</string>
     <string name="plugins_detail_adds">ما تضيفه</string>
     <string name="plugins_detail_adds_none">لا تُعلن عن أي شيء تضيفه.</string>
     <string name="plugins_detail_details">التفاصيل</string>
@@ -3203,7 +3203,7 @@
     <string name="plugins_detail_app_version">إصدار التطبيق</string>
     <string name="plugins_detail_package">الحزمة</string>
     <string name="plugins_detail_api">واجهة برمجة الإضافات</string>
-    <string name="plugins_detail_min_host">تتطلب CodeAssist</string>
+    <string name="plugins_detail_min_host">تتطلب Androm Studio</string>
     <string name="plugins_detail_min_host_value">‏%1$s أو أحدث</string>
     <string name="plugins_detail_depends">تعتمد على</string>
     <string name="plugins_detail_works_with">تعمل مع</string>
@@ -3224,11 +3224,11 @@
     <string name="plugins_detail_open_app">حول والتراخيص</string>
     <string name="plugins_detail_problem">لم تُحمَّل</string>
     <string name="plugins_detail_copied">تم النسخ</string>
-    <string name="plugins_get_intro">تضيف الإضافات لغات وأدوات إلى CodeAssist. كل إضافة تطبيق مستقل: تُنزَّل في متصفحك، ثم يطلب منك Android تثبيتها، وبعدها تظهر ضمن «مثبّتة» لتسمح بها.</string>
+    <string name="plugins_get_intro">تضيف الإضافات لغات وأدوات إلى Androm Studio. كل إضافة تطبيق مستقل: تُنزَّل في متصفحك، ثم يطلب منك Android تثبيتها، وبعدها تظهر ضمن «مثبّتة» لتسمح بها.</string>
     <string name="plugins_get_download">تنزيل</string>
     <string name="plugins_get_update">التحديث إلى %1$s</string>
     <string name="plugins_get_installed">مثبّتة</string>
-    <string name="plugins_get_needs_host">تتطلب CodeAssist %1$s أو أحدث</string>
+    <string name="plugins_get_needs_host">تتطلب Androm Studio %1$s أو أحدث</string>
     <string name="plugins_get_release_notes">ملاحظات الإصدار</string>
     <string name="plugins_get_offline">غير متصل: تُعرض القائمة من زيارتك الأخيرة.</string>
     <string name="plugins_get_retry">إعادة المحاولة</string>
@@ -3236,7 +3236,7 @@
     <string name="plugins_get_loading">جاري تحميل الإضافات…</string>
     <string name="plugins_get_installed_version">المثبّت: %1$s</string>
     <string name="home_get_plugins">الحصول على إضافات</string>
-    <string name="home_get_plugins_content">أضف ⁦C/C++⁩ وDart وFlutter وغيرها إلى CodeAssist.</string>
+    <string name="home_get_plugins_content">أضف ⁦C/C++⁩ وDart وFlutter وغيرها إلى Androm Studio.</string>
     <string name="plugin_cap_group_editor">في المحرر</string>
     <string name="plugin_cap_group_ui">الشاشات والأوامر</string>
     <string name="plugin_cap_group_languages">اللغات</string>
@@ -3246,7 +3246,7 @@
     <string name="plugin_cap_sensitive">حسّاسة</string>
     <string name="plugin_consent_subtitle">الإصدار %1$s</string>
     <string name="plugin_consent_full_access">تعمل بصلاحيات وصول كاملة</string>
-    <string name="plugin_consent_publisher_ide">من نشر CodeAssist: موقّعة بالشهادة نفسها التي وُقّع بها هذا التطبيق.</string>
+    <string name="plugin_consent_publisher_ide">من نشر Androm Studio: موقّعة بالشهادة نفسها التي وُقّع بها هذا التطبيق.</string>
     <string name="learn_paths">المسارات</string>
     <string name="learn_path_meta">‏%1$d من %2$d مسارات تعلّم</string>
     <string name="learn_path_next">التالي: %1$s</string>
@@ -3269,7 +3269,7 @@
     <string name="learn_checkpoint_retry">تستحق نظرة أخرى. راجع مسار التعلّم، ثم أعد نقطة التقييم.</string>
     <string name="learn_done">تم</string>
     <string name="learn_check">فحص</string>
-    <string name="learn_tour_title">تعلّم CodeAssist في دقائق</string>
+    <string name="learn_tour_title">تعلّم Androm Studio في دقائق</string>
     <string name="learn_tour_body">دروس عملية قصيرة داخل المحرر مباشرة: الإصلاحات السريعة، وإضافة المكتبات، وتشغيل الكود، وGit. تتحقق كل خطوة من أنك أنجزتها.</string>
     <string name="learn_tour_start">ابدأ الجولة</string>
     <string name="learn_tour_later">ليس الآن</string>
@@ -3397,7 +3397,7 @@
     <string name="settings_use_with_claude">ربط تطبيق ذكاء اصطناعي</string>
     <string name="settings_use_with_claude_subtitle">دع Claude أو تطبيق ذكاء اصطناعي آخر يدعم MCP يعمل على مشاريعك</string>
     <string name="home_claude_title">جديد: اربط تطبيق ذكاء اصطناعي بمشاريعك</string>
-    <string name="home_claude_body">اربط Claude أو أي تطبيق ذكاء اصطناعي يدعم MCP بالمشروع المفتوح في CodeAssist.</string>
+    <string name="home_claude_body">اربط Claude أو أي تطبيق ذكاء اصطناعي يدعم MCP بالمشروع المفتوح في Androm Studio.</string>
     <string name="home_claude_action">إعداد</string>
     <string name="project_plugins_title">يحتاج هذا المشروع إلى %1$s</string>
     <string name="project_plugins_title_unknown">يحتاج هذا المشروع إلى إضافة</string>
@@ -3654,7 +3654,7 @@
     <string name="match_friend_waiting_detail">أرسل له هذا الرمز. تبدأ الجولة عندما يدخله في «العب مع صديق».</string>
     <string name="match_friend_copy">انسخ الدعوة</string>
     <string name="match_friend_copied">تم النسخ</string>
-    <string name="match_friend_message">تسابق معي في Preview Match على CodeAssist. افتح «اليومي» ثم Preview Match ثم «العب مع صديق» وأدخل %1$s. أو افتح %2$s</string>
+    <string name="match_friend_message">تسابق معي في Preview Match على Androm Studio. افتح «اليومي» ثم Preview Match ثم «العب مع صديق» وأدخل %1$s. أو افتح %2$s</string>
     <string name="match_friend_joining">جارٍ الانضمام إلى الجولة</string>
     <string name="match_friendly">جولة ودية. التصنيفات تبقى كما هي.</string>
     <string name="match_ai_hint">صِف ما يجب بناؤه</string>

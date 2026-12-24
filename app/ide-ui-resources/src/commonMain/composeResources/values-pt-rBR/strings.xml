@@ -2,16 +2,16 @@
 <resources>
     <string name="projects">Projetos</string>
     <string name="a_new_build_system">Um novo sistema de compilação</string>
-    <string name="a_new_build_system_content"><![CDATA[O CodeAssist foi reconstruído com um novo sistema de compilação no dispositivo. Ele usa sua própria configuração de projeto, portanto, os projetos de versões anteriores não são compatíveis e não serão abertos automaticamente.
+    <string name="a_new_build_system_content"><![CDATA[O Androm Studio foi reconstruído com um novo sistema de compilação no dispositivo. Ele usa sua própria configuração de projeto, portanto, os projetos de versões anteriores não são compatíveis e não serão abertos automaticamente.
 
 Faça um backup dos seus projetos em um arquivo .zip agora, seus arquivos de código permanecerão seguros e você poderá adicioná-los novamente a um novo projeto.]]></string>
     <string name="preparing_backup">Preparando backup…</string>
     <string name="backup_projects">Fazer backup dos projetos</string>
     <string name="got_it">Entendi</string>
-    <string name="help_improve_codeassist">Ajude a melhorar o CodeAssist</string>
+    <string name="help_improve_codeassist">Ajude a melhorar o Androm Studio</string>
     <string name="help_improve_codeassist_content"><![CDATA[Compartilhe dados anônimos de uso e desempenho para que possamos ver o que está lento, o que está falhando e quais recursos as pessoas mais usam, e corrigir as coisas certas.
 
-Coletamos: a versão do app e o modelo do seu dispositivo, quanto tempo levam as compilações, a indexação, o preenchimento de código e as pré-visualizações, o sucesso ou a falha da compilação, relatórios de falhas limpos, com que frequência cada recurso é usado (por exemplo, quantas vezes a pré-visualização de layout ou Localizar usos foi aberta), quais plugins do CodeAssist você tem instalados e como eles se saem (os de outros desenvolvedores são contados, sem o nome), e quando os anúncios são exibidos ou fechados e as alterações nas suas configurações de anúncios.
+Coletamos: a versão do app e o modelo do seu dispositivo, quanto tempo levam as compilações, a indexação, o preenchimento de código e as pré-visualizações, o sucesso ou a falha da compilação, relatórios de falhas limpos, com que frequência cada recurso é usado (por exemplo, quantas vezes a pré-visualização de layout ou Localizar usos foi aberta), quais plugins do Androm Studio você tem instalados e como eles se saem (os de outros desenvolvedores são contados, sem o nome), e quando os anúncios são exibidos ou fechados e as alterações nas suas configurações de anúncios.
 
 Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita ou qualquer coisa que identifique você. Você pode alterar isso a qualquer momento em Mais enquanto um projeto estiver aberto.]]></string>
     <string name="learn_more">Saiba mais</string>
@@ -46,7 +46,7 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="your_files_content">Os projetos ficam no armazenamento do aplicativo e você pode abri-los em qualquer gerenciador de arquivos, arrastar ícones, layouts ou recursos, ou editar pelo PC. Sem permissões especiais, nada oculto.</string>
     <string name="jetpack_compose">Jetpack Compose</string>
     <string name="jetpack_compose_title">Reconstruído no Jetpack Compose.</string>
-    <string name="jetpack_compose_content">Um CodeAssist mais rápido e fluido, Compose nativo em toda a interface, com @Preview em tempo real.</string>
+    <string name="jetpack_compose_content">Um Androm Studio mais rápido e fluido, Compose nativo em toda a interface, com @Preview em tempo real.</string>
     <string name="create_your_first_project">Crie seu primeiro projeto</string>
     <string name="new_project">Novo Projeto</string>
     <string name="import_project">Importar projeto</string>
@@ -55,11 +55,11 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="import_by">por %1$s</string>
     <string name="import_section_contents">Conteúdo</string>
     <string name="import_more">+%1$d mais</string>
-    <string name="import_incompatible">Este pacote precisa de uma versão mais recente do CodeAssist para ser importado.</string>
+    <string name="import_incompatible">Este pacote precisa de uma versão mais recente do Androm Studio para ser importado.</string>
     <string name="import_deps_bundled">Dependências incluídas</string>
     <string name="import_failed">Não foi possível importar o pacote do projeto.</string>
     <string name="import_unrecognized_title">Não foi possível importar este arquivo</string>
-    <string name="import_unrecognized">O CodeAssist não reconhece este arquivo. Escolha um pacote de projeto .caproj ou um .zip de um projeto para importar.</string>
+    <string name="import_unrecognized">O Androm Studio não reconhece este arquivo. Escolha um pacote de projeto .caproj ou um .zip de um projeto para importar.</string>
 
     <string name="export_title">Exportar projeto</string>
     <string name="export_intro">Empacote este projeto como um arquivo .caproj que você pode compartilhar com qualquer pessoa.</string>
@@ -478,7 +478,7 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="store_update_conflict_title">Você alterou este projeto</string>
     <string name="store_update_conflict_body">Atualizar no mesmo lugar substituiria suas alterações em:</string>
     <string name="store_update_conflict_more">e mais %1$d</string>
-    <string name="store_update_conflict_unknown">Este projeto foi instalado antes de o CodeAssist registrar alterações, então ele não consegue separar suas edições do original.</string>
+    <string name="store_update_conflict_unknown">Este projeto foi instalado antes de o Androm Studio registrar alterações, então ele não consegue separar suas edições do original.</string>
     <string name="store_update_conflict_keep">Instalar a nova versão como um projeto separado mantém sua cópia exatamente como está.</string>
     <string name="store_update_as_copy">Instalar como nova cópia</string>
     <string name="home_update_review">Revisar</string>
@@ -606,10 +606,10 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="unsaved_close_dont_ask">Não perguntar novamente</string>
     <string name="unsaved_close_dont_ask_hint">Você pode mudar isso em Configurações ▸ Editor.</string>
     <string name="build_notif_title">Mostrar notificações de compilação?</string>
-    <string name="build_notif_message">O CodeAssist pode executar compilações e seu programa em um processo separado e isolado, e mostrar uma notificação de progresso enquanto são executados. Isso impede que o Android interrompa a compilação quando você troca de app e permite acompanhar o progresso. Permita as notificações para ativar isso.</string>
+    <string name="build_notif_message">O Androm Studio pode executar compilações e seu programa em um processo separado e isolado, e mostrar uma notificação de progresso enquanto são executados. Isso impede que o Android interrompa a compilação quando você troca de app e permite acompanhar o progresso. Permita as notificações para ativar isso.</string>
     <string name="build_notif_not_now">Agora não</string>
     <string name="build_notif_inprocess_title">As compilações serão executadas no app</string>
-    <string name="build_notif_inprocess_message">Sem a permissão de notificação, as compilações são executadas dentro do CodeAssist em vez de um processo separado, e você não verá notificações de progresso da compilação. Você pode ativar as notificações a qualquer momento nas Configurações, em Ambiente de compilação.</string>
+    <string name="build_notif_inprocess_message">Sem a permissão de notificação, as compilações são executadas dentro do Androm Studio em vez de um processo separado, e você não verá notificações de progresso da compilação. Você pode ativar as notificações a qualquer momento nas Configurações, em Ambiente de compilação.</string>
     <string name="build_notif_enabled">Notificações de compilação ativadas</string>
     <string name="preview_live">Ao vivo</string>
     <string name="preview_paused">Pausado</string>
@@ -1584,7 +1584,7 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="sdk_platform_tools_desc">adb, que o Executar usa para instalar e abrir seu app em um celular ou emulador conectado a este computador.</string>
     <string name="you_delete_account">Excluir conta</string>
     <string name="you_delete_account_title">Excluir sua conta?</string>
-    <string name="you_delete_account_body">Isso exclui permanentemente sua conta do CodeAssist e tudo o que está salvo nela: seu perfil, projetos publicados, avaliações, curtidas, seguidos, resultados de desafios e pontos de IA. Os projetos neste dispositivo não são afetados. Não é possível desfazer.</string>
+    <string name="you_delete_account_body">Isso exclui permanentemente sua conta do Androm Studio e tudo o que está salvo nela: seu perfil, projetos publicados, avaliações, curtidas, seguidos, resultados de desafios e pontos de IA. Os projetos neste dispositivo não são afetados. Não é possível desfazer.</string>
     <string name="you_delete_account_deleting">Excluindo…</string>
     <string name="you_account">Conta</string>
     <plurals name="you_releases">
@@ -1609,7 +1609,7 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="notif_kind_build">Compilação</string>
     <string name="notif_kind_agent">Agente de IA</string>
     <string name="notif_kind_learn">Aprender</string>
-    <string name="notif_kind_system">CodeAssist</string>
+    <string name="notif_kind_system">Androm Studio</string>
     <string name="notif_just_now">agora mesmo</string>
     <string name="notif_minutes">há %1$d min</string>
     <string name="notif_hours">há %1$d h</string>
@@ -1639,7 +1639,7 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="review_copy">Copiar texto</string>
     <string name="link_open_title">Abrir este link?</string>
     <string name="link_mail_title">Escrever para este endereço?</string>
-    <string name="link_from_user">Alguém da comunidade adicionou este link. O CodeAssist não verificou para onde ele leva.</string>
+    <string name="link_from_user">Alguém da comunidade adicionou este link. O Androm Studio não verificou para onde ele leva.</string>
     <string name="link_mail_from_user">Alguém da comunidade adicionou este endereço. Seu app de e-mail abre com uma nova mensagem para ele.</string>
     <string name="link_warn_http">Sem criptografia (http): outras pessoas na sua rede podem ver ou alterar a página.</string>
     <string name="link_warn_userinfo">A parte antes do @ não é o site. Este link leva a %1$s.</string>
@@ -1665,26 +1665,26 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="import_show_files">Mostrar todos os %1$d arquivos</string>
     <string name="import_hide_files">Ocultar arquivos</string>
     <string name="import_gradle_title">Importar projeto</string>
-    <string name="import_gradle_subtitle">Abra uma pasta de projeto do CodeAssist ou uma compilação Gradle existente</string>
+    <string name="import_gradle_subtitle">Abra uma pasta de projeto do Androm Studio ou uma compilação Gradle existente</string>
     <string name="import_gradle_busy">Importando projeto Gradle…</string>
-    <string name="import_gradle_failed">Essa pasta não é um projeto do CodeAssist nem uma compilação Gradle.</string>
+    <string name="import_gradle_failed">Essa pasta não é um projeto do Androm Studio nem uma compilação Gradle.</string>
     <string name="import_source_title">Importar projeto</string>
     <string name="import_source_message">Onde está o projeto?</string>
     <string name="import_source_folder">Pasta do projeto</string>
-    <string name="import_source_folder_desc">Um projeto do CodeAssist ou uma compilação Gradle existente</string>
+    <string name="import_source_folder_desc">Um projeto do Androm Studio ou uma compilação Gradle existente</string>
     <string name="import_source_package">Arquivo de projeto</string>
-    <string name="import_source_package_desc">Um .zip de um projeto ou compilação Gradle, ou um .caproj compartilhado pelo CodeAssist</string>
-    <string name="import_archive_codeassist">Projeto do CodeAssist</string>
+    <string name="import_source_package_desc">Um .zip de um projeto ou compilação Gradle, ou um .caproj compartilhado pelo Androm Studio</string>
+    <string name="import_archive_codeassist">Projeto do Androm Studio</string>
     <string name="import_archive_gradle">Compilação Gradle</string>
     <string name="import_archive_choose_message">Este zip contém vários projetos. Qual você quer importar?</string>
     <string name="import_archive_choose_title">Escolha um projeto</string>
-    <string name="import_archive_empty">Nenhum projeto do CodeAssist ou compilação Gradle foi encontrado nesse zip.</string>
+    <string name="import_archive_empty">Nenhum projeto do Androm Studio ou compilação Gradle foi encontrado nesse zip.</string>
     <string name="import_gradle_mode_title">Importar projeto Gradle</string>
-    <string name="import_gradle_mode_message">Como o CodeAssist deve abrir este projeto?</string>
+    <string name="import_gradle_mode_message">Como o Androm Studio deve abrir este projeto?</string>
     <string name="import_gradle_mode_compat">Modo de compatibilidade</string>
     <string name="import_gradle_mode_compat_desc">Mantém os arquivos do Gradle e sincroniza a partir deles. Você pode converter depois.</string>
-    <string name="import_gradle_mode_convert">Converter para CodeAssist</string>
-    <string name="import_gradle_mode_convert_desc">Muda para o sistema de módulos do CodeAssist. Os arquivos do Gradle vão para uma pasta de backup.</string>
+    <string name="import_gradle_mode_convert">Converter para Androm Studio</string>
+    <string name="import_gradle_mode_convert_desc">Muda para o sistema de módulos do Androm Studio. Os arquivos do Gradle vão para uma pasta de backup.</string>
     <string name="export_details_title">Detalhes</string>
     <string name="export_modules_title">Módulos</string>
     <string name="export_modules_desc">Deixar um módulo de fora remove também tudo o que depende dele.</string>
@@ -1699,8 +1699,8 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="export_screenshot_unreadable">Não é possível visualizar esta imagem</string>
     <string name="export_intro_gradle">Grave este projeto como uma compilação Gradle para abri-lo no Android Studio ou compilá-lo com o gradle.</string>
     <string name="export_format_title">Formato</string>
-    <string name="export_format_package">Pacote do CodeAssist</string>
-    <string name="export_format_package_desc">Um arquivo .caproj que qualquer pessoa com o CodeAssist pode importar, exatamente como está aqui.</string>
+    <string name="export_format_package">Pacote do Androm Studio</string>
+    <string name="export_format_package_desc">Um arquivo .caproj que qualquer pessoa com o Androm Studio pode importar, exatamente como está aqui.</string>
     <string name="export_format_gradle">Projeto Gradle</string>
     <string name="export_format_gradle_desc">Um .zip com seus fontes e os arquivos de compilação Gradle gerados, para o Android Studio ou uma compilação com o gradle.</string>
     <string name="export_gradle_title">O que é gerado</string>
@@ -1717,7 +1717,7 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="support_ad_privacy_desc">Revise ou altere suas escolhas de privacidade de anúncios.</string>
     <string name="support_ad_privacy_button">Gerenciar</string>
     <string name="project_kind_gradle">Gradle</string>
-    <string name="project_kind_codeassist">CodeAssist</string>
+    <string name="project_kind_codeassist">Androm Studio</string>
     <string name="project_age_just_now">agora mesmo</string>
     <plurals name="project_age_minutes">
         <item quantity="one">há %1$d minuto</item>
@@ -1816,12 +1816,12 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     </plurals>
     <string name="gradle_sync_needed">Os arquivos de compilação mudaram desde a última sincronização. Sincronize novamente para atualizar o projeto.</string>
     <string name="gradle_convert">Converter</string>
-    <string name="gradle_convert_title">Converter em um projeto do CodeAssist?</string>
-    <string name="gradle_convert_body">Os arquivos de compilação do Gradle vão para uma pasta de backup e o sistema de módulos do CodeAssist assume. Depois disso, não será possível sincronizar novamente a partir do Gradle. Você pode desfazer isso.</string>
+    <string name="gradle_convert_title">Converter em um projeto do Androm Studio?</string>
+    <string name="gradle_convert_body">Os arquivos de compilação do Gradle vão para uma pasta de backup e o sistema de módulos do Androm Studio assume. Depois disso, não será possível sincronizar novamente a partir do Gradle. Você pode desfazer isso.</string>
     <string name="gradle_convert_notes_intro">O importador leu estes itens da melhor forma possível; eles não serão verificados de novo após a conversão:</string>
     <string name="gradle_convert_action">Converter</string>
     <string name="gradle_convert_working">Convertendo…</string>
-    <string name="gradle_converted">Convertido em um projeto do CodeAssist.</string>
+    <string name="gradle_converted">Convertido em um projeto do Androm Studio.</string>
     <string name="gradle_convert_failed">Não foi possível converter este projeto.</string>
     <string name="gradle_convert_undo">Desfazer</string>
     <string name="gradle_convert_done">Concluído</string>
@@ -1933,7 +1933,7 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="day30_title">Dica: desestruturação</string>
     <string name="day30_body">Desmonte um par, uma entrada de mapa ou uma data class em valores com nome direto no loop. Chega de it.first e it.second.</string>
     <string name="day31_title">Feliz Ano Novo</string>
-    <string name="day31_body">Obrigado por programar com o CodeAssist este ano. O que quer que você crie a seguir, esperamos que te traga alegria. A aurora boreal já brilha no seu céu.</string>
+    <string name="day31_body">Obrigado por programar com o Androm Studio este ano. O que quer que você crie a seguir, esperamos que te traga alegria. A aurora boreal já brilha no seu céu.</string>
     <plurals name="countdown_opens_in_days">
         <item quantity="one">A contagem regressiva começa amanhã.</item>
         <item quantity="many">A contagem regressiva começa em %1$d dias.</item>
@@ -2012,7 +2012,7 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="home_open_in_files">Abrir armazenamento em Arquivos</string>
     <string name="home_backup">Fazer backup dos projetos</string>
     <string name="home_star_github">Dar estrela no GitHub</string>
-    <string name="home_sponsor">Patrocinar o CodeAssist</string>
+    <string name="home_sponsor">Patrocinar o Androm Studio</string>
     <string name="home_feedback">Enviar feedback</string>
     <string name="home_legacy_recovery">Projetos de uma versão antiga podem ser recuperados.</string>
     <string name="store_search_placeholder">Modelos, apps de exemplo, plugins</string>
@@ -2029,7 +2029,7 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="store_hero_download">download</string>
     <string name="store_install_project">Instalar projeto</string>
     <string name="store_get_plugin">Obter %1$s</string>
-    <string name="store_needs_plugin_hint">Precisa do plugin %1$s para abrir. Obtenha-o, reinicie o CodeAssist e depois instale aqui.</string>
+    <string name="store_needs_plugin_hint">Precisa do plugin %1$s para abrir. Obtenha-o, reinicie o Androm Studio e depois instale aqui.</string>
     <string name="store_open_in_editor">Abrir no editor</string>
     <string name="store_item_reviews">%1$d avaliações</string>
     <string name="store_item_tab_overview">Visão geral</string>
@@ -2046,7 +2046,7 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="store_retry">Tentar novamente</string>
     <string name="store_signin_title">Publicar na loja</string>
     <string name="store_signin_why">Publicar exige uma conta para que o projeto tenha um dono e o moderador tenha a quem responder. Explorar e instalar nunca exigem.</string>
-    <string name="store_signin_general_title">Entrar no CodeAssist</string>
+    <string name="store_signin_general_title">Entrar no Androm Studio</string>
     <string name="store_signin_general_why">Uma conta para avaliações, seguir, desafios e publicar. Explorar e instalar nunca exigem uma.</string>
     <string name="store_signin_waiting_browser">Conclua no navegador</string>
     <string name="store_signin_github">Continuar com o GitHub</string>
@@ -2117,7 +2117,7 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="submit_changelog_hint">O que há de novo nesta versão. As pessoas veem isso no anúncio.</string>
     <string name="submit_send_update">Enviar %1$s para revisão</string>
     <string name="you_new_version">Nova versão</string>
-    <string name="submit_screenshots_unavailable">Um novo anúncio precisa de pelo menos uma captura de tela, e não é possível escolher imagens aqui. Envie pelo CodeAssist no Android ou no desktop.</string>
+    <string name="submit_screenshots_unavailable">Um novo anúncio precisa de pelo menos uma captura de tela, e não é possível escolher imagens aqui. Envie pelo Androm Studio no Android ou no desktop.</string>
     <string name="submit_withdraw">Retirar</string>
     <string name="you_withdraw_title">Retirar este envio?</string>
     <string name="you_withdraw_body">%1$s %2$s vai sair da fila de revisão. Por que você o retirou? Sua resposta nos ajuda a melhorar a loja.</string>
@@ -2230,7 +2230,7 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="reviews_loading_more">Carregando…</string>
     <string name="reviews_helpful">Útil</string>
     <string name="reviews_helpful_count">Útil (%1$d)</string>
-    <string name="reviews_reader">Um usuário do CodeAssist</string>
+    <string name="reviews_reader">Um usuário do Androm Studio</string>
     <string name="reviews_reply">Resposta do publicador</string>
     <string name="reviews_on_version">na v%1$s</string>
     <string name="reviews_delete">Excluir</string>
@@ -2389,7 +2389,7 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="plugins_arrival_on_title">%1$s está ativado</string>
     <string name="plugins_arrival_on_body">Já está pronto para usar. Um projeto que já estava aberto recebe o que ele adiciona na próxima vez que for aberto.</string>
     <string name="plugins_arrival_restart_title">%1$s inicia após reiniciar</string>
-    <string name="plugins_arrival_restart_body">Não foi possível iniciar enquanto o CodeAssist está em execução: %1$s</string>
+    <string name="plugins_arrival_restart_body">Não foi possível iniciar enquanto o Androm Studio está em execução: %1$s</string>
     <string name="plugins_restarting">Reiniciando…</string>
     <string name="plugins_change_installed">instalado</string>
     <string name="plugins_change_updated">atualizado</string>
@@ -2401,7 +2401,7 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="plugins_logs">Logs</string>
     <string name="plugins_tab_builtin">Integrados</string>
     <string name="plugins_tab_installed">Instalados</string>
-    <string name="plugins_installed_empty">Nada instalado ainda. Um plugin do CodeAssist instalado pela sua loja de apps aparece aqui.</string>
+    <string name="plugins_installed_empty">Nada instalado ainda. Um plugin do Androm Studio instalado pela sua loja de apps aparece aqui.</string>
     <string name="plugins_failed">Não carregou: %1$s</string>
     <string name="plugins_tab_get">Obter plugins</string>
     <string name="plugins_search">Pesquisar plugins</string>
@@ -2411,12 +2411,12 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="plugins_status_review">Precisa de revisão</string>
     <string name="plugins_status_failed">Não carregou</string>
     <string name="plugins_not_running">Ainda não está em execução. Revise o que ele pode fazer antes de permitir.</string>
-    <string name="plugins_by_codeassist">Por CodeAssist</string>
-    <string name="plugins_signed_like_ide">Assinado pelo CodeAssist</string>
+    <string name="plugins_by_codeassist">Por Androm Studio</string>
+    <string name="plugins_signed_like_ide">Assinado pelo Androm Studio</string>
     <string name="plugins_open_details">Detalhes de %1$s</string>
     <string name="plugins_detail_enabled">Ativado</string>
-    <string name="plugins_detail_enabled_hint">Entra em vigor quando o CodeAssist reiniciar.</string>
-    <string name="plugins_detail_builtin">Vem dentro do CodeAssist.</string>
+    <string name="plugins_detail_enabled_hint">Entra em vigor quando o Androm Studio reiniciar.</string>
+    <string name="plugins_detail_builtin">Vem dentro do Androm Studio.</string>
     <string name="plugins_detail_adds">O que ele adiciona</string>
     <string name="plugins_detail_adds_none">Ele não declara nada que adicione.</string>
     <string name="plugins_detail_details">Detalhes</string>
@@ -2425,7 +2425,7 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="plugins_detail_app_version">Versão do app</string>
     <string name="plugins_detail_package">Pacote</string>
     <string name="plugins_detail_api">API de plugins</string>
-    <string name="plugins_detail_min_host">Requer o CodeAssist</string>
+    <string name="plugins_detail_min_host">Requer o Androm Studio</string>
     <string name="plugins_detail_min_host_value">%1$s ou mais recente</string>
     <string name="plugins_detail_depends">Depende de</string>
     <string name="plugins_detail_works_with">Funciona com</string>
@@ -2446,11 +2446,11 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="plugins_detail_open_app">Sobre e licenças</string>
     <string name="plugins_detail_problem">Ele não carregou</string>
     <string name="plugins_detail_copied">Copiado</string>
-    <string name="plugins_get_intro">Plugins adicionam linguagens e ferramentas ao CodeAssist. Cada um é um app próprio: ele é baixado no navegador, o Android pede para você instalá-lo e depois ele aparece em Instalados para você permitir.</string>
+    <string name="plugins_get_intro">Plugins adicionam linguagens e ferramentas ao Androm Studio. Cada um é um app próprio: ele é baixado no navegador, o Android pede para você instalá-lo e depois ele aparece em Instalados para você permitir.</string>
     <string name="plugins_get_download">Baixar</string>
     <string name="plugins_get_update">Atualizar para %1$s</string>
     <string name="plugins_get_installed">Instalado</string>
-    <string name="plugins_get_needs_host">Requer o CodeAssist %1$s ou mais recente</string>
+    <string name="plugins_get_needs_host">Requer o Androm Studio %1$s ou mais recente</string>
     <string name="plugins_get_release_notes">Notas da versão</string>
     <string name="plugins_get_offline">Offline: mostrando a lista da sua última visita.</string>
     <string name="plugins_get_retry">Tentar novamente</string>
@@ -2458,7 +2458,7 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="plugins_get_loading">Carregando plugins…</string>
     <string name="plugins_get_installed_version">Instalado: %1$s</string>
     <string name="home_get_plugins">Obter plugins</string>
-    <string name="home_get_plugins_content">Adicione C/C++, Dart, Flutter e mais ao CodeAssist.</string>
+    <string name="home_get_plugins_content">Adicione C/C++, Dart, Flutter e mais ao Androm Studio.</string>
     <string name="plugin_cap_group_editor">No editor</string>
     <string name="plugin_cap_group_ui">Telas e comandos</string>
     <string name="plugin_cap_group_languages">Linguagens</string>
@@ -2468,7 +2468,7 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="plugin_cap_sensitive">Sensível</string>
     <string name="plugin_consent_subtitle">Versão %1$s</string>
     <string name="plugin_consent_full_access">Executa com acesso total</string>
-    <string name="plugin_consent_publisher_ide">Publicado pelo CodeAssist: assinado com o mesmo certificado deste app.</string>
+    <string name="plugin_consent_publisher_ide">Publicado pelo Androm Studio: assinado com o mesmo certificado deste app.</string>
     <string name="sdk_jdk_android_runtime">Runtime do Android (ART)</string>
     <string name="sdk_jdk_android_runtime_desc">Este dispositivo roda em ART, não em um JDK. O editor compila Java com um conjunto de ferramentas integrado. Baixe as fontes do JDK abaixo para ter a documentação de java.*.</string>
     <string name="sdk_platforms">Plataformas do Android SDK</string>
@@ -2526,7 +2526,7 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="learn_checkpoint_retry">Vale dar outra olhada. Reveja a trilha e depois refaça o checkpoint.</string>
     <string name="learn_done">Concluído</string>
     <string name="learn_check">Verificar</string>
-    <string name="learn_tour_title">Aprenda o CodeAssist em poucos minutos</string>
+    <string name="learn_tour_title">Aprenda o Androm Studio em poucos minutos</string>
     <string name="learn_tour_body">Lições práticas e curtas direto no editor: correções rápidas, adição de bibliotecas, execução do seu código e Git. Cada etapa verifica se você conseguiu.</string>
     <string name="learn_tour_start">Iniciar o tour</string>
     <string name="learn_tour_later">Agora não</string>
@@ -2789,7 +2789,7 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="store_status_submitted">Em revisão · geralmente 2 dias úteis</string>
     <string name="store_step_listing_body">Título, uma descrição curta, categoria e capturas de tela, tiradas do seu editor dentro do app.</string>
     <string name="store_step_listing_title">Preencha o anúncio</string>
-    <string name="store_step_pick_body">Escolha qualquer projeto local. O CodeAssist lê o nome, a linguagem, o JDK e a configuração do Gradle para você: nada para escrever à mão.</string>
+    <string name="store_step_pick_body">Escolha qualquer projeto local. O Androm Studio lê o nome, a linguagem, o JDK e a configuração do Gradle para você: nada para escrever à mão.</string>
     <string name="store_step_pick_title">Escolha um projeto do Início</string>
     <string name="store_step_submit_body">Nós o compilamos em uma máquina limpa e uma pessoa confere o licenciamento e o README. Geralmente dois dias úteis.</string>
     <string name="store_step_submit_title">Envie para revisão</string>
@@ -2951,7 +2951,7 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     </plurals>
     <string name="plugin_consent_title">Permitir a execução de %1$s?</string>
     <string name="plugin_consent_declares">Ele diz que vai:</string>
-    <string name="plugin_consent_warning">Um plugin é executado dentro do CodeAssist, com o mesmo acesso aos seus projetos e à sua conta que a própria IDE. Ele não fica em sandbox, e a lista acima não é imposta. Permita apenas se você confia em quem o publicou.</string>
+    <string name="plugin_consent_warning">Um plugin é executado dentro do Androm Studio, com o mesmo acesso aos seus projetos e à sua conta que a própria IDE. Ele não fica em sandbox, e a lista acima não é imposta. Permita apenas se você confia em quem o publicou.</string>
     <string name="plugin_consent_deny">Não permitir</string>
     <string name="plugin_consent_publisher_unknown">Não foi possível identificar o publicador: este pacote não tem um certificado de assinatura legível.</string>
     <string name="plugin_consent_signed_by">Assinado por %1$s. Uma atualização do mesmo publicador reutiliza este certificado.</string>
@@ -3194,7 +3194,7 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="settings_use_with_claude">Conectar um app de IA</string>
     <string name="settings_use_with_claude_subtitle">Deixe o Claude ou outro app de IA compatível com MCP trabalhar nos seus projetos</string>
     <string name="home_claude_title">Novidade: conecte um app de IA aos seus projetos</string>
-    <string name="home_claude_body">Conecte o Claude ou qualquer app de IA compatível com MCP ao projeto aberto no CodeAssist.</string>
+    <string name="home_claude_body">Conecte o Claude ou qualquer app de IA compatível com MCP ao projeto aberto no Androm Studio.</string>
     <string name="home_claude_action">Configurar</string>
     <string name="project_plugins_title">Este projeto precisa de %1$s</string>
     <string name="project_plugins_title_unknown">Este projeto precisa de um plugin</string>
@@ -3442,7 +3442,7 @@ Nunca coletamos seu código, nomes de arquivos ou projetos, o que você digita o
     <string name="match_friend_waiting_detail">Envie este código. A rodada começa quando ele o digitar em Jogar com um amigo.</string>
     <string name="match_friend_copy">Copiar convite</string>
     <string name="match_friend_copied">Copiado</string>
-    <string name="match_friend_message">Dispute comigo no Preview Match do CodeAssist. Abra Diário, depois Preview Match, depois Jogar com um amigo, e digite %1$s. Ou abra %2$s</string>
+    <string name="match_friend_message">Dispute comigo no Preview Match do Androm Studio. Abra Diário, depois Preview Match, depois Jogar com um amigo, e digite %1$s. Ou abra %2$s</string>
     <string name="match_friend_joining">Entrando na rodada</string>
     <string name="match_friendly">Rodada amistosa. As classificações não mudam.</string>
     <string name="match_ai_hint">Descreva o que construir</string>

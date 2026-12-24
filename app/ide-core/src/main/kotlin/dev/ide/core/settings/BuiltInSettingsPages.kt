@@ -443,7 +443,7 @@ object BuiltInSettingsPages {
             ),
             SettingControl.Toggle(
                 SHOW_CRASH_SCREEN, "In-app crash recovery screen",
-                "On debug builds, show a recovery screen in an isolated :ide_crash process when the app crashes (with Open in Code Assist, Copy Trace, and Restart App). Takes effect on the next app launch; crashes are always saved for the IDE even when off.",
+                "On debug builds, show a recovery screen in an isolated :ide_crash process when the app crashes (with Open in Androm Studio, Copy Trace, and Restart App). Takes effect on the next app launch; crashes are always saved for the IDE even when off.",
                 default = true,
             ),
             // The Build Runtime page's R8 controls are rendered dynamically by SettingsBackend (the slider's

@@ -111,7 +111,7 @@ class LoopbackPages(val relay: String, val done: String, val failed: String) {
     companion object {
         /** A plain page in the app's colours; [body] and [extra] are trusted HTML. */
         fun page(title: String, body: String, extra: String = "") = """
-            <!doctype html><html><head><meta charset="utf-8"><title>CodeAssist</title>
+            <!doctype html><html><head><meta charset="utf-8"><title>Androm Studio</title>
             <meta name="viewport" content="width=device-width, initial-scale=1">
             <style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:90vh;margin:0;
             background:#f6f6f4;color:#1b1c18}@media(prefers-color-scheme:dark){body{background:#1b1c18;color:#e4e3dc}}
@@ -128,14 +128,14 @@ class LoopbackPages(val relay: String, val done: String, val failed: String) {
             "<script>var h=location.hash.slice(1);" +
                 "if(h){location.replace(location.pathname+'?'+h)}" +
                 "else{document.querySelector('h1').textContent='Sign-in did not finish';" +
-                "document.querySelector('p').textContent='Go back to CodeAssist and try again.'}</script>",
+                "document.querySelector('p').textContent='Go back to Androm Studio and try again.'}</script>",
         )
 
         /** The account sign-in pages (the Projects Store). */
         val SIGN_IN = LoopbackPages(
             relay = RELAY,
-            done = page("Signed in", "You can close this tab and go back to CodeAssist."),
-            failed = page("Sign-in did not finish", "Go back to CodeAssist to see why, and try again."),
+            done = page("Signed in", "You can close this tab and go back to Androm Studio."),
+            failed = page("Sign-in did not finish", "Go back to Androm Studio to see why, and try again."),
         )
     }
 }

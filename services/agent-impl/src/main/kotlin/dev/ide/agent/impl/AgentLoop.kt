@@ -500,9 +500,9 @@ class AgentLoop(
     private fun rateLimitGaveUp(cause: LlmHttpException, stepWaits: Int, turnWaits: Int): String {
         val limit = describeLimit(cause.quota)?.let { " ($it)" }.orEmpty()
         val why = if (turnWaits < MAX_TURN_RATE_LIMIT_WAITS) {
-            "Still rate limited$limit after waiting $stepWaits times in a row, so CodeAssist stopped retrying."
+            "Still rate limited$limit after waiting $stepWaits times in a row, so Androm Studio stopped retrying."
         } else {
-            "Rate limited$limit again after $turnWaits waits in this turn, so CodeAssist stopped retrying."
+            "Rate limited$limit again after $turnWaits waits in this turn, so Androm Studio stopped retrying."
         }
         val help = " This model's limit on your plan may be too low for an agent, which sends a request for every " +
             "step. Try again later, pick another model, or check this key's limits with the provider (for Gemini, " +
@@ -545,7 +545,7 @@ class AgentLoop(
         val estimate = RequestPacer.estimateTokens(request)
         if (estimate < limit * 9 / 10) return null
         return "This conversation is about $estimate tokens, more than the ${quota.model?.let { "'$it'" } ?: "model"}'s " +
-            "limit of $limit input tokens per minute, so it is refused however long CodeAssist waits. Start a new " +
+            "limit of $limit input tokens per minute, so it is refused however long Androm Studio waits. Start a new " +
             "chat, or pick a model with a higher limit."
     }
 

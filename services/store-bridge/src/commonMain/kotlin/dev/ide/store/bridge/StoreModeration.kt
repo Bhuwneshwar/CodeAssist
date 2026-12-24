@@ -214,7 +214,7 @@ class StoreModeration(
             }
             if (!adopt(dir)) {
                 StoreFs.deleteRecursively(dir)
-                return Checkout(message = "That archive is not a project CodeAssist can open, which is worth rejecting for.")
+                return Checkout(message = "That archive is not a project Androm Studio can open, which is worth rejecting for.")
             }
             return Checkout(rootPath = dir)
         } finally {

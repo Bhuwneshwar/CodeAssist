@@ -139,7 +139,7 @@ public final class IdeCrashActivity extends Activity {
             root.addView(vScroll, traceLp);
 
             // Primary action: Open in Code Assist
-            Button openIde = makeButton("Open in Code Assist", "#2563EB", "#FFFFFF");
+            Button openIde = makeButton("Open in Androm Studio", "#2563EB", "#FFFFFF");
             openIde.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     openInCodeAssist(pkg, crashJson);
