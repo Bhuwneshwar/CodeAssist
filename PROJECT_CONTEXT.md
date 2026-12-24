@@ -7,21 +7,66 @@
 
 ---
 
-## 1. App Identity
+# Part A — App Context Summary (Product & User View)
 
+## A1. What Androm Studio Is
+**Androm Studio** is a full-featured **Android IDE that runs directly on an Android phone or tablet** — designed to bring desktop Android Studio workflows to mobile with both **offline on-device builds** and optional **cloud/Termux builds**.
+
+- **Who it is for:** Android developers, students, and indie builders who want to write, preview, debug, inspect, profile, and package real Kotlin/Java Android apps from mobile.
+- **Core promise:** Build small apps completely offline on-device; scale to heavy Gradle/NDK projects via Termux/Proot or GitHub Actions cloud builds.
+
+## A2. App Identity & Branding
 | Field | Value |
 | --- | --- |
 | App Name | `Androm Studio` (`app/ide-android/src/main/res/values/strings.xml`) |
 | Application ID | `com.androm.studio` (`app/ide-android/build.gradle.kts`) |
-| Namespace | `dev.ide.android` |
-| SDK Levels | `minSdk = 26`, `compileSdk = 36` (`compileSdkMinor = 1`), `targetSdk = 36` |
-| Native Toolchain | NDK `27.2.12479018`, CMake `3.22.1` (16 KB page aligned) |
-| Launcher / Splash | Custom emerald→cyan `"A"` monogram with `<` `>` chevrons & blinking cursor bar across `mipmap-{mdpi..xxxhdpi}` (background, foreground, monochrome) and `drawable-nodpi/splash_logo*.png` (`splash_background = #0A0D14`) |
-| Repository | `https://github.com/Bhuwneshwar/CodeAssist` (branch `main`, remote `fork`) |
+| Logo & Splash | Custom emerald→cyan `"A"` monogram with `<` `>` chevrons & blinking cursor bar across `mipmap-{mdpi..xxxhdpi}` (background, foreground, monochrome) and `drawable-nodpi/splash_logo*.png` (`splash_background = #0A0D14`) |
+| Minimum Android | Android 8.0+ (`minSdk = 26`, `targetSdk = 36`, `compileSdk = 36.1`) |
+
+## A3. Core User Workflows Inside the App
+1. **Code & Edit:** Write Kotlin/Java/XML with completion, auto-import, diagnostics, quick fixes, go-to-definition, Compose `@Preview` bytecode rendering, XML Layout Designer, and Visual Navigation Graph Editor.
+2. **Refactor & Analyze Code:** Rename, Change Signature, Extract Constant/Variable/Method, Inline Variable, Safe Delete, Java `equals`/`hashCode`/`toString`/`override`, Inspect Code Studio, Translations Editor, and Merged Manifest Analyzer.
+3. **Build & Release (Dual Build Mode):**
+   - **Local Build (Offline):** Fast in-process `aapt2` + `kotlinc` + `ecj` + D8/R8 + `apksigner` + `bundletool` (no laptop/internet needed).
+   - **Termux / Proot Real `./gradlew` & NDK:** Run real `./gradlew`, `clang`, `cmake`, and `ninja` directly on-device via Termux `RUN_COMMAND` or `proot-distro`.
+   - **Cloud Build (GitHub Actions):** Dispatch remote workflows for large projects, track steps/logs, and browse artifacts.
+   - **Analyze & Ship:** APK Analyzer + **APK Diff**, **Build Analyzer Waterfall**, R8 Retrace/Keep-Rule Studio, and Release `.aab` Preflight Wizard.
+4. **Install, Run & Test:**
+   - System installer by default, or **1-tap silent install** via **Wireless ADB (Android 11+)** or **Shizuku** (no Wi-Fi pairing required).
+   - Run **instrumented tests (`androidTest`)** on-device over Wireless ADB, plus package Quick Tools (Launch, Force Stop, Clear Data, Grant Permissions, Deep Link).
+5. **Debug, Catch Crashes & Inspect:**
+   - **Zero-ADB Crash Catcher:** Captures launch & runtime crashes, API 30+ `ApplicationExitInfo`, breadcrumbs, and grouped non-fatals into the `Crashes` tab, floating banner, and isolated `:ide_crash` crash screen with AI Fix & R8 links.
+   - **Debugger:** Full Wireless ADB **JDWP Step Debugger** (breakpoints, Step Over/Into/Out, frames, variables, watches) + optional **No-ADB `IdeSoftDebug`** Binder checkpoint fallback.
+   - **App Inspector & Profiler:** SQLite query runner, SharedPreferences live editor, Live **View + Jetpack Compose** Layout Inspector, Network traffic tap, and `Choreographer` FPS/jank/heap/CPU/thread Profiler.
+6. **Terminal & AI Coding:**
+   - **Real PTY Terminal:** Native 16 KB-aligned `forkpty()` local shell + Wireless ADB shell with ANSI 16/256/24-bit colors and mobile key strip (`Esc`, `Tab`, `Ctrl+C/D/L`, arrows).
+   - **AI Agents:** Built-in AI agent + Git/GitHub VCS + official/ban-safe **OpenCode** (`opencode serve` HTTP + MCP) and **Google Antigravity** (MCP + Termux CLI launcher) integration.
+
+## A4. Optional On-Device Permissions & Setup (User Side)
+- **Unknown Apps (`REQUEST_INSTALL_PACKAGES`):** Needed to install apps built inside Androm Studio.
+- **Wireless Debugging (Android 11+):** Optional — unlocks JDWP debugger, `androidTest`, system Logcat, and ADB silent install.
+- **Shizuku (`moe.shizuku.privileged.api`):** Optional — unlocks Wi-Fi-pairing-free silent installs and Quick Tools.
+- **Termux (`com.termux.permission.RUN_COMMAND`):** Optional — unlocks real on-device `./gradlew`, `clang`/`cmake`, and `opencode`/`agy` CLI launchers (user grants permission & runs setup scripts manually; nothing auto-installs).
+- **Note on new `applicationId`:** Installing `com.androm.studio` creates a fresh separate app from `com.rebyb.codeassist` or `com.tyron.code`; grant optional permissions once after installing.
 
 ---
 
-## 2. Implemented Features Overview
+# Part B — Project Context Summary (Engineering & Repo View)
+
+## B1. Repository Identity & Toolchain
+
+| Field | Value |
+| --- | --- |
+| Repository | `https://github.com/Bhuwneshwar/CodeAssist` (branch `main`, remote `fork`) |
+| Upstream | `https://github.com/tyron12233/CodeAssist` (remote `origin`) |
+| Namespace | `dev.ide.android` |
+| SDK / JDK | `minSdk = 26`, `compileSdk = 36` (`compileSdkMinor = 1`), `targetSdk = 36`, JDK `25` (CI) |
+| Native Toolchain | NDK `27.2.12479018`, CMake `3.22.1` (`-Wl,-z,max-page-size=16384`) |
+| Shizuku Dependency | `dev.rikka.shizuku:api` & `dev.rikka.shizuku:provider` `13.1.5` |
+
+---
+
+## B2. Implemented Features Timeline (Fork History)
 
 ### Core IDE Foundation (Upstream CodeAssist)
 - Multi-module on-device Kotlin/Java IDE (completion, auto-import, diagnostics, quick fixes, go-to-definition, reformat, optimize imports)
@@ -51,7 +96,7 @@
 
 ---
 
-## 3. Architecture & Key File Map
+## B3. Architecture & Key File Map
 
 - **Host App (`:ide-android`):**
   - `app/ide-android/build.gradle.kts` — `applicationId = "com.androm.studio"`, NDK/CMake config, Shizuku `13.1.5` deps
@@ -84,7 +129,7 @@
 
 ---
 
-## 4. Build & CI Verification
+## B4. Build & CI Verification
 
 Two GitHub Actions workflows verify the repository on JDK 25 (`ubuntu-latest`):
 
@@ -100,7 +145,7 @@ Two GitHub Actions workflows verify the repository on JDK 25 (`ubuntu-latest`):
 
 ---
 
-## 5. Development Conventions & Known Constraints
+## B5. Development Conventions & Known Constraints
 
 - **Generated IPC layer:** `RemoteIdeBackend.kt` / `RemoteBackendServer.kt` are generated. Add new host-only UI bridges via `staticCompositionLocalOf` in `:ide-ui-api` (matching `DeviceAdbBridge`, `AppInspectorBridge`, `AppCrashBridge`, `ExternalAgentBridge`).
 - **Action Registry Tests:** Adding a `BuiltInUiActions` entry requires updating the exact ordered ID lists in both `ExtRegistryTest.kt` and `MoreMenuActionTest.kt`.
@@ -110,7 +155,7 @@ Two GitHub Actions workflows verify the repository on JDK 25 (`ubuntu-latest`):
 
 ---
 
-## 6. Remaining / Optional Backlog
+## B6. Remaining / Optional Backlog
 
 - **Real-Device QA:** Install `codeassist-debug-apk` and manually validate Shizuku silent install, PTY shell TUI apps, Compose Live Layout Inspector, Soft-Debug checkpoints, Crash Catcher `:ide_crash`, Build Analyzer Waterfall, APK Diff, Termux Gradle/NDK, and External AI Agents.
 - **Cross-file Move Class / Package:** Requires file move/rename support beyond text-only `WorkspaceEdit`.
