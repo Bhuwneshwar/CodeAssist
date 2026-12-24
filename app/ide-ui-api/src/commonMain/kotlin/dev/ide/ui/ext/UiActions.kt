@@ -91,6 +91,9 @@ object UiDestinations {
 
     /** Built-in Release Build & Play Store .aab Preflight Wizard screen. */
     const val RELEASE_WIZARD = "releaseWizard"
+
+    /** Built-in External AI Agents hub (OpenCode & Google Antigravity). */
+    const val EXTERNAL_AGENTS = "externalAgents"
 }
 
 /**

@@ -90,6 +90,8 @@ fun CodeAssistApp(
     manifestAnalyzerBridge: dev.ide.ui.backend.ManifestAnalyzerBridge = dev.ide.ui.backend.ManifestAnalyzerBridge.Unsupported,
     /** Host Zero-ADB persisted crash/ANR/error bridge. */
     crashBridge: dev.ide.ui.backend.AppCrashBridge = dev.ide.ui.backend.AppCrashBridge.Unsupported,
+    /** Host external AI agents bridge (OpenCode & Google Antigravity via official MCP / HTTP / Termux). */
+    externalAgentBridge: dev.ide.ui.backend.ExternalAgentBridge = dev.ide.ui.backend.ExternalAgentBridge.Unsupported,
     /** Platform advertising bridge (AdMob on Android, [AdHost.None] on desktop). Ads render only through this. */
     adHost: AdHost = AdHost.None,
     composePreviewHost: ComposePreviewHost? = null,
@@ -251,6 +253,7 @@ fun CodeAssistApp(
                 dev.ide.ui.backend.LocalHybridGradleBridge provides hybridGradleBridge,
                 dev.ide.ui.backend.LocalManifestAnalyzerBridge provides manifestAnalyzerBridge,
                 dev.ide.ui.backend.LocalAppCrashBridge provides crashBridge,
+                dev.ide.ui.backend.LocalExternalAgentBridge provides externalAgentBridge,
                 LocalWirelessAdbOpener provides { app.openWirelessAdb() },
                 LocalAppInspectorOpener provides { app.openAppInspector() },
                 LocalProfilerOpener provides { app.openProfiler() },
@@ -261,6 +264,7 @@ fun CodeAssistApp(
                 LocalInspectCodeOpener provides { app.openInspectCode() },
                 LocalR8StudioOpener provides { app.openR8Studio() },
                 LocalReleaseWizardOpener provides { app.openReleaseWizard() },
+                LocalExternalAgentsOpener provides { app.openExternalAgents() },
                 LocalPluginNavigator provides app::openPluginScreen,
                 dev.ide.ui.screens.LocalNotificationOpener provides { n -> app.openNotificationTarget(n) },
                 LocalSettingsPageOpener provides { id -> app.openSettingsPageFrom(app.screen, id) },

@@ -72,6 +72,7 @@ internal fun PaletteOverlay(
     val openInspectCode = dev.ide.ui.LocalInspectCodeOpener.current
     val openR8Studio = dev.ide.ui.LocalR8StudioOpener.current
     val openReleaseWizard = dev.ide.ui.LocalReleaseWizardOpener.current
+    val openExternalAgents = dev.ide.ui.LocalExternalAgentsOpener.current
     val paletteHost = editorActionHost(
         state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject,
         onOpenApkAnalyzer = onOpenApkAnalyzer,
@@ -85,6 +86,7 @@ internal fun PaletteOverlay(
         onOpenInspectCode = openInspectCode,
         onOpenR8Studio = openR8Studio,
         onOpenReleaseWizard = openReleaseWizard,
+        onOpenExternalAgents = openExternalAgents,
         onDone = { state.paletteOpen = false },
     )
     // A scope set by a go-to shortcut lasts for that opening only; the toolbar button opens on All.
@@ -139,6 +141,7 @@ internal fun editorActionHost(
     onOpenInspectCode: () -> Unit = {},
     onOpenR8Studio: () -> Unit = {},
     onOpenReleaseWizard: () -> Unit = {},
+    onOpenExternalAgents: () -> Unit = {},
     onDone: () -> Unit,
 ): UiActionHost = object : UiActionHost {
     override val backend: IdeBackend = state.backend
@@ -159,6 +162,7 @@ internal fun editorActionHost(
             UiDestinations.INSPECT_CODE -> onOpenInspectCode()
             UiDestinations.R8_STUDIO -> onOpenR8Studio()
             UiDestinations.RELEASE_WIZARD -> onOpenReleaseWizard()
+            UiDestinations.EXTERNAL_AGENTS -> onOpenExternalAgents()
             UiDestinations.LOGS -> state.logsOpen = true
             UiDestinations.PROJECTS -> onCloseProject()
         }
@@ -202,7 +206,8 @@ internal fun DestinationSheets(
         val openInspectCode = dev.ide.ui.LocalInspectCodeOpener.current
         val openR8Studio = dev.ide.ui.LocalR8StudioOpener.current
         val openReleaseWizard = dev.ide.ui.LocalReleaseWizardOpener.current
-        val moreHost = remember(state, openWirelessAdb, openAppInspector, openProfiler, openHybridGradle, openMergedManifest, openTranslations, runOptimizeAllImports, openInspectCode, openR8Studio, openReleaseWizard) {
+        val openExternalAgents = dev.ide.ui.LocalExternalAgentsOpener.current
+        val moreHost = remember(state, openWirelessAdb, openAppInspector, openProfiler, openHybridGradle, openMergedManifest, openTranslations, runOptimizeAllImports, openInspectCode, openR8Studio, openReleaseWizard, openExternalAgents) {
             editorActionHost(
                 state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject,
                 onOpenApkAnalyzer = onOpenApkAnalyzer,
@@ -216,6 +221,7 @@ internal fun DestinationSheets(
                 onOpenInspectCode = openInspectCode,
                 onOpenR8Studio = openR8Studio,
                 onOpenReleaseWizard = openReleaseWizard,
+                onOpenExternalAgents = openExternalAgents,
                 onDone = { state.moreOpen = false },
             )
         }

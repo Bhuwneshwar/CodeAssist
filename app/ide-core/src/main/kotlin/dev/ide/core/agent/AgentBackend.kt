@@ -201,7 +201,8 @@ internal class AgentBackend(private val ctx: BackendContext) : AgentService {
 
     /** Module management ([ModuleTools]): shared by the chat and the MCP server, like [ftpControlTool]. */
     private val moduleTools: List<AgentTool> = ModuleTools.tools({ ctx.servicesOrNull }) { ctx.bumpFileSystemEpoch() } +
-        TestTools.tools({ ctx.servicesOrNull }) { ctx.buildRunnerFor(it) }
+        TestTools.tools({ ctx.servicesOrNull }) { ctx.buildRunnerFor(it) } +
+        CrashTools.tools { ctx.servicesOrNull }
 
     // --- ask_user: the agent's multiple-choice questions, answered in the chat ---
 
@@ -388,7 +389,7 @@ internal class AgentBackend(private val ctx: BackendContext) : AgentService {
             port = CodeAssistMcpServer.DEFAULT_HTTP_PORT,
             tools = mcpTools,
             gate = AllowAllGate,
-            notes = listOf(ModuleTools.PROMPT),
+            notes = listOf(ModuleTools.PROMPT, CrashTools.PROMPT),
         )
     } catch (e: Exception) {
         // WARN, not ERROR: an ERROR carrying a throwable is what raises the app's critical-error dialog, and
@@ -534,7 +535,7 @@ internal class AgentBackend(private val ctx: BackendContext) : AgentService {
         val base = relayBaseUrl() ?: return
         val server = try {
             CodeAssistMcpServer.startHttpServer(
-                workspace = workspace, port = 0, tools = mcpTools, gate = AllowAllGate, notes = listOf(ModuleTools.PROMPT),
+                workspace = workspace, port = 0, tools = mcpTools, gate = AllowAllGate, notes = listOf(ModuleTools.PROMPT, CrashTools.PROMPT),
             )
         } catch (e: Exception) {
             log.warn("The relay's MCP server did not start: ${e.message}")
@@ -1663,7 +1664,7 @@ internal class AgentBackend(private val ctx: BackendContext) : AgentService {
             SystemPrompt.grounding(
                 tools.tools.map { it.spec.name },
                 ctx.servicesOrNull?.let { projectInstructions(it) },
-                listOf(ModuleTools.PROMPT) + agentConnections.promptSections() + pluginAgent.instructions(),
+                listOf(ModuleTools.PROMPT, CrashTools.PROMPT) + agentConnections.promptSections() + pluginAgent.instructions(),
             )
         }
 

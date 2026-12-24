@@ -419,6 +419,7 @@ open class MainActivity : ComponentActivity() {
             val hybridGradleBridge = remember(b) { dev.ide.android.build.AndroidHybridGradleBridge(b, adbBridge, applicationContext) }
             val manifestAnalyzerBridge = remember(b) { dev.ide.android.manifest.AndroidManifestAnalyzerBridge(b) }
             val crashBridge = remember(b) { dev.ide.android.crash.AndroidAppCrashBridge(b) }
+            val externalAgentBridge = remember(b) { dev.ide.android.agent.AndroidExternalAgentBridge(b, applicationContext) }
             DisposableEffect(crashBridge) {
                 crashBridge.start()
                 onDispose { crashBridge.stop() }
@@ -445,6 +446,7 @@ open class MainActivity : ComponentActivity() {
                         hybridGradleBridge = hybridGradleBridge,
                         manifestAnalyzerBridge = manifestAnalyzerBridge,
                         crashBridge = crashBridge,
+                        externalAgentBridge = externalAgentBridge,
                         adHost = adHost,
                         composePreviewHost = previewHost,
                         importPackagePath = importPackagePath,

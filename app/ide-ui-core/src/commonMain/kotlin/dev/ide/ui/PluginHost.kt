@@ -64,6 +64,9 @@ val LocalR8StudioOpener = staticCompositionLocalOf<() -> Unit> { {} }
 /** Open the Release Build & Play Store .aab Preflight Wizard screen. */
 val LocalReleaseWizardOpener = staticCompositionLocalOf<() -> Unit> { {} }
 
+/** Open the External AI Agents hub (OpenCode & Google Antigravity via official MCP / HTTP / Termux). */
+val LocalExternalAgentsOpener = staticCompositionLocalOf<() -> Unit> { {} }
+
 /**
  * The translation table for the text the backend writes in English (see [BackendText]), for the language the
  * UI is showing. Empty, so everything passes through as written, until the table has loaded and for every

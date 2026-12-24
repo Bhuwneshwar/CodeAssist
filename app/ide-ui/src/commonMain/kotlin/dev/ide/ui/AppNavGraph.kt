@@ -1,5 +1,6 @@
 package dev.ide.ui
 
+import dev.ide.ui.screens.ExternalAgentsScreen
 import dev.ide.ui.screens.HomeAiTab
 import dev.ide.ui.screens.localizedFor
 import dev.ide.ui.ext.HomeTabContext
@@ -680,6 +681,11 @@ private fun AppRoute(
         )
 
         Screen.HybridGradle -> HybridGradleScreen(
+            backend = state.backend,
+            onBack = { app.navigateTo(Screen.Editor) },
+        )
+
+        Screen.ExternalAgents -> ExternalAgentsScreen(
             backend = state.backend,
             onBack = { app.navigateTo(Screen.Editor) },
         )

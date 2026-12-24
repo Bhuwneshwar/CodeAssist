@@ -97,7 +97,14 @@ Default model per provider is the strongest current model; the model is user-sel
 Adding a provider is implementing `LlmProvider`; the client resolves providers through a registry, so a
 plugin can contribute its own.
 
-### Antigravity gateway (experimental, opt-in)
+### Antigravity gateway (legacy — removed)
+
+> **Removed / superseded:** The former experimental `AntigravityProvider` that called
+> `cloudcode-pa.googleapis.com/v1internal` by impersonating the Antigravity IDE OAuth client violated Google's
+> Terms of Service and has been removed from `services/agent-impl/`. Use official integration paths instead:
+> the built-in `GeminiProvider` (official Google AI Studio API key), or **External AI Agents**
+> (`ExternalAgentsScreen`) connecting **Google Antigravity** (`mcp_config.json` / Relay / `agy` CLI) and
+> **OpenCode** (`opencode.jsonc` / `opencode serve` HTTP API / Termux CLI).
 
 `AntigravityProvider` reaches Google's Code Assist backend
 (`cloudcode-pa.googleapis.com/v1internal:streamGenerateContent`) with an OAuth **Bearer** token instead of

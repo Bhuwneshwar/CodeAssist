@@ -235,6 +235,18 @@ object BuiltInUiPlugin : UiPlugin {
         )
         scope.action(
             SimpleUiAction(
+                "ui.externalAgents",
+                "External AI Agents",
+                setOf(more, palette),
+                "OpenCode & Google Antigravity (MCP / HTTP / Termux)",
+                "sparkle",
+                57
+            ) {
+                it.navigate(UiDestinations.EXTERNAL_AGENTS)
+            },
+        )
+        scope.action(
+            SimpleUiAction(
                 "ui.toggleTheme",
                 "Toggle theme",
                 setOf(palette),
