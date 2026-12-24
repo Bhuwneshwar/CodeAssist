@@ -1950,13 +1950,12 @@ class IdeUiState(
                 } ?: continue
                 val edits = runCatching { backend.editor.optimizeImports(path, text) }.getOrDefault(emptyList())
                 if (edits.isEmpty()) continue
-                val sb = StringBuilder(text)
+                var updated = text
                 for (edit in edits.sortedByDescending { it.start }) {
-                    val s = edit.start.coerceIn(0, sb.length)
-                    val e = edit.end.coerceIn(s, sb.length)
-                    sb.replace(s, e, edit.newText)
+                    val s = edit.start.coerceIn(0, updated.length)
+                    val e = edit.end.coerceIn(s, updated.length)
+                    updated = updated.replaceRange(s, e, edit.newText)
                 }
-                val updated = sb.toString()
                 if (updated == text) continue
                 withContext(ioDispatcher) {
                     runCatching { backend.editor.saveFile(path, updated) }

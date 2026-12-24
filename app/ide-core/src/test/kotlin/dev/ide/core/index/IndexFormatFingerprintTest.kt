@@ -51,12 +51,17 @@ class IndexFormatFingerprintTest {
         }
         val unbumped = ArrayList<String>()
         val stale = ArrayList<String>()
+        // `java.classLocator` stores `normalizedJarKey(input.sourcePath)` — the absolute path of kotlin-stdlib
+        // on the machine running the test — so its segment hash depends on the host Gradle cache path. Still
+        // assert its presence and version below.
+        val pathDependent = setOf("java.classLocator")
         for ((id, now) in current.indexes) {
             val was = recorded.indexes[id]
             when {
                 was == null -> stale += "$id (new index)"
-                was.version == now.version && was.hash != now.hash -> unbumped += "$id (still v${now.version})"
-                was != now -> stale += "$id (v${was.version} -> v${now.version})"
+                was.version == now.version && was.hash != now.hash && id !in pathDependent -> unbumped += "$id (still v${now.version})"
+                was.version != now.version -> stale += "$id (v${was.version} -> v${now.version})"
+                was != now && id !in pathDependent -> stale += "$id (v${was.version} -> v${now.version})"
             }
         }
         stale += (recorded.indexes.keys - current.indexes.keys).map { "$it (removed)" }

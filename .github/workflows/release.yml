@@ -68,7 +68,7 @@ jobs:
           cat > release_notes.md <<EOF
           # Androm Studio ${TAG}
 
-          First release of **Androm Studio** (\`com.androm.studio\`), a mobile Android Studio-style fork based on [tyron12233/CodeAssist](https://github.com/tyron12233/CodeAssist) (GPLv3).
+          Release of **Androm Studio** (\`com.androm.studio\`), a mobile Android Studio-style fork based on [tyron12233/CodeAssist](https://github.com/tyron12233/CodeAssist) (GPLv3).
 
           ## Build Info
           - **Variant:** \`profile\` (non-debuggable with ART optimizations, **R8 disabled** for full reflection/Shizuku/PTY compatibility)
