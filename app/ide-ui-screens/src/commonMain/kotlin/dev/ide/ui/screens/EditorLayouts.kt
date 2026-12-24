@@ -528,6 +528,10 @@ internal fun ExpandedLayout(
                 ChromeFade(!state.zenMode) { Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant)) }
                 val wideCrashBridge = dev.ide.ui.backend.LocalAppCrashBridge.current
                 val wideCrashState by wideCrashBridge.state.collectAsState()
+                val wideOpenCrashTabToken by wideCrashBridge.openTabToken.collectAsState()
+                LaunchedEffect(wideOpenCrashTabToken) {
+                    if (wideOpenCrashTabToken > 0L) state.consoleOpen = true
+                }
                 val wideBannerCrash = wideCrashState.bannerCrash
                 if (wideBannerCrash != null && !state.consoleOpen) {
                     val topPath = remember(wideBannerCrash.id, wideBannerCrash.topProjectFrame) {
@@ -992,6 +996,10 @@ internal fun CompactLayout(
                     )
                     val phoneCrashBridge = dev.ide.ui.backend.LocalAppCrashBridge.current
                     val phoneCrashState by phoneCrashBridge.state.collectAsState()
+                    val phoneOpenCrashTabToken by phoneCrashBridge.openTabToken.collectAsState()
+                    LaunchedEffect(phoneOpenCrashTabToken) {
+                        if (phoneOpenCrashTabToken > 0L) state.consoleOpen = true
+                    }
                     val phoneBannerCrash = phoneCrashState.bannerCrash
                     if (phoneBannerCrash != null && !state.consoleOpen) {
                         val topPath = remember(phoneBannerCrash.id, phoneBannerCrash.topProjectFrame) {

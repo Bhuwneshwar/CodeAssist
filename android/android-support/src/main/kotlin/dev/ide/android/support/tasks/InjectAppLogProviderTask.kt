@@ -32,6 +32,8 @@ internal class InjectAppLogProviderTask(
     private val authority: String,
     private val sinkAction: String,
     private val outManifest: Path,
+    private val crashActivityClass: String = "dev.ide.applog.IdeCrashActivity",
+    private val openCrashAction: String = "dev.ide.applog.OPEN_CRASH",
 ) : Task {
     override val inputs: TaskInputs
         get() = TaskInputsImpl().apply {
@@ -94,6 +96,22 @@ internal class InjectAppLogProviderTask(
             application.appendChild(provider)
         }
 
+        // Isolated debug-only crash recovery Activity (`:ide_crash` process) so the user can copy the trace,
+        // restart the app, or tap "Open in Code Assist" even when the IDE was previously killed.
+        val hasCrashActivity = childElements(application).any {
+            it.tagName == "activity" && it.androidAttr("name") == crashActivityClass
+        }
+        if (!hasCrashActivity && crashActivityClass.isNotBlank()) {
+            val act = doc.createElement("activity")
+            act.setAttribute("android:name", crashActivityClass)
+            act.setAttribute("android:exported", "false")
+            act.setAttribute("android:process", ":ide_crash")
+            act.setAttribute("android:excludeFromRecents", "true")
+            act.setAttribute("android:finishOnTaskLaunch", "true")
+            act.setAttribute("android:theme", "@android:style/Theme.DeviceDefault.NoActionBar")
+            application.appendChild(act)
+        }
+
         // Package visibility (Android 11+): the built app must be able to SEE + bind the IDE's exported log-sink
         // service, which the bridge resolves by [sinkAction]. Add a `<queries><intent>` for it (a sibling of
         // `<application>`, directly under `<manifest>`), idempotently. Without it, `resolveService` returns null
@@ -107,6 +125,16 @@ internal class InjectAppLogProviderTask(
             val intent = doc.createElement("intent")
             val action = doc.createElement("action")
             action.setAttribute("android:name", sinkAction)
+            intent.appendChild(action)
+            queries.appendChild(intent)
+        }
+        val hasOpenCrashIntent = childElements(queries).any { q ->
+            q.tagName == "intent" && childElements(q).any { it.tagName == "action" && it.androidAttr("name") == openCrashAction }
+        }
+        if (!hasOpenCrashIntent && openCrashAction.isNotBlank()) {
+            val intent = doc.createElement("intent")
+            val action = doc.createElement("action")
+            action.setAttribute("android:name", openCrashAction)
             intent.appendChild(action)
             queries.appendChild(intent)
         }

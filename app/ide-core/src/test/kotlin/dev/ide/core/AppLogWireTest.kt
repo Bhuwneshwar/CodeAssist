@@ -82,6 +82,7 @@ class AppLogWireTest {
     @Test
     fun parsesCrashFrameAndSyncTxnConstant() {
         assertEquals(3, AppLogWire.TXN_SUBMIT_CRASH)
+        assertEquals("dev.ide.applog.OPEN_CRASH", AppLogWire.OPEN_CRASH_ACTION)
         val payload =
             """C	{"id":"1700_42_1","kind":"LAUNCH_CRASH","timestampMs":1700000000000,"packageName":"com.example.app","pid":42,"thread":"main","isLaunchCrash":true,"activity":"com.example.app.MainActivity","exceptionClass":"java.lang.NullPointerException","message":"boom","stackTrace":"line1\n\tat com.example.app.MainActivity.onCreate(MainActivity.kt:21)","breadcrumbs":["I/Main: start"],"sdkInt":34,"device":"Google Pixel","fromExitInfo":false}"""
         val ev = AppLogWire.parse(payload)

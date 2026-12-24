@@ -37,6 +37,7 @@ class AndroidAppCrashBridge(
 
     private val _state = MutableStateFlow(AppCrashState())
     override val state: StateFlow<AppCrashState> get() = _state
+    override val openTabToken: StateFlow<Long> get() = AppLogSinkRegistry.openCrashesTabToken
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var collectJob: Job? = null

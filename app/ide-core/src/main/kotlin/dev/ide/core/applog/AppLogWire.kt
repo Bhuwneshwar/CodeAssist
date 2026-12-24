@@ -37,6 +37,9 @@ object AppLogWire {
      * in `:applog-runtime`'s `IdeLogBridge`.
      */
     const val SINK_ACTION = "dev.ide.applog.SINK"
+    const val OPEN_CRASH_ACTION = "dev.ide.applog.OPEN_CRASH"
+    const val EXTRA_CRASH_JSON = "dev.ide.applog.extra.CRASH_JSON"
+    const val EXTRA_PACKAGE_NAME = "dev.ide.applog.extra.PACKAGE_NAME"
     const val BINDER_DESCRIPTOR = "dev.ide.applog.IAppLogSink"
     const val TXN_SUBMIT = 1 // android.os.IBinder.FIRST_CALL_TRANSACTION
     const val TXN_REGISTER_AGENT = 2

@@ -53,6 +53,14 @@ class AppLogChannelImpl(
     @Synchronized
     override fun watch(packages: Set<String>) {
         accepted = packages
+        val pending = AppLogSinkRegistry.pendingDeepLinkCrash
+        if (pending != null && pending.first in packages) {
+            AppLogSinkRegistry.pendingDeepLinkCrash = null
+            val rec = CrashStackParser.parseCrashJson(pending.second)
+            if (rec != null && rec.packageName in packages) {
+                crashStore.record(rec)
+            }
+        }
         val persisted = crashStore.listFor(packages)
         _logs.value = _logs.value.copy(crashes = persisted)
         AppLogSinkRegistry.crashesFlow.value = persisted
@@ -189,6 +197,22 @@ class AppLogChannelImpl(
 object AppLogSinkRegistry {
     @Volatile var active: AppLogChannelImpl? = null
     val crashesFlow = MutableStateFlow<List<AppCrashRecord>>(emptyList())
+    val openCrashesTabToken = MutableStateFlow(0L)
+    @Volatile var pendingDeepLinkCrash: Pair<String, String>? = null
     @Volatile var inspectorEnabledProvider: () -> Boolean = { true }
+    @Volatile var crashScreenEnabledProvider: () -> Boolean = { true }
     @Volatile var onInspectorAgentConnected: ((packageName: String, pid: Int, binder: android.os.IBinder?) -> Unit)? = null
+
+    fun submitDeepLinkCrash(packageName: String, jsonPayload: String) {
+        if (jsonPayload.isBlank()) return
+        val parsed = CrashStackParser.parseCrashJson(jsonPayload)
+        val effectivePkg = packageName.ifBlank { parsed?.packageName.orEmpty() }
+        val channel = active
+        if (channel != null && effectivePkg in channel.acceptedPackages()) {
+            channel.acceptCrashFrame(effectivePkg, jsonPayload)
+        } else if (effectivePkg.isNotEmpty()) {
+            pendingDeepLinkCrash = effectivePkg to jsonPayload
+        }
+        openCrashesTabToken.value = System.currentTimeMillis()
+    }
 }

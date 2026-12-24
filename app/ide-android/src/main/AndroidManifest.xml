@@ -115,6 +115,11 @@
                 <data android:mimeType="application/json" />
                 <data android:mimeType="application/xml" />
             </intent-filter>
+            <!-- "Open in Code Assist" deep-link from the debug-only IdeCrashActivity recovery screen. -->
+            <intent-filter>
+                <action android:name="dev.ide.applog.OPEN_CRASH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
             <!-- Import a shared CodeAssist project package (.caproj) via "Open with". Best-effort: matches
                  the application/x-caproj MIME and file:// paths by extension; content:// URIs don't expose an
                  extension, so those are imported via the in-app Import button instead. Deliberately only VIEW

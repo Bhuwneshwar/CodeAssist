@@ -29,10 +29,16 @@ data class AndroidAppLogRuntime(
     /** Intent action the IDE's exported log-sink service is resolvable by; injected as a `<queries><intent>` so
      *  the bridge can discover + bind it on API 30+. Keep in sync with `AppLogWire.SINK_ACTION`. */
     val sinkAction: String = DEFAULT_SINK_ACTION,
+    /** Isolated debug-only crash recovery Activity injected into `:ide_crash`. */
+    val crashActivityClassName: String = DEFAULT_CRASH_ACTIVITY_CLASS,
+    /** Intent action that opens the IDE directly onto the Crashes tab from [crashActivityClassName]. */
+    val openCrashAction: String = DEFAULT_OPEN_CRASH_ACTION,
 ) {
     companion object {
         const val DEFAULT_PROVIDER_CLASS = "dev.ide.applog.IdeLogBridgeProvider"
         const val DEFAULT_AUTHORITY_SUFFIX = "dev.ide.applog"
         const val DEFAULT_SINK_ACTION = "dev.ide.applog.SINK"
+        const val DEFAULT_CRASH_ACTIVITY_CLASS = "dev.ide.applog.IdeCrashActivity"
+        const val DEFAULT_OPEN_CRASH_ACTION = "dev.ide.applog.OPEN_CRASH"
     }
 }

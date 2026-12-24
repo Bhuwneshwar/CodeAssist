@@ -43,6 +43,7 @@ jobs:
       - name: Run Phase 1-5 core unit tests
         run: >-
           ./gradlew :platform-core:jvmTest --tests '*AndroidApiFloorTest*'
+          :android-support:test --tests '*InjectAppLogProviderTaskTest*'
           :ide-core:test --tests '*ApkAnalyzerTest*' --tests '*ManifestAnalyzerTest*'
           --tests '*AdbCoreTest*' --tests '*JdwpCoreTest*' --tests '*InspectorWireTest*'
           --tests '*ProfilerWireTest*' --tests '*HybridGradleRunnerTest*'
@@ -55,6 +56,7 @@ jobs:
         run: |
           for f in \
             platform/platform-core/build/test-results/jvmTest/TEST-*AndroidApiFloorTest.xml \
+            android/android-support/build/test-results/test/TEST-*InjectAppLogProviderTaskTest.xml \
             app/ide-core/build/test-results/test/TEST-*.xml \
             lang/lang-java/build/test-results/test/TEST-*JavaGenerateActionsTest.xml \
             lang/lang-java/build/test-results/test/TEST-*JavaPhase5ActionsTest.xml \

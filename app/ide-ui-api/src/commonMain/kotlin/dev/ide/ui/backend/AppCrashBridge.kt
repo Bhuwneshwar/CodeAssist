@@ -125,6 +125,8 @@ fun formatCrashAiPrompt(c: AppCrashUi): String = buildString {
 interface AppCrashBridge {
     val supported: Boolean
     val state: StateFlow<AppCrashState>
+    /** Monotonic token bumped when an external deep-link asks to open the Crashes tab immediately. */
+    val openTabToken: StateFlow<Long> get() = DEFAULT_TOKEN
 
     fun start() {}
     fun stop() {}
@@ -136,6 +138,10 @@ interface AppCrashBridge {
     object Unsupported : AppCrashBridge {
         override val supported: Boolean = false
         override val state: StateFlow<AppCrashState> = MutableStateFlow(AppCrashState())
+    }
+
+    companion object {
+        private val DEFAULT_TOKEN: StateFlow<Long> = MutableStateFlow(0L)
     }
 }
 

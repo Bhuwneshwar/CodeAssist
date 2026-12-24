@@ -68,6 +68,12 @@ public final class IdeLogBridge {
     public static final int TXN_REGISTER_AGENT = 2;
     /** Synchronous crash submission: persists the crash on the IDE side before the dying process exits. */
     public static final int TXN_SUBMIT_CRASH = 3;
+    /** Intent action opening the IDE directly on the Crashes tab from the debug-only IdeCrashActivity. */
+    public static final String OPEN_CRASH_ACTION = "dev.ide.applog.OPEN_CRASH";
+    /** Intent extra carrying the crash JSON payload. */
+    public static final String EXTRA_CRASH_JSON = "dev.ide.applog.extra.CRASH_JSON";
+    /** Intent extra carrying the crashing debug app's package name. */
+    public static final String EXTRA_PACKAGE_NAME = "dev.ide.applog.extra.PACKAGE_NAME";
     /** Wire protocol version, bumped on any framing change. */
     public static final int PROTOCOL_VERSION = 1;
 
@@ -240,8 +246,10 @@ public final class IdeLogBridge {
         final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
             @Override public void uncaughtException(Thread t, Throwable e) {
+                boolean launchedCrashScreen = false;
                 try {
                     long now = System.currentTimeMillis();
+                    long prevCrashTs = crashStore != null ? crashStore.readLastJavaCrashTs() : 0L;
                     ByteArrayOutputStream bos = new ByteArrayOutputStream();
                     PrintStream ps = new PrintStream(bos, true, "UTF-8");
                     ps.print("FATAL EXCEPTION: " + t.getName() + "\n");
@@ -251,6 +259,8 @@ public final class IdeLogBridge {
                     boolean isLaunchCrash = !firstActivityResumed || (now - processStartMs) < LAUNCH_CRASH_WINDOW_MS;
                     String crashId = now + "_" + pid + "_" + crashSeq.incrementAndGet();
                     String kind = isLaunchCrash ? "LAUNCH_CRASH" : "CRASH";
+                    String excClass = e != null ? e.getClass().getName() : "java.lang.Throwable";
+                    String excMsg = e != null && e.getMessage() != null ? truncate(e.getMessage(), MAX_MESSAGE_CHARS) : "";
                     String json = buildCrashJson(
                         crashId,
                         kind,
@@ -259,8 +269,8 @@ public final class IdeLogBridge {
                         t != null ? t.getName() : "",
                         isLaunchCrash,
                         inspectorAgent != null ? inspectorAgent.getResumedActivityName() : "",
-                        e != null ? e.getClass().getName() : "java.lang.Throwable",
-                        e != null && e.getMessage() != null ? truncate(e.getMessage(), MAX_MESSAGE_CHARS) : "",
+                        excClass,
+                        excMsg,
                         trace,
                         snapshotBreadcrumbs(),
                         false
@@ -276,9 +286,19 @@ public final class IdeLogBridge {
                         if (crashStore != null) crashStore.delete(crashId);
                     }
                     log(now, t != null ? (int) t.getId() : pid, 'E', TAG_ANDROID_RUNTIME, trace);
+                    boolean allowCrashScreen = crashStore == null || crashStore.isCrashScreenEnabled();
+                    // Guard against tight crash loops (< 1.5s apart).
+                    if (allowCrashScreen && appContext != null && (now - prevCrashTs) > 1_500L) {
+                        launchedCrashScreen = launchCrashScreen(excClass, excMsg, trace, json, isLaunchCrash, extractTopLocation(e));
+                    }
                 } catch (Throwable ignored) {
                 } finally {
-                    if (previous != null) previous.uncaughtException(t, e);
+                    if (launchedCrashScreen) {
+                        android.os.Process.killProcess(android.os.Process.myPid());
+                        System.exit(10);
+                    } else if (previous != null) {
+                        previous.uncaughtException(t, e);
+                    }
                 }
             }
         });
@@ -696,6 +716,9 @@ public final class IdeLogBridge {
             if (binder.transact(TXN_REGISTER_AGENT, data, reply, 0)) {
                 reply.readException();
                 boolean inspectorEnabled = reply.readInt() != 0;
+                if (reply.dataAvail() >= 4 && crashStore != null) {
+                    crashStore.writeCrashScreenEnabled(reply.readInt() != 0);
+                }
                 if (inspectorEnabled) {
                     IdeNetworkTap.install();
                 }
@@ -704,6 +727,56 @@ public final class IdeLogBridge {
         } finally {
             data.recycle();
             reply.recycle();
+        }
+    }
+
+    private boolean launchCrashScreen(
+        String excClass,
+        String excMsg,
+        String trace,
+        String crashJson,
+        boolean isLaunchCrash,
+        String topLocation
+    ) {
+        try {
+            Intent intent = new Intent(appContext, IdeCrashActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            intent.putExtra(EXTRA_PACKAGE_NAME, packageName);
+            intent.putExtra(EXTRA_CRASH_JSON, crashJson);
+            intent.putExtra(IdeCrashActivity.EXTRA_EXCEPTION_CLASS, excClass);
+            intent.putExtra(IdeCrashActivity.EXTRA_MESSAGE, excMsg);
+            intent.putExtra(IdeCrashActivity.EXTRA_STACK_TRACE, trace);
+            intent.putExtra(IdeCrashActivity.EXTRA_IS_LAUNCH, isLaunchCrash);
+            intent.putExtra(IdeCrashActivity.EXTRA_TOP_LOCATION, topLocation);
+            appContext.startActivity(intent);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private String extractTopLocation(Throwable e) {
+        if (e == null) return "";
+        try {
+            StackTraceElement[] frames = e.getStackTrace();
+            if (frames == null) return "";
+            String fallback = "";
+            String stripped = packageName;
+            int dbg = stripped.lastIndexOf(".debug");
+            if (dbg > 0) stripped = stripped.substring(0, dbg);
+            for (int i = 0; i < frames.length; i++) {
+                StackTraceElement f = frames[i];
+                if (f == null || f.getFileName() == null) continue;
+                String cls = f.getClassName() != null ? f.getClassName() : "";
+                String loc = f.getLineNumber() > 0 ? (f.getFileName() + ":" + f.getLineNumber()) : f.getFileName();
+                if (fallback.length() == 0) fallback = loc;
+                if (stripped.length() > 0 && cls.startsWith(stripped + ".")) {
+                    return loc;
+                }
+            }
+            return fallback;
+        } catch (Throwable ignored) {
+            return "";
         }
     }
 

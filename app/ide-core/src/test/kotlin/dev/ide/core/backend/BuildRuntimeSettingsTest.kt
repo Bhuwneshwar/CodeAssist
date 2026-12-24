@@ -35,7 +35,7 @@ class BuildRuntimeSettingsTest {
         assertEquals(keys.distinct(), keys, "no control twice")
         for (k in listOf(BuiltInSettingsPages.PREBUILT_LIBRARIES, BuiltInSettingsPages.LOW_MEMORY_MODE,
                          BuiltInSettingsPages.INJECT_APP_LOG, BuiltInSettingsPages.ENABLE_APP_INSPECTOR,
-                         BuiltInSettingsPages.KOTLINC_MODE)) {
+                         BuiltInSettingsPages.SHOW_CRASH_SCREEN, BuiltInSettingsPages.KOTLINC_MODE)) {
             assertTrue(k in keys, "$k is listed: $keys")
         }
         val prebuilt = c.first { it.key == BuiltInSettingsPages.PREBUILT_LIBRARIES } as UiSettingControl.Choice

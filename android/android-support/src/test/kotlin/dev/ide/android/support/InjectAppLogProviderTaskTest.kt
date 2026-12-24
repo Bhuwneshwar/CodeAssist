@@ -64,6 +64,9 @@ class InjectAppLogProviderTaskTest {
         )
         assertTrue(PROVIDER in out, "an ordinary app gets the log bridge:\n$out")
         assertTrue(SINK_ACTION in out, "and the <queries> intent that makes the sink visible on API 30+")
+        assertTrue(CRASH_ACTIVITY in out, "and the isolated debug-only crash recovery Activity:\n$out")
+        assertTrue("android:process=\":ide_crash\"" in out, out)
+        assertTrue(OPEN_CRASH_ACTION in out, "and the <queries> intent for Open in Code Assist:\n$out")
     }
 
     /** `hasCode="true"` written out explicitly is an ordinary app that said so. */
@@ -102,5 +105,7 @@ class InjectAppLogProviderTaskTest {
     private companion object {
         const val PROVIDER = "dev.ide.applog.IdeLogBridgeProvider"
         const val SINK_ACTION = "dev.ide.applog.SINK"
+        const val CRASH_ACTIVITY = "dev.ide.applog.IdeCrashActivity"
+        const val OPEN_CRASH_ACTION = "dev.ide.applog.OPEN_CRASH"
     }
 }

@@ -71,6 +71,9 @@ object BuiltInSettingsPages {
     const val INJECT_APP_LOG = "injectAppLog"
     /** Toggle key on the [BUILD_RUNTIME] page: expose the live App Inspector & Network hook inside DEBUG builds. */
     const val ENABLE_APP_INSPECTOR = "enableAppInspector"
+    /** Toggle key on the [BUILD_RUNTIME] page: show the isolated debug-only Crash Recovery screen (`:ide_crash`)
+     *  on unhandled crashes with "Open in Code Assist", "Copy Trace", and "Restart App" actions. Default on. */
+    const val SHOW_CRASH_SCREEN = "showCrashScreen"
 
     /** Choice key on the [BUILD_RUNTIME] page: whether a debug build may download libraries already converted to
      *  dex from the public dex repository instead of dexing them on the device. [PREBUILT_AUTO] (default) always,
@@ -436,6 +439,11 @@ object BuiltInSettingsPages {
             SettingControl.Toggle(
                 ENABLE_APP_INSPECTOR, "App Inspector & Network hook",
                 "Enable live SQLite DB, SharedPreferences, View Hierarchy, and HttpURLConnection/OkHttp network inspection when running a debuggable app. Debug builds only — takes effect on the next app launch.",
+                default = true,
+            ),
+            SettingControl.Toggle(
+                SHOW_CRASH_SCREEN, "In-app crash recovery screen",
+                "On debug builds, show a recovery screen in an isolated :ide_crash process when the app crashes (with Open in Code Assist, Copy Trace, and Restart App). Takes effect on the next app launch; crashes are always saved for the IDE even when off.",
                 default = true,
             ),
             // The Build Runtime page's R8 controls are rendered dynamically by SettingsBackend (the slider's

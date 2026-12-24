@@ -140,7 +140,7 @@ open class MainActivity : ComponentActivity() {
         AppIcons.host = AndroidAppIcons(applicationContext)
         // Before extractStream: a sign-in redirect is an ACTION_VIEW with a URI, which would otherwise be
         // taken for a file to import.
-        if (!takeAuthRedirect(intent) && !takeStoreLink(intent) && !takeMatchLink(intent) && !takeAgentReturn(intent) && !takeNotificationTap(intent)) {
+        if (!takeCrashIntent(intent) && !takeAuthRedirect(intent) && !takeStoreLink(intent) && !takeMatchLink(intent) && !takeAgentReturn(intent) && !takeNotificationTap(intent)) {
             inbound.value = extractStream(intent)
         }
         // Gather UMP consent BEFORE initializing the Ads SDK (mediation + EEA/UK requirement). Failure resolves
@@ -561,6 +561,7 @@ open class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (takeCrashIntent(intent)) return
         if (takeAuthRedirect(intent)) return
         if (takeStoreLink(intent)) return
         if (takeMatchLink(intent)) return
@@ -593,6 +594,20 @@ open class MainActivity : ComponentActivity() {
         if (!dev.ide.store.MatchLink.isMatchLink(url)) return false
         dev.ide.store.MatchLink.code(url)?.let { matchInvite.value = it }
         intent.data = null
+        return true
+    }
+
+    /** Claim [intent] if the user tapped "Open in Code Assist" on the debug-only IdeCrashActivity screen. */
+    private fun takeCrashIntent(intent: Intent?): Boolean {
+        if (intent?.action != dev.ide.core.applog.AppLogWire.OPEN_CRASH_ACTION) return false
+        val pkg = intent.getStringExtra(dev.ide.core.applog.AppLogWire.EXTRA_PACKAGE_NAME).orEmpty()
+        val json = intent.getStringExtra(dev.ide.core.applog.AppLogWire.EXTRA_CRASH_JSON).orEmpty()
+        if (json.isNotBlank()) {
+            AppLogSinkRegistry.submitDeepLinkCrash(pkg, json)
+        }
+        intent.action = null
+        intent.removeExtra(dev.ide.core.applog.AppLogWire.EXTRA_PACKAGE_NAME)
+        intent.removeExtra(dev.ide.core.applog.AppLogWire.EXTRA_CRASH_JSON)
         return true
     }
 

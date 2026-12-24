@@ -211,6 +211,7 @@ fun BuildConsole(
     val done = buildState.steps.count { it.status.isSettled }
     val crashBridge = dev.ide.ui.backend.LocalAppCrashBridge.current
     val crashState by crashBridge.state.collectAsState()
+    val openCrashTabToken by crashBridge.openTabToken.collectAsState()
 
     // Plugin-contributed BOTTOM tool windows appear as extra tabs after the built-in three. Additive: the
     // built-in tabs are unchanged. Needs a backend for the tool-window context, so gated on it.
@@ -223,6 +224,13 @@ fun BuildConsole(
         if (buildState.status == RunStatus.Failed && (errors > 0 || warnings > 0)) {
             tab = BuildTab.Problems
             activePluginTab = null
+        }
+    }
+    LaunchedEffect(openCrashTabToken) {
+        if (openCrashTabToken > 0L) {
+            tab = BuildTab.Crashes
+            activePluginTab = null
+            crashBridge.markAllSeen()
         }
     }
     LaunchedEffect(crashState.bannerCrash?.id) {

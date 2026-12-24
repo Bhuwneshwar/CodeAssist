@@ -55,6 +55,7 @@ class AppLogSinkService : Service() {
                 }
                 reply?.writeNoException()
                 reply?.writeInt(if (enabled) 1 else 0)
+                reply?.writeInt(if (AppLogSinkRegistry.crashScreenEnabledProvider()) 1 else 0)
                 return true
             }
             return super.onTransact(code, data, reply, flags)

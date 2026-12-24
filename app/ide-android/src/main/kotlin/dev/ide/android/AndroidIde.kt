@@ -541,6 +541,8 @@ object AndroidIde {
         val appLogEnabledProvider = { managerRef.get()?.preference(injectAppLogKey)?.trim() != "false" }
         val enableInspectorKey = settingsPrefix + BuiltInSettingsPages.ENABLE_APP_INSPECTOR
         AppLogSinkRegistry.inspectorEnabledProvider = { managerRef.get()?.preference(enableInspectorKey)?.trim() != "false" }
+        val crashScreenKey = settingsPrefix + BuiltInSettingsPages.SHOW_CRASH_SCREEN
+        AppLogSinkRegistry.crashScreenEnabledProvider = { managerRef.get()?.preference(crashScreenKey)?.trim() != "false" }
         // Prebuilt (already-dexed) library downloads for debug builds: the "Download prebuilt libraries" setting
         // (Automatically / Wi-Fi only / Off), read per build. A hidden `dexPackUrl` pref points them at a staging
         // repository instead (how a repository is tried on a device before publishing; "off" also disables).

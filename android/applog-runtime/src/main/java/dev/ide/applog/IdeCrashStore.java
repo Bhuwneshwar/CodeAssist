@@ -28,6 +28,7 @@ final class IdeCrashStore {
     private static final String PREFS_NAME = "dev.ide.applog.state";
     private static final String KEY_EXIT_WATERMARK = "last_exit_ts";
     private static final String KEY_JAVA_CRASH_TS = "last_java_crash_ts";
+    private static final String KEY_CRASH_SCREEN_ENABLED = "crash_screen_enabled";
     private static final int MAX_PENDING_FILES = 20;
     private static final int MAX_FILE_BYTES = 96 * 1024;
 
@@ -183,6 +184,25 @@ final class IdeCrashStore {
         try {
             // commit() so the timestamp survives immediate process death right after uncaughtException.
             sp.edit().putLong(KEY_JAVA_CRASH_TS, timestampMs).commit();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    boolean isCrashScreenEnabled() {
+        SharedPreferences sp = prefs();
+        if (sp == null) return true;
+        try {
+            return sp.getBoolean(KEY_CRASH_SCREEN_ENABLED, true);
+        } catch (Throwable ignored) {
+            return true;
+        }
+    }
+
+    void writeCrashScreenEnabled(boolean enabled) {
+        SharedPreferences sp = prefs();
+        if (sp == null) return;
+        try {
+            sp.edit().putBoolean(KEY_CRASH_SCREEN_ENABLED, enabled).apply();
         } catch (Throwable ignored) {
         }
     }
