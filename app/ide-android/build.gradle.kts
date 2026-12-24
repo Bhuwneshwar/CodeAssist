@@ -649,8 +649,8 @@ android {
     }
 
     defaultConfig {
-        // RebyB Code Assist fork identity (distinct from upstream com.tyron.code per TRADEMARKS.md).
-        applicationId = "com.rebyb.codeassist"
+        // Androm Studio fork identity (distinct from upstream com.tyron.code per TRADEMARKS.md).
+        applicationId = "com.androm.studio"
         // The real engine (project-model-impl/lang-jdt/...) leans on java.nio.file (Path/Files/walk),
         // which is API 26+. Targeting 26 keeps it native and avoids core-library desugaring complexity.
         minSdk = 26

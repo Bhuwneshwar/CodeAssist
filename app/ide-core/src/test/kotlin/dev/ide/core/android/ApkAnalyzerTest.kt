@@ -78,7 +78,7 @@ class ApkAnalyzerTest {
         val axml = buildSyntheticBinaryManifest()
         val decoded = ApkAnalyzer.decodeBinaryManifest(axml)
         assertNotNull(decoded)
-        assertEquals("com.rebyb.codeassist", decoded.packageName)
+        assertEquals("com.androm.studio", decoded.packageName)
         assertEquals("1.2.3", decoded.versionName)
         assertEquals("12", decoded.versionCode)
         assertEquals("26", decoded.minSdk)
@@ -97,7 +97,7 @@ class ApkAnalyzerTest {
             "package", // 3
             "versionCode", // 4
             "versionName", // 5
-            "com.rebyb.codeassist", // 6
+            "com.androm.studio", // 6
             "1.2.3", // 7
             "uses-sdk", // 8
             "minSdkVersion", // 9

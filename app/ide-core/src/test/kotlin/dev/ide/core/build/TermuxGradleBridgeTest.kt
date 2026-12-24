@@ -51,7 +51,7 @@ class TermuxGradleBridgeTest {
         assertTrue(TermuxGradleBridge.isSharedStoragePath("/sdcard/Projects/App"))
         assertTrue(TermuxGradleBridge.isSharedStoragePath("/storage/emulated/0/Demo"))
         assertTrue(TermuxGradleBridge.isSharedStoragePath("/data/data/com.termux/files/home/app"))
-        assertFalse(TermuxGradleBridge.isSharedStoragePath("/data/user/0/com.rebyb.codeassist/files/projects/app"))
+        assertFalse(TermuxGradleBridge.isSharedStoragePath("/data/user/0/com.androm.studio/files/projects/app"))
 
         val termuxSetup = TermuxGradleBridge.buildSetupScript(TermuxGradleBridge.Mode.TERMUX)
         assertTrue(termuxSetup.contains("allow-external-apps = true"))
