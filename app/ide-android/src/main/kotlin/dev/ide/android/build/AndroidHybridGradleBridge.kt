@@ -455,6 +455,11 @@ class AndroidHybridGradleBridge(
         return TermuxGradleBridge.buildSetupScript(m, distro = distro, sdkDir = sdkDir)
     }
 
+    override fun buildNdkSetupScript(mode: GradleRunnerMode, distro: String): String {
+        val m = if (mode == GradleRunnerMode.Proot) TermuxGradleBridge.Mode.PROOT else TermuxGradleBridge.Mode.TERMUX
+        return TermuxGradleBridge.buildNdkSetupScript(m, distro = distro)
+    }
+
     override fun launchTermuxSetup(mode: GradleRunnerMode, distro: String, sdkDir: String) {
         val ctx = context ?: return
         val script = buildTermuxSetupScript(mode, distro, sdkDir)

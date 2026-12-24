@@ -71,4 +71,25 @@ class TermuxGradleBridgeTest {
         assertTrue(env.summary().contains("java=ok"))
         assertTrue(env.summary().contains("ANDROID_HOME=set"))
     }
+
+    @Test
+    fun buildsNdkSetupScriptsAndLeavesCmakeCommandsUntouched() {
+        val termuxNdk = TermuxGradleBridge.buildNdkSetupScript(TermuxGradleBridge.Mode.TERMUX)
+        assertTrue(termuxNdk.contains("pkg install -y clang cmake ninja make"))
+
+        val prootNdk = TermuxGradleBridge.buildNdkSetupScript(TermuxGradleBridge.Mode.PROOT, distro = "ubuntu")
+        assertTrue(prootNdk.contains("proot-distro install 'ubuntu'"))
+        assertTrue(prootNdk.contains("clang cmake ninja-build build-essential"))
+
+        val cmakeCmd = TermuxGradleBridge.buildCommand(
+            rawCommand = "cmake -S . -B build -G Ninja",
+            projectDir = "/sdcard/NativeApp",
+            mode = TermuxGradleBridge.Mode.TERMUX,
+            useNoDaemon = true,
+            aapt2Override = "/x/aapt2",
+        )
+        assertTrue(cmakeCmd.contains("cmake -S . -B build -G Ninja"))
+        assertFalse(cmakeCmd.contains("--no-daemon"))
+        assertFalse(cmakeCmd.contains("aapt2FromMavenOverride"))
+    }
 }

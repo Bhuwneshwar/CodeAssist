@@ -173,11 +173,11 @@ fun WirelessAdbScreen(
                         scope.launch { bridge.disconnect() }
                     }, onForget = { id ->
                         scope.launch { bridge.forgetDevice(id) }
-                    }, onToggleSilentInstall = bridge::setSilentInstallEnabled)
+                    }, onToggleSilentInstall = bridge::setSilentInstallEnabled, onRefreshShizuku = bridge::refreshShizuku, onRequestShizukuPermission = bridge::requestShizukuPermission)
 
                     WirelessAdbTab.Tools -> QuickToolsTab(
                         defaultPackage = projectPackage,
-                        connected = state.status == AdbConnectionStatus.CONNECTED,
+                        connected = state.status == AdbConnectionStatus.CONNECTED || state.shizuku.permissionGranted,
                         onRunAction = { action, pkg, extra -> bridge.quickAction(action, pkg, extra) },
                     )
 
@@ -209,6 +209,8 @@ private fun ConnectAndPairTab(
     onDisconnect: () -> Unit,
     onForget: (String) -> Unit,
     onToggleSilentInstall: (Boolean) -> Unit,
+    onRefreshShizuku: () -> Unit,
+    onRequestShizukuPermission: () -> Unit,
 ) {
     var pairHost by remember { mutableStateOf("127.0.0.1") }
     var pairPort by remember { mutableStateOf("") }
@@ -247,12 +249,37 @@ private fun ConnectAndPairTab(
                 Column(Modifier.weight(1f)) {
                     Text("Silent Install on Run", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                     Text(
-                        "Skip the Android package-installer confirmation popup when Wireless ADB is connected, and unlock on-device androidTest.",
+                        "Skip the Android package-installer confirmation popup when Wireless ADB or Shizuku is active, and unlock on-device androidTest.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Switch(checked = state.silentInstallEnabled, onCheckedChange = onToggleSilentInstall)
+            }
+        }
+
+        // Optional Shizuku ADB-less fallback card
+        AdbSectionCard("Shizuku Bridge (Optional · No Wi-Fi Pairing)") {
+            Text(
+                state.shizuku.statusSummary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip(
+                    text = if (state.shizuku.installed) "Installed" else "Not installed",
+                    fill = (if (state.shizuku.installed) Ide.colors.success else Ide.colors.warning).copy(alpha = 0.16f),
+                    textColor = if (state.shizuku.installed) Ide.colors.success else Ide.colors.warning,
+                )
+                Chip(
+                    text = if (state.shizuku.running) "Running" else "Stopped",
+                    fill = (if (state.shizuku.running) Ide.colors.success else MaterialTheme.colorScheme.outline).copy(alpha = 0.16f),
+                    textColor = if (state.shizuku.running) Ide.colors.success else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (state.shizuku.running && !state.shizuku.permissionGranted) {
+                    AdbActionPill("Grant Permission", accent = true, onClick = onRequestShizukuPermission)
+                }
+                AdbActionPill("Refresh", accent = false, onClick = onRefreshShizuku)
             }
         }
 

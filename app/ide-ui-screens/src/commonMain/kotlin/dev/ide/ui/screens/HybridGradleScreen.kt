@@ -386,6 +386,15 @@ fun HybridGradleContent(
                                     fill = MaterialTheme.colorScheme.secondaryContainer,
                                     textColor = MaterialTheme.colorScheme.onSecondaryContainer,
                                 )
+                                Chip(
+                                    text = "Copy NDK Setup",
+                                    modifier = Modifier.clickable {
+                                        val script = bridge.buildNdkSetupScript(runnerMode, prootDistro)
+                                        if (script.isNotBlank()) clipboard.setText(AnnotatedString(script))
+                                    },
+                                    fill = MaterialTheme.colorScheme.tertiaryContainer,
+                                    textColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                )
                                 if (state.termuxInstalled && state.termuxPermissionGranted) {
                                     Chip(
                                         text = "Run Setup in Termux",
@@ -471,6 +480,10 @@ fun HybridGradleContent(
                             "./gradlew testDebugUnitTest",
                             "./gradlew --version",
                             "./gradlew tasks",
+                            "cmake -S . -B build -G Ninja",
+                            "cmake --build build",
+                            "clang --version",
+                            "cmake --version",
                         ).forEach { preset ->
                             Chip(text = preset.removePrefix("./gradlew "), modifier = Modifier.clickable { localCmd = preset })
                         }

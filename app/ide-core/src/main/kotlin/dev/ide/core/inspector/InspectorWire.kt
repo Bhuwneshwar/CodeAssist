@@ -72,6 +72,8 @@ object InspectorWire {
         val alpha: Float,
         val padding: List<Int>,
         val children: List<LayoutNodeData>,
+        val isCompose: Boolean = false,
+        val semantics: String? = null,
     )
 
     data class LayoutSnapshotData(
@@ -190,6 +192,8 @@ object InspectorWire {
         alpha = obj["alpha"]?.jsonPrimitive?.floatOrNull ?: 1f,
         padding = obj.arr("pad").mapNotNull { it.jsonPrimitive.intOrNull },
         children = obj.arr("ch").mapNotNull { (it as? JsonObject)?.let(::parseNode) },
+        isCompose = obj.bool("isCompose"),
+        semantics = obj.strOrNull("semantics")?.takeIf { it.isNotEmpty() },
     )
 
     fun parseNetworkLogs(raw: String): List<NetworkEntryData> {

@@ -176,6 +176,36 @@ object TermuxGradleBridge {
         }
     }
 
+    /**
+     * Generate a user-controlled bootstrap script to install `clang`, `cmake`, and `ninja` inside Termux or
+     * `proot-distro` for optional on-device NDK / native C++ builds.
+     */
+    fun buildNdkSetupScript(
+        mode: Mode,
+        distro: String = "ubuntu",
+    ): String {
+        val cleanDistro = distro.trim().ifBlank { "ubuntu" }
+        return buildString {
+            append("#!/data/data/com.termux/files/usr/bin/bash\n")
+            append("set -e\n")
+            append("echo '=== RebyB Code Assist: Termux/Proot NDK (clang + cmake) Setup ==='\n")
+            append("termux-setup-storage || true\n")
+            append("pkg update -y\n")
+            if (mode == Mode.PROOT) {
+                append("pkg install -y proot-distro\n")
+                append("proot-distro install ").append(shellQuote(cleanDistro)).append(" || true\n")
+                append("proot-distro login ").append(shellQuote(cleanDistro)).append(" -- bash -lc ")
+                    .append(shellQuote("apt-get update && apt-get install -y clang cmake ninja-build build-essential"))
+                    .append("\n")
+            } else {
+                append("pkg install -y clang cmake ninja make\n")
+            }
+            append("clang --version || true\n")
+            append("cmake --version || true\n")
+            append("echo 'NDK toolchain setup complete.'\n")
+        }
+    }
+
     /** Inspect environment variables + PATH executables without spawning heavy processes. */
     fun detectEnvironmentHints(
         env: Map<String, String> = System.getenv(),

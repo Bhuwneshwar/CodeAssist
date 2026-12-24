@@ -52,4 +52,20 @@ class InspectorWireTest {
         assertEquals(200, net[0].statusCode)
         assertEquals("GET", net[0].method)
     }
+
+    @Test
+    fun parsesComposeSemanticsLayoutNodes() {
+        val layout = InspectorWire.parseLayoutSnapshot(
+            """{"activityName":"MainActivity","screenWidth":1080,"screenHeight":2400,"root":{"id":"0","cls":"AndroidComposeView","l":0,"t":0,"r":1080,"b":2400,"vis":"VISIBLE","clickable":false,"enabled":true,"alpha":1.0,"pad":[0,0,0,0],"ch":[{"id":"0.c0","cls":"Compose:Button","viewId":"submit_btn","l":100,"t":400,"r":500,"b":520,"vis":"VISIBLE","text":"Save","desc":"Save note","clickable":true,"enabled":true,"isCompose":true,"semantics":"Selected=true","alpha":1.0,"pad":[0,0,0,0],"ch":[]}]}}"""
+        )
+        val root = assertNotNull(layout.root)
+        val composeNode = root.children.single()
+        assertTrue(composeNode.isCompose)
+        assertEquals("Compose:Button", composeNode.className)
+        assertEquals("submit_btn", composeNode.viewId)
+        assertEquals("Save", composeNode.text)
+        assertEquals("Save note", composeNode.contentDesc)
+        assertEquals("Selected=true", composeNode.semantics)
+        assertTrue(composeNode.clickable)
+    }
 }

@@ -61,6 +61,8 @@ data class LayoutNodeUi(
     val alpha: Float = 1f,
     val padding: List<Int> = emptyList(),
     val children: List<LayoutNodeUi> = emptyList(),
+    val isCompose: Boolean = false,
+    val semantics: String? = null,
 )
 
 data class LayoutSnapshotUi(

@@ -103,6 +103,7 @@ interface HybridGradleBridge {
 
     suspend fun refreshLocalEnv() {}
     fun buildTermuxSetupScript(mode: GradleRunnerMode, distro: String = "ubuntu", sdkDir: String = ""): String = ""
+    fun buildNdkSetupScript(mode: GradleRunnerMode, distro: String = "ubuntu"): String = ""
     fun launchTermuxSetup(mode: GradleRunnerMode, distro: String = "ubuntu", sdkDir: String = "") {}
     fun openTermuxApp() {}
     fun stopLocalCommand() {}

@@ -503,10 +503,10 @@ final class IdeInspectorAgent extends Binder {
         sb.append(",\"pad\":[").append(v.getPaddingLeft()).append(',').append(v.getPaddingTop())
             .append(',').append(v.getPaddingRight()).append(',').append(v.getPaddingBottom()).append(']');
         sb.append(",\"ch\":[");
+        boolean firstChild = true;
         if (v instanceof ViewGroup && depth < MAX_LAYOUT_DEPTH && budget[0] > 0) {
             ViewGroup vg = (ViewGroup) v;
             int cnt = vg.getChildCount();
-            boolean firstChild = true;
             for (int i = 0; i < cnt && budget[0] > 0; i++) {
                 View child = vg.getChildAt(i);
                 if (child == null) continue;
@@ -515,7 +515,182 @@ final class IdeInspectorAgent extends Binder {
                 appendViewNode(sb, child, nodeId + "." + i, depth + 1, budget);
             }
         }
+        // Reflection-only Jetpack Compose Semantics tree walk (zero hard Compose dependencies).
+        if (depth < MAX_LAYOUT_DEPTH && budget[0] > 0 && isComposeHostView(v)) {
+            appendComposeRoot(sb, v, nodeId, l, t, depth + 1, budget, firstChild);
+        }
         sb.append("]}");
+    }
+
+    private boolean isComposeHostView(View v) {
+        String name = v.getClass().getName();
+        return name.contains("AndroidComposeView") || findNoArgMethod(v.getClass(), "getSemanticsOwner") != null;
+    }
+
+    private void appendComposeRoot(
+        StringBuilder sb,
+        View hostView,
+        String parentId,
+        int offsetX,
+        int offsetY,
+        int depth,
+        int[] budget,
+        boolean firstChild
+    ) {
+        try {
+            java.lang.reflect.Method ownerMethod = findNoArgMethod(hostView.getClass(), "getSemanticsOwner");
+            if (ownerMethod == null) return;
+            Object owner = ownerMethod.invoke(hostView);
+            if (owner == null) return;
+            java.lang.reflect.Method rootMethod = findNoArgMethod(owner.getClass(), "getUnmergedRootSemanticsNode");
+            if (rootMethod == null) rootMethod = findNoArgMethod(owner.getClass(), "getRootSemanticsNode");
+            if (rootMethod == null) return;
+            Object root = rootMethod.invoke(owner);
+            if (root == null) return;
+            appendComposeNode(sb, root, parentId + ".c0", offsetX, offsetY, depth, budget, firstChild);
+        } catch (Throwable ignored) {
+            // Compose runtime version may differ; keep classic View tree intact.
+        }
+    }
+
+    private boolean appendComposeNode(
+        StringBuilder sb,
+        Object node,
+        String nodeId,
+        int offsetX,
+        int offsetY,
+        int depth,
+        int[] budget,
+        boolean isFirstSibling
+    ) {
+        if (node == null || budget[0] <= 0 || depth > MAX_LAYOUT_DEPTH) return isFirstSibling;
+        budget[0]--;
+        int l = offsetX;
+        int t = offsetY;
+        int r = offsetX;
+        int b = offsetY;
+        try {
+            java.lang.reflect.Method boundsMethod = findNoArgMethod(node.getClass(), "getBoundsInRoot");
+            if (boundsMethod != null) {
+                Object rect = boundsMethod.invoke(node);
+                if (rect != null) {
+                    l = offsetX + Math.round(invokeFloatGetter(rect, "getLeft"));
+                    t = offsetY + Math.round(invokeFloatGetter(rect, "getTop"));
+                    r = offsetX + Math.round(invokeFloatGetter(rect, "getRight"));
+                    b = offsetY + Math.round(invokeFloatGetter(rect, "getBottom"));
+                }
+            }
+        } catch (Throwable ignored) {}
+
+        String roleLabel = null;
+        String testTag = null;
+        String text = null;
+        String desc = null;
+        boolean clickable = false;
+        boolean enabled = true;
+        StringBuilder semMeta = new StringBuilder();
+
+        try {
+            java.lang.reflect.Method cfgMethod = findNoArgMethod(node.getClass(), "getConfig");
+            Object cfg = cfgMethod != null ? cfgMethod.invoke(node) : null;
+            if (cfg instanceof Iterable) {
+                for (Object item : (Iterable<?>) cfg) {
+                    if (!(item instanceof Map.Entry)) continue;
+                    Map.Entry<?, ?> entry = (Map.Entry<?, ?>) item;
+                    Object k = entry.getKey();
+                    Object val = entry.getValue();
+                    String keyName = extractSemanticsKeyName(k);
+                    if (keyName == null) continue;
+                    if ("Role".equals(keyName) && val != null) {
+                        roleLabel = val.toString();
+                    } else if ("TestTag".equals(keyName) && val != null) {
+                        testTag = val.toString();
+                    } else if (("Text".equals(keyName) || "EditableText".equals(keyName)) && val != null && text == null) {
+                        text = clipText(val.toString());
+                    } else if ("ContentDescription".equals(keyName) && val != null && desc == null) {
+                        desc = clipText(val.toString());
+                    } else if ("OnClick".equals(keyName)) {
+                        clickable = true;
+                    } else if ("Disabled".equals(keyName)) {
+                        enabled = false;
+                    } else if ("Selected".equals(keyName) || "ToggleableState".equals(keyName) || "StateDescription".equals(keyName)) {
+                        if (semMeta.length() > 0) semMeta.append(", ");
+                        semMeta.append(keyName).append('=').append(val);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+
+        if (!isFirstSibling) sb.append(',');
+        String cls = roleLabel != null && !roleLabel.isEmpty() ? "Compose:" + roleLabel : "Compose:Node";
+        sb.append('{');
+        MiniJson.appendKv(sb, "id", nodeId, false);
+        MiniJson.appendKv(sb, "cls", cls, true);
+        MiniJson.appendKvNullable(sb, "viewId", testTag, true);
+        MiniJson.appendKvInt(sb, "l", l, true);
+        MiniJson.appendKvInt(sb, "t", t, true);
+        MiniJson.appendKvInt(sb, "r", r, true);
+        MiniJson.appendKvInt(sb, "b", b, true);
+        MiniJson.appendKv(sb, "vis", (r > l && b > t) ? "VISIBLE" : "INVISIBLE", true);
+        MiniJson.appendKvNullable(sb, "text", text, true);
+        MiniJson.appendKvNullable(sb, "desc", desc, true);
+        MiniJson.appendKvBool(sb, "clickable", clickable, true);
+        MiniJson.appendKvBool(sb, "enabled", enabled, true);
+        MiniJson.appendKvBool(sb, "isCompose", true, true);
+        if (semMeta.length() > 0) {
+            MiniJson.appendKv(sb, "semantics", clipText(semMeta.toString()), true);
+        }
+        sb.append(",\"alpha\":1.0,\"pad\":[0,0,0,0],\"ch\":[");
+        try {
+            java.lang.reflect.Method chMethod = findNoArgMethod(node.getClass(), "getChildren");
+            Object childrenObj = chMethod != null ? chMethod.invoke(node) : null;
+            if (childrenObj instanceof java.util.List) {
+                java.util.List<?> children = (java.util.List<?>) childrenObj;
+                boolean first = true;
+                for (int i = 0; i < children.size() && budget[0] > 0; i++) {
+                    first = appendComposeNode(sb, children.get(i), nodeId + "." + i, offsetX, offsetY, depth + 1, budget, first);
+                }
+            }
+        } catch (Throwable ignored) {}
+        sb.append("]}");
+        return false;
+    }
+
+    private java.lang.reflect.Method findNoArgMethod(Class<?> cls, String name) {
+        Class<?> cur = cls;
+        while (cur != null && cur != Object.class) {
+            try {
+                java.lang.reflect.Method m = cur.getMethod(name);
+                m.setAccessible(true);
+                return m;
+            } catch (NoSuchMethodException ignored) {
+                cur = cur.getSuperclass();
+            } catch (Throwable ignored) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private float invokeFloatGetter(Object target, String name) throws Exception {
+        java.lang.reflect.Method m = target.getClass().getMethod(name);
+        Object res = m.invoke(target);
+        return (res instanceof Number) ? ((Number) res).floatValue() : 0f;
+    }
+
+    private String extractSemanticsKeyName(Object key) {
+        if (key == null) return null;
+        try {
+            java.lang.reflect.Method m = key.getClass().getMethod("getName");
+            Object res = m.invoke(key);
+            if (res != null) return res.toString();
+        } catch (Throwable ignored) {}
+        return key.toString();
+    }
+
+    private String clipText(String raw) {
+        if (raw == null) return null;
+        return raw.length() > 160 ? raw.substring(0, 160) + "…" : raw;
     }
 
     private void ensureChoreographerStarted() {

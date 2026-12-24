@@ -523,14 +523,38 @@ private fun LayoutInspectorBody(
     }
 
     val flatNodes = remember(rootNode) { flattenLayoutTree(rootNode) }
+    val composeCount = remember(flatNodes) { flatNodes.count { it.second.isCompose } }
+    val viewCount = flatNodes.size - composeCount
+    var filterMode by remember { mutableStateOf(0) } // 0=All, 1=Views, 2=Compose
+    val visibleNodes = remember(flatNodes, filterMode) {
+        when (filterMode) {
+            1 -> flatNodes.filter { !it.second.isCompose }
+            2 -> flatNodes.filter { it.second.isCompose }
+            else -> flatNodes
+        }
+    }
     var selectedNodeId by remember(rootNode) { mutableStateOf(rootNode.id) }
     val selected = flatNodes.firstOrNull { it.second.id == selectedNodeId }?.second ?: rootNode
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             InspectorPill("Capture Snapshot", selected = true) { onCapture() }
+            if (composeCount > 0) {
+                InspectorPill("All (${flatNodes.size})", selected = filterMode == 0) { filterMode = 0 }
+                InspectorPill("Views ($viewCount)", selected = filterMode == 1) { filterMode = 1 }
+                InspectorPill("Compose ($composeCount)", selected = filterMode == 2) { filterMode = 2 }
+            }
             Text(
-                "${snapshot.activityName} • ${snapshot.screenWidth}×${snapshot.screenHeight} (${flatNodes.size} views)",
+                buildString {
+                    append("${snapshot.activityName} • ${snapshot.screenWidth}×${snapshot.screenHeight}")
+                    append(" ($viewCount views")
+                    if (composeCount > 0) append(" · $composeCount compose")
+                    append(')')
+                },
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline,
             )
@@ -544,6 +568,7 @@ private fun LayoutInspectorBody(
                 val ratio = (snapshot.screenWidth.toFloat() / snapshot.screenHeight.coerceAtLeast(1).toFloat()).coerceIn(0.35f, 1.2f)
                 val fitHeightFirst = maxHeight.value * ratio <= maxWidth.value
                 val outlineCol = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+                val composeCol = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.72f)
                 val selectedCol = MaterialTheme.colorScheme.primary
                 Canvas(
                     Modifier
@@ -551,11 +576,11 @@ private fun LayoutInspectorBody(
                         .clip(RoundedCornerShape(Ca.radius.sm))
                         .background(MaterialTheme.colorScheme.surface)
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(Ca.radius.sm))
-                        .pointerInput(flatNodes, snapshot.screenWidth, snapshot.screenHeight) {
+                        .pointerInput(visibleNodes, snapshot.screenWidth, snapshot.screenHeight) {
                             detectTapGestures { offset ->
                                 val sx = size.width / snapshot.screenWidth.coerceAtLeast(1).toFloat()
                                 val sy = size.height / snapshot.screenHeight.coerceAtLeast(1).toFloat()
-                                val hit = flatNodes.asReversed().firstOrNull { (_, n) ->
+                                val hit = visibleNodes.asReversed().firstOrNull { (_, n) ->
                                     n.visibility == "VISIBLE" &&
                                         offset.x in (n.left * sx)..(n.right * sx) &&
                                         offset.y in (n.top * sy)..(n.bottom * sy)
@@ -566,7 +591,7 @@ private fun LayoutInspectorBody(
                 ) {
                     val sx = size.width / snapshot.screenWidth.coerceAtLeast(1).toFloat()
                     val sy = size.height / snapshot.screenHeight.coerceAtLeast(1).toFloat()
-                    for ((_, n) in flatNodes) {
+                    for ((_, n) in visibleNodes) {
                         if (n.visibility != "VISIBLE") continue
                         val l = n.left * sx
                         val t = n.top * sy
@@ -577,7 +602,7 @@ private fun LayoutInspectorBody(
                             drawRect(selectedCol.copy(alpha = 0.22f), topLeft = Offset(l, t), size = Size(w, h))
                             drawRect(selectedCol, topLeft = Offset(l, t), size = Size(w, h), style = Stroke(width = 2.dp.toPx()))
                         } else {
-                            drawRect(outlineCol, topLeft = Offset(l, t), size = Size(w, h), style = Stroke(width = 0.8.dp.toPx()))
+                            drawRect(if (n.isCompose) composeCol else outlineCol, topLeft = Offset(l, t), size = Size(w, h), style = Stroke(width = if (n.isCompose) 1.dp.toPx() else 0.8.dp.toPx()))
                         }
                     }
                 }
@@ -586,7 +611,7 @@ private fun LayoutInspectorBody(
             // Tree + Properties column
             Column(Modifier.weight(0.55f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 LazyColumn(Modifier.weight(0.58f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    items(flatNodes, key = { it.second.id }) { (depth, node) ->
+                    items(visibleNodes, key = { it.second.id }) { (depth, node) ->
                         val isSel = node.id == selected.id
                         Row(
                             Modifier.fillMaxWidth()
@@ -603,7 +628,11 @@ private fun LayoutInspectorBody(
                                     node.text?.let { append(" \"$it\"") }
                                 },
                                 style = Ide.type.codeSmall,
-                                color = if (isSel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                color = when {
+                                    isSel -> MaterialTheme.colorScheme.primary
+                                    node.isCompose -> MaterialTheme.colorScheme.tertiary
+                                    else -> MaterialTheme.colorScheme.onSurface
+                                },
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -620,12 +649,13 @@ private fun LayoutInspectorBody(
                     SelectionContainer {
                         Text(
                             buildString {
-                                appendLine("class: ${selected.className}${selected.viewId?.let { " (id/$it)" } ?: ""}")
+                                appendLine("class: ${selected.className}${if (selected.isCompose) " [Compose]" else ""}${selected.viewId?.let { " (id/tag: $it)" } ?: ""}")
                                 appendLine("bounds: [${selected.left}, ${selected.top}, ${selected.right}, ${selected.bottom}] (${selected.right - selected.left}×${selected.bottom - selected.top}px)")
                                 appendLine("vis=${selected.visibility} clickable=${selected.clickable} enabled=${selected.enabled} alpha=${selected.alpha}")
-                                if (selected.padding.size == 4) appendLine("padding: ${selected.padding}")
+                                if (selected.padding.size == 4 && !selected.isCompose) appendLine("padding: ${selected.padding}")
                                 selected.text?.let { appendLine("text: \"$it\"") }
                                 selected.contentDesc?.let { appendLine("contentDesc: \"$it\"") }
+                                selected.semantics?.let { appendLine("semantics: $it") }
                             }.trimEnd(),
                             style = Ide.type.codeSmall,
                             color = MaterialTheme.colorScheme.onSurface,

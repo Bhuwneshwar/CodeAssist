@@ -35,6 +35,14 @@ data class SavedAdbDevice(
     val tlsEnabled: Boolean = true,
 )
 
+data class ShizukuUiState(
+    val installed: Boolean = false,
+    val running: Boolean = false,
+    val permissionGranted: Boolean = false,
+    val serviceBound: Boolean = false,
+    val statusSummary: String = "Optional — install Shizuku for pairing-free silent installs",
+)
+
 data class AdbBridgeState(
     val status: AdbConnectionStatus = AdbConnectionStatus.DISCONNECTED,
     val connectedLabel: String? = null,
@@ -45,6 +53,7 @@ data class AdbBridgeState(
     val pairingBusy: Boolean = false,
     val lastError: String? = null,
     val lastStatusMessage: String? = null,
+    val shizuku: ShizukuUiState = ShizukuUiState(),
 )
 
 interface AdbStreamSession {
@@ -66,6 +75,8 @@ interface DeviceAdbBridge {
 
     fun setDiscovery(active: Boolean) = Unit
     fun setSilentInstallEnabled(enabled: Boolean) = Unit
+    fun refreshShizuku() = Unit
+    fun requestShizukuPermission() = Unit
 
     suspend fun pair(host: String, port: Int, pairingCode: String): Result<String> =
         Result.failure(UnsupportedOperationException("Wireless ADB pairing is not supported on this host."))

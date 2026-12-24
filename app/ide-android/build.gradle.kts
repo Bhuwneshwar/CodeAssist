@@ -1162,6 +1162,9 @@ dependencies {
     // Installs src/main/baseline-prof.txt (compiled into assets/dexopt/baseline.prof) on first launch when the
     // APK was not installed by Play, so sideloaded installs AOT-compile the startup and editing hot paths too.
     implementation(libs.androidx.profileinstaller)
+    // Optional official Shizuku API for ADB-pairing-free silent installs, quick tools, and shell commands.
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
     // The real-view preview runs a project's androidx.graphics.shapes as this copy instead of interpreting it
     // (VmViewFactory.hostShapes): Material's shape morphs are 11M interpreted instructions otherwise.
     implementation("androidx.graphics:graphics-shapes:1.0.1")

@@ -89,6 +89,7 @@ class ApkInstallerImpl(
             return@withContext handed
         }
         if (trySilentAdbInstall(apk, packageName, log)) return@withContext true
+        if (trySilentShizukuInstall(apk, packageName, log)) return@withContext true
         val pm = context.packageManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !pm.canRequestPackageInstalls()) {
             if (!requestInstallPermission(log)) return@withContext false
@@ -194,6 +195,22 @@ class ApkInstallerImpl(
             log("Wireless ADB unavailable (${err.message ?: "connection failed"}); using system installer…")
             false
         }
+    }
+
+    /** Attempts silent install + launch via Shizuku when enabled, running, and permitted. */
+    private fun trySilentShizukuInstall(apk: Path, packageName: String, log: (String) -> Unit): Boolean {
+        val enabled = adbStore?.load()?.silentInstallEnabled ?: true
+        if (!enabled) return false
+        if (!dev.ide.android.shizuku.ShizukuBridge.isReady(context)) return false
+        if (!dev.ide.android.shizuku.ShizukuBridge.installApk(context, apk, log)) return false
+        log("Installed $packageName via Shizuku.")
+        val extrasBundle = pendingExtras.remove(packageName)
+        if (!PackageLaunchBridge.forwardLaunch(packageName, extrasBundle)) {
+            if (!dev.ide.android.shizuku.ShizukuBridge.launchPackage(context, packageName)) {
+                launchInstalled(packageName, log)
+            }
+        }
+        return true
     }
 
     private fun bundleToMap(bundle: android.os.Bundle?): Map<String, Any> {

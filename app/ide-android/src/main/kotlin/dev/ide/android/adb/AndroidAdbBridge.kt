@@ -60,6 +60,13 @@ class AndroidAdbBridge(context: Context) : DeviceAdbBridge {
     private val _state = MutableStateFlow(buildUiState(store.load()))
     override val state: StateFlow<AdbBridgeState> = _state.asStateFlow()
 
+    init {
+        dev.ide.android.shizuku.ShizukuBridge.init(appContext)
+        dev.ide.android.shizuku.ShizukuBridge.addListener { shz ->
+            _state.update { it.copy(shizuku = shz) }
+        }
+    }
+
     private val _discoveryActive = MutableStateFlow(false)
     override val discoveryActive: StateFlow<Boolean> = _discoveryActive.asStateFlow()
 
@@ -74,6 +81,23 @@ class AndroidAdbBridge(context: Context) : DeviceAdbBridge {
     override fun setSilentInstallEnabled(enabled: Boolean) {
         val persisted = store.update { it.copy(silentInstallEnabled = enabled) }
         _state.update { buildUiState(persisted, it.status, it.pairingBusy, it.lastError, it.lastStatusMessage) }
+    }
+
+    override fun refreshShizuku() {
+        val shz = dev.ide.android.shizuku.ShizukuBridge.refresh(appContext)
+        _state.update { it.copy(shizuku = shz) }
+    }
+
+    override fun requestShizukuPermission() {
+        val requested = dev.ide.android.shizuku.ShizukuBridge.requestPermission()
+        if (!requested) {
+            _state.update {
+                it.copy(
+                    lastStatusMessage = "Start the Shizuku service first, then tap Grant Permission.",
+                    shizuku = dev.ide.android.shizuku.ShizukuBridge.refresh(appContext),
+                )
+            }
+        }
     }
 
     override suspend fun pair(host: String, port: Int, pairingCode: String): Result<String> = withContext(Dispatchers.IO) {
@@ -302,7 +326,12 @@ class AndroidAdbBridge(context: Context) : DeviceAdbBridge {
         }
         runCatching {
             val client = ensureClient()
-                ?: throw IllegalStateException("Wireless ADB is not connected.")
+            if (client == null) {
+                if (dev.ide.android.shizuku.ShizukuBridge.isReady(appContext)) {
+                    return@withContext dev.ide.android.shizuku.ShizukuBridge.runQuickAction(appContext, action, pkg, extra)
+                }
+                throw IllegalStateException("Wireless ADB is not connected (and Shizuku is not ready).")
+            }
             when (action) {
                 AdbQuickAction.LAUNCH_APP -> {
                     val msgs = mutableListOf<String>()
@@ -474,6 +503,7 @@ class AndroidAdbBridge(context: Context) : DeviceAdbBridge {
             pairingBusy = pairingBusy,
             lastError = lastError,
             lastStatusMessage = lastStatusMessage,
+            shizuku = dev.ide.android.shizuku.ShizukuBridge.currentState(),
         )
     }
 

@@ -252,6 +252,8 @@ class AndroidAppInspectorBridge(
         alpha = n.alpha,
         padding = n.padding,
         children = n.children.map(::toUiNode),
+        isCompose = n.isCompose,
+        semantics = n.semantics,
     )
 
     override suspend fun refreshNetwork() = withContext(Dispatchers.IO) {
