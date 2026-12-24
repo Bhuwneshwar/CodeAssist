@@ -1014,8 +1014,8 @@ internal class BuildService(private val ctx: EngineContext) : Disposable, BuildC
                     )
                     unresolvedBlocker(module)?.let { return fail(it) }
                     val installer = ctx.apkInstaller?.takeIf { it.runsInstrumentation } ?: return fail(
-                        "Instrumented tests (androidTest) run on a phone or emulator over adb, from the desktop IDE. " +
-                            "Here, run the module's local tests (Test ${module.name})."
+                        "Instrumented tests (androidTest) require an active ADB connection. " +
+                            "Pair a device in Wireless ADB and re-run, or run the module's local tests (Test ${module.name})."
                     )
                     val android = androidBuild ?: return fail("Android SDK not found.")
                     val facet = module.facets.get(AndroidFacet.KEY)

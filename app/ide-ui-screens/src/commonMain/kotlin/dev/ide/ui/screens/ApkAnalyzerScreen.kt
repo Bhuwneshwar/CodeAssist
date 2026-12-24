@@ -70,6 +70,15 @@ private enum class ApkAnalyzerTab(val label: String) {
     Overview("Overview"),
     Files("Files"),
     Manifest("Manifest"),
+    Diff("Diff"),
+}
+
+private enum class ApkDiffFilter(val label: String) {
+    Changes("Changes"),
+    Added("Added"),
+    Removed("Removed"),
+    Grown("Grown"),
+    Shrunk("Shrunk"),
 }
 
 /**
@@ -261,6 +270,15 @@ fun ApkAnalyzerScreen(
                 ApkAnalyzerTab.Overview -> ApkOverviewTab(data)
                 ApkAnalyzerTab.Files -> ApkFilesTab(data)
                 ApkAnalyzerTab.Manifest -> ApkManifestTab(data)
+                ApkAnalyzerTab.Diff -> ApkDiffTab(
+                    target = data,
+                    availableApks = availableApks,
+                    backend = backend,
+                    fileActions = fileActions,
+                    onApkDiscovered = { picked ->
+                        if (picked !in availableApks) availableApks = listOf(picked) + availableApks
+                    },
+                )
             }
         }
     }
@@ -442,6 +460,297 @@ private fun ApkManifestTab(data: ApkAnalysisUi) {
             }
         }
     }
+}
+
+@Composable
+private fun ApkDiffTab(
+    target: ApkAnalysisUi,
+    availableApks: List<String>,
+    backend: IdeBackend,
+    fileActions: FileActions,
+    onApkDiscovered: (String) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val candidates = remember(availableApks, target.filePath) {
+        availableApks.filter { it != target.filePath }
+    }
+    var basePath by remember(target.filePath, candidates) {
+        mutableStateOf(candidates.firstOrNull())
+    }
+    var baseAnalysis by remember { mutableStateOf<ApkAnalysisUi?>(null) }
+    var loadingBase by remember { mutableStateOf(false) }
+    var pickerOpen by remember { mutableStateOf(false) }
+    var filter by remember { mutableStateOf(ApkDiffFilter.Changes) }
+    var query by remember { mutableStateOf("") }
+
+    fun loadBase(path: String) {
+        basePath = path
+        loadingBase = true
+        scope.launch {
+            baseAnalysis = runCatching { backend.build.analyzeApk(path) }.getOrNull()
+            loadingBase = false
+        }
+    }
+
+    LaunchedEffect(basePath) {
+        val p = basePath
+        if (p != null && baseAnalysis?.filePath != p) {
+            loadBase(p)
+        }
+    }
+
+    val diff = remember(baseAnalysis, target) {
+        val b = baseAnalysis
+        if (b != null && b.error == null) diffApks(b, target) else null
+    }
+
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(Modifier.weight(1f)) {
+                val baseLabel = basePath?.substringAfterLast('/')?.substringAfterLast('\\')
+                    ?: "Pick baseline APK…"
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(Ca.radius.control))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(Ca.radius.control))
+                        .clickable(enabled = candidates.isNotEmpty()) { pickerOpen = true }
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("Old:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    Text(
+                        baseLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (candidates.isNotEmpty()) {
+                        Icon(CaIcons.caretDown, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.outline)
+                    }
+                }
+                DropdownMenu(expanded = pickerOpen, onDismissRequest = { pickerOpen = false }) {
+                    candidates.forEach { apk ->
+                        DropdownMenuItem(
+                            text = { Text(apk.substringAfterLast('/').substringAfterLast('\\'), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            onClick = { pickerOpen = false; loadBase(apk) },
+                        )
+                    }
+                }
+            }
+            if (fileActions.canPickFile) {
+                ApkPillButton("Pick Old", CaIcons.folderOpen, accent = false) {
+                    fileActions.pickFile(listOf("apk")) { picked ->
+                        if (picked != null) {
+                            onApkDiscovered(picked)
+                            loadBase(picked)
+                        }
+                    }
+                }
+            }
+        }
+
+        if (loadingBase) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(Modifier.size(26.dp))
+            }
+            return
+        }
+
+        val err = baseAnalysis?.error
+        if (err != null) {
+            Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(Ca.radius.md)) {
+                Text(err, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(12.dp))
+            }
+            return
+        }
+
+        if (diff == null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(
+                    "Pick another APK to compare archive size, DEX method counts, and every changed entry.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(20.dp),
+                )
+            }
+            return
+        }
+
+        val q = query.trim()
+        val filteredEntries = remember(diff.entries, filter, q) {
+            diff.entries.filter { e ->
+                val matchesFilter = when (filter) {
+                    ApkDiffFilter.Changes -> e.kind != ApkDiffKind.UNCHANGED
+                    ApkDiffFilter.Added -> e.kind == ApkDiffKind.ADDED
+                    ApkDiffFilter.Removed -> e.kind == ApkDiffKind.REMOVED
+                    ApkDiffFilter.Grown -> e.deltaBytes > 0L
+                    ApkDiffFilter.Shrunk -> e.deltaBytes < 0L
+                }
+                matchesFilter && (q.isEmpty() || e.path.contains(q, ignoreCase = true))
+            }
+        }
+
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item(key = "summary") {
+                SectionCard("Delta Summary") {
+                    val deltaColor = sizeDeltaColor(diff.fileDeltaBytes)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "${formatBytes(diff.baseFileBytes)} → ${formatBytes(diff.targetFileBytes)}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                "Unpacked: ${formatSignedBytes(diff.unpackedDeltaBytes)} (${formatPercentDelta(diff.baseUnpackedBytes, diff.targetUnpackedBytes)})",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Chip(
+                            "${formatSignedBytes(diff.fileDeltaBytes)} (${formatPercentDelta(diff.baseFileBytes, diff.targetFileBytes)})",
+                            fill = deltaColor.copy(alpha = 0.16f),
+                            textColor = deltaColor,
+                        )
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Chip("+${diff.addedCount} added", fill = Ide.colors.run.copy(alpha = 0.14f), textColor = Ide.colors.run)
+                        Chip("-${diff.removedCount} removed", fill = MaterialTheme.colorScheme.error.copy(alpha = 0.14f), textColor = MaterialTheme.colorScheme.error)
+                        Chip("~${diff.modifiedCount} modified", fill = Ide.colors.warning.copy(alpha = 0.14f), textColor = Ide.colors.warning)
+                    }
+                }
+            }
+
+            if (diff.categoryDeltas.isNotEmpty()) {
+                item(key = "cat-deltas") {
+                    SectionCard("By Category") {
+                        diff.categoryDeltas.forEach { cd ->
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(categoryLabel(cd.category), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                                Text(
+                                    "${formatSignedBytes(cd.deltaBytes)} (${formatPercentDelta(cd.baseBytes, cd.targetBytes)})",
+                                    style = Ide.type.codeSmall,
+                                    color = sizeDeltaColor(cd.deltaBytes),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (diff.dexDeltas.isNotEmpty()) {
+                item(key = "dex-deltas") {
+                    SectionCard("DEX Method Impact") {
+                        diff.dexDeltas.forEach { dd ->
+                            val mSign = if (dd.deltaMethods > 0) "+" else ""
+                            val cSign = if (dd.deltaClasses > 0) "+" else ""
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(dd.name, style = Ide.type.codeSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                                Text(
+                                    "${formatSignedBytes(dd.deltaBytes)} · $mSign${dd.deltaMethods} m · $cSign${dd.deltaClasses} c",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = sizeDeltaColor(dd.deltaBytes),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            item(key = "filters") {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(Ca.radius.control))
+                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(Ca.radius.control))
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(CaIcons.search, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
+                        Box(Modifier.weight(1f)) {
+                            if (query.isEmpty()) Text("Filter changed entries…", color = MaterialTheme.colorScheme.outline, style = MaterialTheme.typography.bodyMedium)
+                            BasicTextField(
+                                value = query,
+                                onValueChange = { query = it },
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        if (query.isNotEmpty()) {
+                            Icon(CaIcons.close, "Clear", Modifier.size(15.dp).clickable { query = "" }, tint = MaterialTheme.colorScheme.outline)
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ApkDiffFilter.entries.forEach { f ->
+                            FilterChipPill(f.label, filter == f) { filter = f }
+                        }
+                    }
+                }
+            }
+
+            if (filteredEntries.isEmpty()) {
+                item(key = "empty") {
+                    Text(
+                        "No entries match this filter.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.padding(12.dp),
+                    )
+                }
+            } else {
+                items(filteredEntries, key = { it.path }) { entry ->
+                    val prefix = when (entry.kind) {
+                        ApkDiffKind.ADDED -> "+"
+                        ApkDiffKind.REMOVED -> "-"
+                        ApkDiffKind.MODIFIED -> "~"
+                        ApkDiffKind.UNCHANGED -> "="
+                    }
+                    val dc = sizeDeltaColor(entry.deltaBytes)
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(Ca.radius.sm))
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(prefix, style = Ide.type.codeSmall, fontWeight = FontWeight.Bold, color = dc)
+                        Text(
+                            entry.path,
+                            style = Ide.type.codeSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            formatSignedBytes(entry.deltaBytes),
+                            style = Ide.type.codeSmall,
+                            color = dc,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun sizeDeltaColor(deltaBytes: Long): Color = when {
+    deltaBytes > 0L -> MaterialTheme.colorScheme.error
+    deltaBytes < 0L -> Ide.colors.run
+    else -> MaterialTheme.colorScheme.outline
 }
 
 @Composable

@@ -330,7 +330,7 @@ fun BuildConsole(
                 // console's own chrome (tabs, filters, header) stays mirrored with the rest of the app.
                 BuildTab.Problems -> LtrContent { Box(Modifier.chromePadding()) { ProblemsTab(buildState.diagnostics, onOpenDiagnostic) } }
                 BuildTab.Log -> LtrContent { LogTab(buildState.log, running) }
-                BuildTab.Steps -> Box(Modifier.chromePadding()) { StepsTab(buildState.steps) }
+                BuildTab.Steps -> Box(Modifier.chromePadding()) { StepsTab(buildState.steps, buildState.elapsedMs) }
                 BuildTab.Logcat -> LtrContent { LogcatTab(appLog) { backend?.build?.clearAppLog() } }
                 BuildTab.Crashes -> LtrContent {
                     Box(Modifier.chromePadding()) {
@@ -1596,14 +1596,15 @@ private fun renderLogcatLineForCopy(line: AppLogLineUi): String = buildString {
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun StepsTab(steps: List<BuildStepUi>) {
+private fun StepsTab(steps: List<BuildStepUi>, wallClockMs: Long = 0L) {
     if (steps.isEmpty()) {
         EmptyState(stringResource(Res.string.buildc_no_steps), Modifier.fillMaxSize())
         return
     }
     var sortSlowest by remember { mutableStateOf(false) }
     var executedOnly by remember { mutableStateOf(false) }
-    val summary = remember(steps) { buildAnalyzerSummary(steps) }
+    var showWaterfall by remember { mutableStateOf(false) }
+    val report = remember(steps, wallClockMs) { analyzeBuildSteps(steps, wallClockMs) }
     val displayed = remember(steps, sortSlowest, executedOnly) {
         val filtered = if (executedOnly) {
             steps.filter { it.status == StepStatus.Done || it.status == StepStatus.Failed || it.status == StepStatus.Running }
@@ -1612,7 +1613,7 @@ private fun StepsTab(steps: List<BuildStepUi>) {
     }
     // Open on the step that is running, not the top of a long task graph: the list starts there on its first
     // frame (the tab is composed fresh each time it is selected), then follows each new running step.
-    val anchor = if (!sortSlowest && !executedOnly) runningStepAnchor(displayed) else null
+    val anchor = if (!showWaterfall && !sortSlowest && !executedOnly) runningStepAnchor(displayed) else null
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = anchor ?: 0)
     val runningIndex by rememberUpdatedState(displayed.indexOfFirst { it.status == StepStatus.Running })
     // Cleared when the user scrolls the running step out of view, so following never fights their reading;
@@ -1632,66 +1633,36 @@ private fun StepsTab(steps: List<BuildStepUi>) {
     }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         BuildAnalyzerHeader(
-            summary = summary,
+            report = report,
             sortSlowest = sortSlowest,
             executedOnly = executedOnly,
+            showWaterfall = showWaterfall,
             onToggleSort = { sortSlowest = !sortSlowest },
             onToggleExecuted = { executedOnly = !executedOnly },
+            onToggleWaterfall = { showWaterfall = !showWaterfall },
         )
-        // Per-row selection (see LogColumn): keeps a scrolled-off selected step from crashing the outer
-        // SelectionManager with a stale selectable id. Whole-list copy is the tab's Copy button.
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            // Keyed by content (see LogColumn): a running step's status changes while it may be selected.
-            items(displayed) { key(it) { SelectionContainer { StepRow(it, summary.maxDurationMs) } } }
+        if (showWaterfall) {
+            BuildAnalyzerWaterfallView(report, Modifier.weight(1f).fillMaxWidth())
+        } else {
+            // Per-row selection (see LogColumn): keeps a scrolled-off selected step from crashing the outer
+            // SelectionManager with a stale selectable id. Whole-list copy is the tab's Copy button.
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                // Keyed by content (see LogColumn): a running step's status changes while it may be selected.
+                items(displayed) { key(it) { SelectionContainer { StepRow(it, report.maxDurationMs) } } }
+            }
         }
     }
-}
-
-private data class BuildAnalyzerSummary(
-    val executed: Int,
-    val cached: Int,
-    val skipped: Int,
-    val failed: Int,
-    val totalDurationMs: Long,
-    val maxDurationMs: Long,
-) {
-    val cacheHitPercent: Int
-        get() {
-            val actionable = executed + cached
-            return if (actionable == 0) 0 else (cached * 100) / actionable
-        }
-}
-
-private fun buildAnalyzerSummary(steps: List<BuildStepUi>): BuildAnalyzerSummary {
-    var executed = 0
-    var cached = 0
-    var skipped = 0
-    var failed = 0
-    var totalMs = 0L
-    var maxMs = 0L
-    for (s in steps) {
-        when (s.status) {
-            StepStatus.Done -> executed++
-            StepStatus.UpToDate -> cached++
-            StepStatus.NoSource, StepStatus.Skipped -> skipped++
-            StepStatus.Failed -> failed++
-            StepStatus.Pending, StepStatus.Running -> {}
-        }
-        if (s.durationMs > 0L) {
-            totalMs += s.durationMs
-            if (s.durationMs > maxMs) maxMs = s.durationMs
-        }
-    }
-    return BuildAnalyzerSummary(executed, cached, skipped, failed, totalMs, maxMs)
 }
 
 @Composable
 private fun BuildAnalyzerHeader(
-    summary: BuildAnalyzerSummary,
+    report: BuildAnalyzerReport,
     sortSlowest: Boolean,
     executedOnly: Boolean,
+    showWaterfall: Boolean,
     onToggleSort: () -> Unit,
     onToggleExecuted: () -> Unit,
+    onToggleWaterfall: () -> Unit,
 ) {
     Row(
         Modifier.fillMaxWidth()
@@ -1702,11 +1673,11 @@ private fun BuildAnalyzerHeader(
     ) {
         Text(
             buildString {
-                append("${summary.executed} ran")
-                if (summary.cached > 0) append(" · ${summary.cached} cached (${summary.cacheHitPercent}%)")
-                if (summary.skipped > 0) append(" · ${summary.skipped} skipped")
-                if (summary.failed > 0) append(" · ${summary.failed} failed")
-                if (summary.totalDurationMs > 0L) append(" · ${formatStepDuration(summary.totalDurationMs)}")
+                append("${report.executed} ran")
+                if (report.cached > 0) append(" · ${report.cached} cached (${report.cacheHitPercent}%)")
+                if (report.skipped > 0) append(" · ${report.skipped} skipped")
+                if (report.failed > 0) append(" · ${report.failed} failed")
+                if (report.sumDurationMs > 0L) append(" · ${formatAnalyzerDuration(report.sumDurationMs)}")
             },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall,
@@ -1714,16 +1685,190 @@ private fun BuildAnalyzerHeader(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        ConsoleChip(if (sortSlowest) "Slowest" else "Order", sortSlowest, onToggleSort)
-        ConsoleChip("Ran", executedOnly, onToggleExecuted)
+        ConsoleChip("Waterfall", showWaterfall, onToggleWaterfall)
+        if (!showWaterfall) {
+            ConsoleChip(if (sortSlowest) "Slowest" else "Order", sortSlowest, onToggleSort)
+            ConsoleChip("Ran", executedOnly, onToggleExecuted)
+        }
     }
 }
 
-private fun formatStepDuration(ms: Long): String = when {
-    ms < 1_000L -> "${ms}ms"
-    ms < 60_000L -> "${ms / 1000}.${((ms % 1000) / 100)}s"
-    else -> "${ms / 60_000}m ${(ms % 60_000) / 1000}s"
+@Composable
+private fun BuildAnalyzerWaterfallView(report: BuildAnalyzerReport, modifier: Modifier = Modifier) {
+    LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        item(key = "metrics") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                AnalyzerStatBox("Wall", formatAnalyzerDuration(report.wallClockMs), Modifier.weight(1f))
+                AnalyzerStatBox("Task Sum", formatAnalyzerDuration(report.sumDurationMs), Modifier.weight(1f))
+                AnalyzerStatBox("Cache", "${report.cacheHitPercent}%", Modifier.weight(1f))
+                val parText = "${(report.parallelismFactor * 10).toInt() / 10}.${(report.parallelismFactor * 10).toInt() % 10}x"
+                AnalyzerStatBox("Parallel", parText, Modifier.weight(1f))
+            }
+        }
+        if (report.warnings.isNotEmpty()) {
+            item(key = "warnings") {
+                Column(
+                    Modifier.fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(Ca.radius.sm))
+                        .border(1.dp, Ide.colors.warning.copy(alpha = 0.45f), RoundedCornerShape(Ca.radius.sm))
+                        .padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        "Bottlenecks & Insights",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Ide.colors.warning,
+                    )
+                    report.warnings.forEach { w ->
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(
+                                w.title,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = if (w.severity == BuildWarningSeverity.WARNING) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                w.detail,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        if (report.categories.isNotEmpty()) {
+            item(key = "categories") {
+                Column(
+                    Modifier.fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(Ca.radius.sm))
+                        .padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Text(
+                        "By Phase",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    report.categories.forEach { cat ->
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Box(Modifier.size(8.dp).background(taskCategoryColor(cat.category), RoundedCornerShape(2.dp)))
+                            Text(
+                                "${cat.category.label} (${cat.executedCount}/${cat.taskCount})",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.width(108.dp),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Box(
+                                Modifier.weight(1f).height(6.dp)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(Ca.radius.pill))
+                            ) {
+                                val frac = (cat.sharePercent / 100f).coerceIn(if (cat.totalDurationMs > 0L) 0.03f else 0f, 1f)
+                                if (frac > 0f) {
+                                    Box(
+                                        Modifier.fillMaxWidth(frac).height(6.dp)
+                                            .background(taskCategoryColor(cat.category), RoundedCornerShape(Ca.radius.pill))
+                                    )
+                                }
+                            }
+                            Text(
+                                "${formatAnalyzerDuration(cat.totalDurationMs)} (${cat.sharePercent}%)",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.width(84.dp),
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        if (report.waterfall.isNotEmpty()) {
+            item(key = "waterfall-title") {
+                Text(
+                    "Task Waterfall (${report.waterfall.size} slowest)",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+            items(report.waterfall, key = { it.step.name }) { entry ->
+                val color = if (entry.step.status == StepStatus.Failed) MaterialTheme.colorScheme.error else taskCategoryColor(entry.category)
+                Column(
+                    Modifier.fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(Ca.radius.sm))
+                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Box(Modifier.size(7.dp).background(color, RoundedCornerShape(2.dp)))
+                        Text(
+                            entry.step.name.replace(":", ":\u200B"),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            "${formatAnalyzerDuration(entry.step.durationMs)} · ${entry.sharePercent}%",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (entry.barFraction > 0f) {
+                        Box(
+                            Modifier.fillMaxWidth().height(5.dp)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(Ca.radius.pill))
+                        ) {
+                            Box(
+                                Modifier.fillMaxWidth(entry.barFraction).height(5.dp)
+                                    .background(color, RoundedCornerShape(Ca.radius.pill))
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
+
+@Composable
+private fun AnalyzerStatBox(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(Ca.radius.sm))
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+        Text(value, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+    }
+}
+
+@Composable
+private fun taskCategoryColor(category: BuildTaskCategory): Color = when (category) {
+    BuildTaskCategory.COMPILE -> MaterialTheme.colorScheme.primary
+    BuildTaskCategory.DEX_R8 -> Ide.colors.warning
+    BuildTaskCategory.RESOURCES -> Ide.colors.run
+    BuildTaskCategory.PACKAGING -> MaterialTheme.colorScheme.tertiary
+    BuildTaskCategory.TEST -> MaterialTheme.colorScheme.secondary
+    BuildTaskCategory.OTHER -> MaterialTheme.colorScheme.outline
+}
+
+private fun formatStepDuration(ms: Long): String = formatAnalyzerDuration(ms)
 
 /**
  * The index the Steps list scrolls to so the running step is in view: the first running step (the earliest of

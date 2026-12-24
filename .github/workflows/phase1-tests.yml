@@ -61,9 +61,11 @@ jobs:
             app/ide-core/build/test-results/test/TEST-*.xml \
             lang/lang-java/build/test-results/test/TEST-*JavaGenerateActionsTest.xml \
             lang/lang-java/build/test-results/test/TEST-*JavaPhase5ActionsTest.xml \
+            lang/lang-java/build/test-results/test/TEST-*JavaWave1ActionsTest.xml \
             lang/lang-kotlin/build/test-results/jvmTest/TEST-*KotlinEditorActionsTest.xml \
             lang/lang-kotlin/build/test-results/jvmTest/TEST-*KotlinPhase5ActionsTest.xml \
             app/ide-ui-screens/build/test-results/desktopTest/TEST-*MoreMenuActionTest.xml \
+            app/ide-ui-screens/build/test-results/desktopTest/TEST-*ApkDiffModelTest.xml \
             app/ide-ui-screens/build/test-results/desktopTest/TEST-*NavGraphModelTest.xml \
             app/ide-ui-screens/build/test-results/desktopTest/TEST-*TranslationsModelTest.xml \
             app/ide-ui-screens/build/test-results/desktopTest/TEST-*InspectCodeModelTest.xml \
@@ -73,6 +75,7 @@ jobs:
             app/ide-ui-screens/build/test-results/desktopTest/TEST-*PointerInputModeTest.xml \
             app/ide-ui-components/build/test-results/desktopTest/TEST-*ExtRegistryTest.xml \
             app/ide-ui-components/build/test-results/desktopTest/TEST-*RunningStepAnchorTest.xml \
+            app/ide-ui-components/build/test-results/desktopTest/TEST-*BuildAnalyzerModelTest.xml \
             app/ide-ui-components/build/test-results/desktopTest/TEST-*CrashBridgeModelTest.xml; do
             if [ -f "$f" ]; then
               echo "=== $f ==="
