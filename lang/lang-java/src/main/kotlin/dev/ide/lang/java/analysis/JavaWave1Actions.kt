@@ -154,7 +154,9 @@ internal class JavaExtractVariableActionProvider : ActionProvider {
         while (p != null && p !is PsiStatement) {
             if (p is PsiConditionalExpression && p.condition != cur) return true
             if (p is PsiBinaryExpression && p.rOperand == cur && p.operationSign.text in setOf("&&", "||")) return true
-            if (p is PsiPolyadicExpression && p.operationSign.text in setOf("&&", "||") && p.operands.firstOrNull() != cur) return true
+            if (p is PsiPolyadicExpression && cur is PsiExpression && p.operands.firstOrNull() != cur &&
+                p.getTokenBeforeOperand(cur)?.text in setOf("&&", "||")
+            ) return true
             cur = p
             p = p.parent
         }
