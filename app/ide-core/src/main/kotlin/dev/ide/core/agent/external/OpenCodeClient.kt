@@ -62,7 +62,7 @@ class OpenCodeClient(
         }
     }
 
-    fun createSession(title: String = "RebyB Code Assist"): Result<Session> = runCatching {
+    fun createSession(title: String = "Androb Studio"): Result<Session> = runCatching {
         val payload = buildJsonObject {
             if (title.isNotBlank()) put("title", title.trim())
         }.toString()

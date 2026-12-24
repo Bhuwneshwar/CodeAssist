@@ -191,7 +191,7 @@ public final class IdeCrashActivity extends Activity {
             root.addView(row);
 
             TextView hint = new TextView(this);
-            hint.setText("Debug-only crash screen from RebyB Code Assist (no ADB required).");
+            hint.setText("Debug-only crash screen from Androb Studio (no ADB required).");
             hint.setTextColor(Color.parseColor("#6B7280"));
             hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             hint.setGravity(Gravity.CENTER);
@@ -219,7 +219,7 @@ public final class IdeCrashActivity extends Activity {
             openIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             startActivity(openIntent);
         } catch (Throwable t) {
-            Toast.makeText(this, "Could not open RebyB Code Assist", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Could not open Androb Studio", Toast.LENGTH_SHORT).show();
         }
     }
 

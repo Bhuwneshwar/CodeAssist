@@ -159,7 +159,7 @@ class AndroidExternalAgentBridge(
         }
         val client = OpenCodeClient(baseUrl, password)
         val activeSession = sessionId.trim().ifBlank {
-            val created = client.createSession("RebyB Code Assist")
+            val created = client.createSession("Androb Studio")
             if (created.isFailure) {
                 _state.update { it.copy(busy = false, errorMessage = "Session error: ${created.exceptionOrNull()?.message}") }
                 return@withContext

@@ -45,7 +45,7 @@ interface ExternalAgentBridge {
     fun refreshStatus() {}
     suspend fun checkOpenCode(baseUrl: String, password: String = "") {}
     suspend fun refreshOpenCodeSessions(baseUrl: String, password: String = "") {}
-    suspend fun createOpenCodeSession(baseUrl: String, password: String = "", title: String = "RebyB Code Assist") {}
+    suspend fun createOpenCodeSession(baseUrl: String, password: String = "", title: String = "Androb Studio") {}
     suspend fun selectOpenCodeSession(baseUrl: String, password: String = "", sessionId: String) {}
     suspend fun sendOpenCodePrompt(baseUrl: String, password: String = "", sessionId: String, prompt: String) {}
     suspend fun abortOpenCode(baseUrl: String, password: String = "", sessionId: String) {}

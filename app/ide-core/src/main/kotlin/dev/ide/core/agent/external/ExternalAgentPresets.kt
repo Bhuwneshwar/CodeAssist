@@ -10,7 +10,7 @@ import kotlinx.serialization.json.putJsonObject
 
 /**
  * Pure-JVM configuration and command preset generators for connecting **OpenCode** and **Google Antigravity**
- * to RebyB Code Assist through official, documented, ban-safe protocols only (MCP Streamable HTTP / Relay /
+ * to Androb Studio through official, documented, ban-safe protocols only (MCP Streamable HTTP / Relay /
  * stdio, `opencode serve` HTTP API, and CLI launchers via Termux `RUN_COMMAND`).
  */
 object ExternalAgentPresets {
@@ -111,7 +111,7 @@ object ExternalAgentPresets {
         append("pkg update -y && pkg install -y nodejs-lts curl\n")
         append("npm install -g @opencode/cli || curl -fsSL https://opencode.ai/v2/install | bash\n")
         append("opencode --version || true\n")
-        append("echo 'Done! Return to RebyB Code Assist -> External AI Agents.'\n")
+        append("echo 'Done! Return to Androb Studio -> External AI Agents.'\n")
     }
 
     /** Shell script to launch `opencode serve` locally in Termux with optional Basic Auth password. */

@@ -11,7 +11,7 @@ import dev.ide.core.applog.CrashStackParser
 /**
  * Read-only crash inspection tools (`list_crashes`, `get_crash_detail`) shared by the built-in agent and the
  * embedded MCP server, so **OpenCode** and **Google Antigravity** can inspect Zero-ADB debug app crashes, ANRs,
- * ExitInfo reports, and grouped non-fatals directly from RebyB Code Assist.
+ * ExitInfo reports, and grouped non-fatals directly from Androb Studio.
  */
 internal object CrashTools {
 
