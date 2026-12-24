@@ -160,7 +160,7 @@ class AdbKeyManager(private val adbDir: Path) {
             val now = System.currentTimeMillis()
             val notBefore = Date(now - 24L * 60 * 60 * 1000)
             val notAfter = Date(now + 10L * 365 * 24 * 60 * 60 * 1000)
-            val subject = X500Name("CN=Androb Studio ADB")
+            val subject = X500Name("CN=Androm Studio ADB")
             val serial = BigInteger(64, SecureRandom()).abs().max(BigInteger.ONE)
             val builder = JcaX509v3CertificateBuilder(subject, serial, notBefore, notAfter, subject, kp.public)
             val signer = JcaContentSignerBuilder("SHA256withRSA").setProvider(bc).build(kp.private)

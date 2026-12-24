@@ -154,7 +154,7 @@ fun ExternalAgentsScreen(
                                     scope.launch { bridge.checkOpenCode(ocUrl, ocPassword) }
                                 }
                                 AgentPill("New Session", CaIcons.sparkle) {
-                                    scope.launch { bridge.createOpenCodeSession(ocUrl, ocPassword, "Androb Studio") }
+                                    scope.launch { bridge.createOpenCodeSession(ocUrl, ocPassword, "Androm Studio") }
                                 }
                                 AgentPill("Start in Termux", CaIcons.terminal) {
                                     bridge.launchInTermux(bridge.buildOpenCodeServeCommand(4096, ocPassword), background = false)

@@ -218,7 +218,7 @@ fun AppInspectorContent(
             ) {
                 if (!bridge.supported) {
                     Text(
-                        "App Inspector runs on Android against debug builds built by Androb Studio.",
+                        "App Inspector runs on Android against debug builds built by Androm Studio.",
                         style = Ide.type.codeSmall,
                         color = MaterialTheme.colorScheme.outline,
                     )

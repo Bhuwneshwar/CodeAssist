@@ -152,7 +152,7 @@ object TermuxGradleBridge {
         return buildString {
             append("#!/data/data/com.termux/files/usr/bin/bash\n")
             append("set -e\n")
-            append("echo '=== Androb Studio: Termux/Proot Gradle Setup ==='\n")
+            append("echo '=== Androm Studio: Termux/Proot Gradle Setup ==='\n")
             append("echo 'Tip: enable allow-external-apps = true in ~/.termux/termux.properties'\n")
             append("termux-setup-storage || true\n")
             append("pkg update -y\n")
@@ -172,7 +172,7 @@ object TermuxGradleBridge {
             }
             append("java -version || true\n")
             append("gradle --version || true\n")
-            append("echo 'Setup complete. Return to Androb Studio and tap Run.'\n")
+            append("echo 'Setup complete. Return to Androm Studio and tap Run.'\n")
         }
     }
 
@@ -188,7 +188,7 @@ object TermuxGradleBridge {
         return buildString {
             append("#!/data/data/com.termux/files/usr/bin/bash\n")
             append("set -e\n")
-            append("echo '=== Androb Studio: Termux/Proot NDK (clang + cmake) Setup ==='\n")
+            append("echo '=== Androm Studio: Termux/Proot NDK (clang + cmake) Setup ==='\n")
             append("termux-setup-storage || true\n")
             append("pkg update -y\n")
             if (mode == Mode.PROOT) {
