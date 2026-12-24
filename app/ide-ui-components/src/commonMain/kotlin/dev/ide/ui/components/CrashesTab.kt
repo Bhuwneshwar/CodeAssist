@@ -495,10 +495,12 @@ private fun StackFrameRow(
         val loc = frame.fileName?.let { f -> if (frame.lineNumber > 0) "$f:${frame.lineNumber}" else f }
         Text(
             text = buildString {
-                if (frame.className != null && frame.methodName != null) {
-                    append(frame.className.substringAfterLast('.'))
+                val cls = frame.className
+                val mth = frame.methodName
+                if (cls != null && mth != null) {
+                    append(cls.substringAfterLast('.'))
                     append('.')
-                    append(frame.methodName)
+                    append(mth)
                 } else {
                     append(frame.raw)
                 }

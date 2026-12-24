@@ -48,6 +48,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -268,8 +269,9 @@ fun BuildConsole(
         if (indexStatus.building) Box(Modifier.chromePadding()) { IndexingSection(indexStatus) }
         val crashBanner = crashState.bannerCrash
         if (crashBanner != null && (tab != BuildTab.Crashes || activePluginTab != null)) {
-            val resolvedTop = remember(crashBanner.id, crashBanner.topProjectFrame) {
-                val f = crashBanner.topProjectFrame ?: return@remember null
+            val topFrame = crashBanner.topProjectFrame
+            val resolvedTop = remember(crashBanner.id, topFrame) {
+                val f = topFrame ?: return@remember null
                 crashBridge.resolveSourcePath(f.className, f.fileName)
             }
             Box(Modifier.chromePadding()) {
@@ -281,8 +283,8 @@ fun BuildConsole(
                         crashBridge.markAllSeen()
                     },
                     onDismiss = { crashBridge.dismissBanner() },
-                    onOpenLocation = if (resolvedTop != null && crashBanner.topProjectFrame != null && onOpenCrashLocation != null) {
-                        { onOpenCrashLocation(resolvedTop, crashBanner.topProjectFrame!!.lineNumber.coerceAtLeast(1)) }
+                    onOpenLocation = if (resolvedTop != null && topFrame != null && onOpenCrashLocation != null) {
+                        { onOpenCrashLocation(resolvedTop, topFrame.lineNumber.coerceAtLeast(1)) }
                     } else null,
                 )
             }
@@ -1054,7 +1056,7 @@ private fun LogTab(log: List<BuildLogLine>, running: Boolean) {
             }
             if (log.isNotEmpty()) {
                 CopyButton(
-                    stringResource(BuildTab.Log.label),
+                    stringResource(Res.string.buildc_tab_log),
                     provide = { log.joinToString("\n", transform = ::renderLogForCopy) },
                     boxSize = 30,
                 )
