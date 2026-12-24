@@ -33,6 +33,15 @@ class AppLogSinkService : Service() {
                 if (frames.isNotEmpty()) AppLogSinkRegistry.active?.acceptFrames(frames)
                 return true // oneway transaction — no reply
             }
+            if (code == AppLogWire.TXN_SUBMIT_CRASH) {
+                data.enforceInterface(AppLogWire.BINDER_DESCRIPTOR)
+                val pkg = data.readString().orEmpty()
+                val jsonPayload = data.readString().orEmpty()
+                val accepted = AppLogSinkRegistry.active?.acceptCrashFrame(pkg, jsonPayload) == true
+                reply?.writeNoException()
+                reply?.writeInt(if (accepted) 1 else 0)
+                return true
+            }
             if (code == InspectorWire.TXN_REGISTER_AGENT) {
                 data.enforceInterface(AppLogWire.BINDER_DESCRIPTOR)
                 val pkg = data.readString().orEmpty()

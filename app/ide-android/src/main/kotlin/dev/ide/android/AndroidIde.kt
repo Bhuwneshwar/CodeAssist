@@ -477,7 +477,10 @@ object AndroidIde {
         // attaches to a running IDE and never cold-starts one. Not from the plugin sandbox: the sink lives in the
         // real IDE's process, and binding it from here would start that process.
         val appLogChannel = if (dev.ide.android.plugins.SandboxProcess.isSandbox(context)) AppLogChannelImpl()
-        else AppLogChannelImpl(keepSinkAlive = dev.ide.android.applog.AppLogSinkKeepAlive(context)::set)
+        else AppLogChannelImpl(
+            keepSinkAlive = dev.ide.android.applog.AppLogSinkKeepAlive(context)::set,
+            crashStoreFile = File(context.noBackupFilesDir, "ide_crash_history.json"),
+        )
         // Loads the BUNDLED KSP processors on ART: D8-dex their jars (shipped in the app) + DexClassLoader. Kotlin
         // compiler plugins never come through here: only the bundled ones run, dexed into the app.
         val kotlinPluginLoader = ArtKotlinPluginLoader(

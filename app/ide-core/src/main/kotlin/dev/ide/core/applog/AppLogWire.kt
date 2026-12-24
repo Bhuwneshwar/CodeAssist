@@ -3,10 +3,11 @@ package dev.ide.core.applog
 import java.io.EOFException
 import java.io.InputStream
 
-/** An event decoded from the app-log wire: the one-time HELLO handshake or a forwarded log record. */
+/** An event decoded from the app-log wire: HELLO handshake, forwarded log record, or structured crash/error. */
 sealed interface AppLogEvent {
     data class Hello(val protocolVersion: Int, val packageName: String, val pid: Int, val token: String) : AppLogEvent
     data class Record(val entry: AppLogEntry) : AppLogEvent
+    data class Crash(val record: AppCrashRecord) : AppLogEvent
 }
 
 /**
@@ -39,6 +40,7 @@ object AppLogWire {
     const val BINDER_DESCRIPTOR = "dev.ide.applog.IAppLogSink"
     const val TXN_SUBMIT = 1 // android.os.IBinder.FIRST_CALL_TRANSACTION
     const val TXN_REGISTER_AGENT = 2
+    const val TXN_SUBMIT_CRASH = 3
 
     /** A defensive cap on a single frame (a well-behaved bridge never approaches it) so a bad/hostile peer
      *  cannot make us allocate an enormous buffer. */
@@ -91,6 +93,11 @@ object AppLogWire {
                         message = f.getOrElse(6) { "" },
                     ),
                 )
+            }
+            'C' -> {
+                if (payload.length <= 2 || payload[1] != '\t') return null
+                val parsed = CrashStackParser.parseCrashJson(payload.substring(2)) ?: return null
+                AppLogEvent.Crash(parsed)
             }
             else -> null
         }

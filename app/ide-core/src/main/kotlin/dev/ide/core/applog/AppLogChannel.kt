@@ -41,6 +41,8 @@ data class AppLogSnapshot(
      *  (the held entries span global indices `[totalAppended - entries.size, totalAppended)`). Resets to 0
      *  on a new session ([AppLogChannel.start]) / [AppLogChannel.clear], which the consumer reads as a reset. */
     val totalAppended: Long = 0,
+    /** Persistent crashes / ANRs / exit-info / grouped non-fatal errors (NOT wiped when a new PID connects). */
+    val crashes: List<AppCrashRecord> = emptyList(),
 )
 
 /**
@@ -65,6 +67,9 @@ interface AppLogChannel {
 
     /** Clear the current buffer (keeps listening). */
     fun clear()
+
+    /** Clear captured crash history for the watched packages. */
+    fun clearCrashes() {}
 
     /** Stop listening and clear (e.g. the IDE closed the project). */
     fun stop()

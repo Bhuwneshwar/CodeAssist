@@ -1,26 +1,31 @@
 package dev.ide.applog;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.Application;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.pm.ResolveInfo;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.Parcel;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.PrintStream;
+import java.lang.reflect.Method;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * The injected, in-process log bridge. Runs entirely inside the built (debug) app and forwards its logs to
@@ -61,6 +66,8 @@ public final class IdeLogBridge {
     public static final int TXN_SUBMIT = 1;
     /** Register transaction code: passes the target app's bidirectional App Inspector agent IBinder. */
     public static final int TXN_REGISTER_AGENT = 2;
+    /** Synchronous crash submission: persists the crash on the IDE side before the dying process exits. */
+    public static final int TXN_SUBMIT_CRASH = 3;
     /** Wire protocol version, bumped on any framing change. */
     public static final int PROTOCOL_VERSION = 1;
 
@@ -75,13 +82,38 @@ public final class IdeLogBridge {
     private static final int QUEUE_CAPACITY = 4096;
     /** Max frames coalesced into one submit transaction (keeps each Binder payload well under the 1 MiB limit). */
     private static final int SUBMIT_BATCH_MAX = 256;
+    /** Crashes occurring before first Activity resume or within this startup window are tagged LAUNCH_CRASH. */
+    private static final long LAUNCH_CRASH_WINDOW_MS = 5_000L;
+    private static final int MAX_BREADCRUMBS = 50;
+    private static final int MAX_BREADCRUMB_CHARS = 240;
+    private static final int MAX_STACK_TRACE_CHARS = 36_000;
+    private static final int MAX_MESSAGE_CHARS = 2_000;
+    private static final int MAX_ANR_TRACE_BYTES = 32 * 1024;
+    /** ApplicationExitInfo reason constants (API 30+), kept numeric for Android 4.1 stub-jar compilation. */
+    private static final int EXIT_REASON_LOW_MEMORY = 3;
+    private static final int EXIT_REASON_CRASH = 4;
+    private static final int EXIT_REASON_CRASH_NATIVE = 5;
+    private static final int EXIT_REASON_ANR = 6;
+    private static final int EXIT_REASON_INIT_FAILURE = 7;
 
     private static volatile boolean started = false;
 
     private final String packageName;
     private final int pid;
     private final String token;
+    private final long processStartMs = System.currentTimeMillis();
+    private final AtomicInteger crashSeq = new AtomicInteger(0);
     private final LinkedBlockingQueue<String> queue = new LinkedBlockingQueue<String>(QUEUE_CAPACITY);
+
+    private final Object breadcrumbLock = new Object();
+    private final String[] breadcrumbs = new String[MAX_BREADCRUMBS];
+    private int breadcrumbCursor = 0;
+    private int breadcrumbCount = 0;
+
+    private final Object replayLock = new Object();
+    private volatile boolean firstActivityResumed = false;
+    private IdeCrashStore crashStore;
+    private IdeErrorGrouper errorGrouper;
 
     private Context appContext;
     private final Object bindLock = new Object();
@@ -107,6 +139,9 @@ public final class IdeLogBridge {
         // Fully-qualified: java.lang.Process (the logcat subprocess) is used below, so we don't import android.os.Process.
         IdeLogBridge bridge = new IdeLogBridge(pkg != null ? pkg : "", android.os.Process.myPid(), tok != null ? tok : "");
         bridge.appContext = context != null ? context.getApplicationContext() : null;
+        if (bridge.appContext == null) bridge.appContext = context;
+        bridge.crashStore = new IdeCrashStore(bridge.appContext);
+        bridge.errorGrouper = new IdeErrorGrouper(bridge.newGroupedErrorCallback());
         if (bridge.appContext != null) {
             bridge.inspectorAgent = new IdeInspectorAgent(bridge.appContext, bridge.packageName, bridge.pid);
             bridge.registerActivityTracking();
@@ -134,7 +169,10 @@ public final class IdeLogBridge {
         ((Application) appContext).registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override public void onActivityCreated(Activity a, Bundle b) { agent.setResumedActivity(a); }
             @Override public void onActivityStarted(Activity a) { agent.setResumedActivity(a); }
-            @Override public void onActivityResumed(Activity a) { agent.setResumedActivity(a); }
+            @Override public void onActivityResumed(Activity a) {
+                firstActivityResumed = true;
+                agent.setResumedActivity(a);
+            }
             @Override public void onActivityPaused(Activity a) {}
             @Override public void onActivityStopped(Activity a) {}
             @Override public void onActivitySaveInstanceState(Activity a, Bundle outState) {}
@@ -159,6 +197,8 @@ public final class IdeLogBridge {
         installStdioTees();
         // android.util.Log.*: best-effort via reading our own PID's logcat.
         startLogcatReader();
+        // API 30+: read prior ANR / native crash / OOM / init-failure exit reasons with zero ADB / permissions.
+        startHistoricalExitCollector();
     }
 
     /**
@@ -201,12 +241,41 @@ public final class IdeLogBridge {
         Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
             @Override public void uncaughtException(Thread t, Throwable e) {
                 try {
+                    long now = System.currentTimeMillis();
                     ByteArrayOutputStream bos = new ByteArrayOutputStream();
                     PrintStream ps = new PrintStream(bos, true, "UTF-8");
                     ps.print("FATAL EXCEPTION: " + t.getName() + "\n");
                     e.printStackTrace(ps);
                     ps.flush();
-                    log(System.currentTimeMillis(), (int) t.getId(), 'E', TAG_ANDROID_RUNTIME, new String(bos.toByteArray(), UTF8));
+                    String trace = truncate(new String(bos.toByteArray(), UTF8), MAX_STACK_TRACE_CHARS);
+                    boolean isLaunchCrash = !firstActivityResumed || (now - processStartMs) < LAUNCH_CRASH_WINDOW_MS;
+                    String crashId = now + "_" + pid + "_" + crashSeq.incrementAndGet();
+                    String kind = isLaunchCrash ? "LAUNCH_CRASH" : "CRASH";
+                    String json = buildCrashJson(
+                        crashId,
+                        kind,
+                        now,
+                        pid,
+                        t != null ? t.getName() : "",
+                        isLaunchCrash,
+                        inspectorAgent != null ? inspectorAgent.getResumedActivityName() : "",
+                        e != null ? e.getClass().getName() : "java.lang.Throwable",
+                        e != null && e.getMessage() != null ? truncate(e.getMessage(), MAX_MESSAGE_CHARS) : "",
+                        trace,
+                        snapshotBreadcrumbs(),
+                        false
+                    );
+                    if (crashStore != null) {
+                        crashStore.writeLastJavaCrashTsSync(now);
+                        // Persist FIRST so the crash survives even if Binder is not bound or IDE is closed.
+                        crashStore.save(crashId, json);
+                    }
+                    // Deliver synchronously before the process exits; delete on ACK so it won't replay twice.
+                    IBinder b = sink;
+                    if (b != null && submitCrashSync(b, json)) {
+                        if (crashStore != null) crashStore.delete(crashId);
+                    }
+                    log(now, t != null ? (int) t.getId() : pid, 'E', TAG_ANDROID_RUNTIME, trace);
                 } catch (Throwable ignored) {
                 } finally {
                     if (previous != null) previous.uncaughtException(t, e);
@@ -276,12 +345,275 @@ public final class IdeLogBridge {
     /** Enqueue a LOG record (drop-oldest when the queue is full so we never block the app or OOM it). */
     private void log(long timestampMs, int tid, char level, String tag, String message) {
         IdeNetworkTap.observeLogLine(tag, message);
+        recordBreadcrumb(level, tag, message);
         String safeTag = tag == null ? "" : tag.replace('\t', ' ');
         String payload = "L\t" + timestampMs + "\t" + pid + "\t" + tid + "\t" + level + "\t" + safeTag + "\t"
             + (message == null ? "" : message);
+        enqueueFrame(payload);
+    }
+
+    private void enqueueFrame(String payload) {
         if (!queue.offer(payload)) {
             queue.poll();
             queue.offer(payload);
+        }
+    }
+
+    private void recordBreadcrumb(char level, String tag, String message) {
+        if (TAG_ANDROID_RUNTIME.equals(tag)) return;
+        String entry = level + "/" + (tag == null ? "" : tag) + ": " + truncate(message == null ? "" : message.replace('\n', ' '), MAX_BREADCRUMB_CHARS);
+        synchronized (breadcrumbLock) {
+            breadcrumbs[breadcrumbCursor] = entry;
+            breadcrumbCursor = (breadcrumbCursor + 1) % MAX_BREADCRUMBS;
+            if (breadcrumbCount < MAX_BREADCRUMBS) breadcrumbCount++;
+        }
+    }
+
+    private List<String> snapshotBreadcrumbs() {
+        List<String> out = new ArrayList<String>(MAX_BREADCRUMBS);
+        synchronized (breadcrumbLock) {
+            int start = (breadcrumbCursor - breadcrumbCount + MAX_BREADCRUMBS) % MAX_BREADCRUMBS;
+            for (int i = 0; i < breadcrumbCount; i++) {
+                String line = breadcrumbs[(start + i) % MAX_BREADCRUMBS];
+                if (line != null) out.add(line);
+            }
+        }
+        return out;
+    }
+
+    private IdeErrorGrouper.Callback newGroupedErrorCallback() {
+        return new IdeErrorGrouper.Callback() {
+            @Override public void onErrorGrouped(String exceptionClass, String message, String stackTrace, long timestampMs) {
+                try {
+                    String id = timestampMs + "_" + pid + "_nf" + crashSeq.incrementAndGet();
+                    String json = buildCrashJson(
+                        id,
+                        "NON_FATAL",
+                        timestampMs,
+                        pid,
+                        Thread.currentThread().getName(),
+                        false,
+                        inspectorAgent != null ? inspectorAgent.getResumedActivityName() : "",
+                        exceptionClass,
+                        truncate(message, MAX_MESSAGE_CHARS),
+                        truncate(stackTrace, MAX_STACK_TRACE_CHARS),
+                        snapshotBreadcrumbs(),
+                        false
+                    );
+                    enqueueFrame("C\t" + json);
+                } catch (Throwable ignored) {
+                }
+            }
+        };
+    }
+
+    private void startHistoricalExitCollector() {
+        if (Build.VERSION.SDK_INT < 30 || appContext == null || crashStore == null) return;
+        Thread t = new Thread(new Runnable() {
+            @Override public void run() { collectHistoricalExitReasons(); }
+        }, "ide-applog-exitinfo");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private void collectHistoricalExitReasons() {
+        try {
+            Object svc = appContext.getSystemService(Context.ACTIVITY_SERVICE);
+            if (!(svc instanceof ActivityManager)) return;
+            Method getReasons = svc.getClass().getMethod("getHistoricalProcessExitReasons", String.class, int.class, int.class);
+            Object rawList = getReasons.invoke(svc, packageName, Integer.valueOf(0), Integer.valueOf(10));
+            if (!(rawList instanceof List)) return;
+            List<?> list = (List<?>) rawList;
+            if (list.isEmpty()) return;
+
+            long watermark = crashStore.readLastExitWatermark();
+            long maxSeen = watermark;
+            long lastJavaCrashTs = crashStore.readLastJavaCrashTs();
+            boolean savedAny = false;
+
+            for (int i = 0; i < list.size(); i++) {
+                Object info = list.get(i);
+                if (info == null) continue;
+                long ts = invokeLong(info, "getTimestamp", 0L);
+                if (ts <= watermark) continue;
+                if (ts > maxSeen) maxSeen = ts;
+
+                int reason = invokeInt(info, "getReason", -1);
+                String kind;
+                String defaultTitle;
+                if (reason == EXIT_REASON_ANR) {
+                    kind = "ANR";
+                    defaultTitle = "Application Not Responding (ANR)";
+                } else if (reason == EXIT_REASON_CRASH_NATIVE) {
+                    kind = "NATIVE";
+                    defaultTitle = "Native Crash (SIGSEGV/Signal)";
+                } else if (reason == EXIT_REASON_INIT_FAILURE) {
+                    kind = "LAUNCH_CRASH";
+                    defaultTitle = "App Initialization Failure";
+                } else if (reason == EXIT_REASON_LOW_MEMORY) {
+                    kind = "OOM";
+                    defaultTitle = "Out of Memory / LMK Kill";
+                } else if (reason == EXIT_REASON_CRASH) {
+                    // Skip if our Java uncaught-exception handler already recorded this crash.
+                    if (lastJavaCrashTs > 0L && Math.abs(ts - lastJavaCrashTs) <= 5_000L) continue;
+                    kind = "CRASH";
+                    defaultTitle = "Process Crash (ExitInfo)";
+                } else {
+                    continue;
+                }
+
+                int exitPid = invokeInt(info, "getPid", 0);
+                String desc = invokeString(info, "getDescription", "");
+                String procName = invokeString(info, "getProcessName", packageName);
+                String traceText = desc != null ? desc : "";
+                if (reason == EXIT_REASON_ANR) {
+                    String anrTrace = readExitTraceStream(info);
+                    if (anrTrace.length() > 0) {
+                        traceText = (traceText.length() > 0 ? traceText + "\n\n" : "") + anrTrace;
+                    }
+                }
+                if (traceText.length() == 0) {
+                    traceText = defaultTitle + " (process=" + procName + ", pid=" + exitPid + ")";
+                }
+
+                String id = ts + "_" + exitPid + "_exit" + reason;
+                String json = buildCrashJson(
+                    id,
+                    kind,
+                    ts,
+                    exitPid,
+                    procName != null ? procName : "",
+                    reason == EXIT_REASON_INIT_FAILURE,
+                    "",
+                    defaultTitle,
+                    truncate(desc != null ? desc : "", MAX_MESSAGE_CHARS),
+                    truncate(traceText, MAX_STACK_TRACE_CHARS),
+                    new ArrayList<String>(),
+                    true
+                );
+                crashStore.save(id, json);
+                savedAny = true;
+            }
+
+            if (maxSeen > watermark) {
+                crashStore.writeLastExitWatermark(maxSeen);
+            }
+            if (savedAny) {
+                IBinder b = sink;
+                if (b != null) replayPendingCrashes(b);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private String readExitTraceStream(Object exitInfo) {
+        InputStream in = null;
+        try {
+            Method m = exitInfo.getClass().getMethod("getTraceInputStream");
+            Object res = m.invoke(exitInfo);
+            if (!(res instanceof InputStream)) return "";
+            in = (InputStream) res;
+            ByteArrayOutputStream bos = new ByteArrayOutputStream(4096);
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) >= 0 && bos.size() < MAX_ANR_TRACE_BYTES) {
+                int remain = MAX_ANR_TRACE_BYTES - bos.size();
+                bos.write(buf, 0, Math.min(n, remain));
+            }
+            return new String(bos.toByteArray(), UTF8);
+        } catch (Throwable ignored) {
+            return "";
+        } finally {
+            if (in != null) try { in.close(); } catch (Throwable ignored) {}
+        }
+    }
+
+    private void replayPendingCrashes(IBinder binder) {
+        if (crashStore == null || binder == null) return;
+        synchronized (replayLock) {
+            List<IdeCrashStore.PendingCrash> pending = crashStore.listPending();
+            for (int i = 0; i < pending.size(); i++) {
+                IdeCrashStore.PendingCrash p = pending.get(i);
+                if (submitCrashSync(binder, p.json)) {
+                    crashStore.delete(p.id);
+                } else {
+                    break;
+                }
+            }
+        }
+    }
+
+    private String buildCrashJson(
+        String id,
+        String kind,
+        long timestampMs,
+        int crashPid,
+        String threadName,
+        boolean isLaunchCrash,
+        String activity,
+        String exceptionClass,
+        String message,
+        String stackTrace,
+        List<String> crumbs,
+        boolean fromExitInfo
+    ) {
+        StringBuilder sb = new StringBuilder(1024);
+        sb.append('{');
+        MiniJson.appendKv(sb, "id", id, false);
+        MiniJson.appendKv(sb, "kind", kind, true);
+        MiniJson.appendKvLong(sb, "timestampMs", timestampMs, true);
+        MiniJson.appendKv(sb, "packageName", packageName, true);
+        MiniJson.appendKvInt(sb, "pid", crashPid, true);
+        MiniJson.appendKv(sb, "thread", threadName, true);
+        MiniJson.appendKvBool(sb, "isLaunchCrash", isLaunchCrash, true);
+        MiniJson.appendKv(sb, "activity", activity, true);
+        MiniJson.appendKv(sb, "exceptionClass", exceptionClass, true);
+        MiniJson.appendKv(sb, "message", message, true);
+        MiniJson.appendKv(sb, "stackTrace", stackTrace, true);
+        sb.append(",\"breadcrumbs\":[");
+        for (int i = 0; i < crumbs.size(); i++) {
+            if (i > 0) sb.append(',');
+            MiniJson.appendString(sb, crumbs.get(i));
+        }
+        sb.append(']');
+        MiniJson.appendKvInt(sb, "sdkInt", Build.VERSION.SDK_INT, true);
+        String dev = (Build.MANUFACTURER == null ? "" : Build.MANUFACTURER) + " " + (Build.MODEL == null ? "" : Build.MODEL);
+        MiniJson.appendKv(sb, "device", dev.trim(), true);
+        MiniJson.appendKvBool(sb, "fromExitInfo", fromExitInfo, true);
+        sb.append('}');
+        return sb.toString();
+    }
+
+    private static String truncate(String s, int maxChars) {
+        if (s == null) return "";
+        if (s.length() <= maxChars) return s;
+        return s.substring(0, maxChars) + "\n... (truncated)";
+    }
+
+    private static int invokeInt(Object target, String name, int fallback) {
+        try {
+            Object res = target.getClass().getMethod(name).invoke(target);
+            return res instanceof Number ? ((Number) res).intValue() : fallback;
+        } catch (Throwable ignored) {
+            return fallback;
+        }
+    }
+
+    private static long invokeLong(Object target, String name, long fallback) {
+        try {
+            Object res = target.getClass().getMethod(name).invoke(target);
+            return res instanceof Number ? ((Number) res).longValue() : fallback;
+        } catch (Throwable ignored) {
+            return fallback;
+        }
+    }
+
+    private static String invokeString(Object target, String name, String fallback) {
+        try {
+            Object res = target.getClass().getMethod(name).invoke(target);
+            return res instanceof String ? (String) res : fallback;
+        } catch (Throwable ignored) {
+            return fallback;
         }
     }
 
@@ -305,9 +637,14 @@ public final class IdeLogBridge {
                 if (!helloSent) {
                     submit(b, new String[]{ hello() });
                     registerInspectorAgent(b);
+                    replayPendingCrashes(b);
                     helloSent = true;
                 }
-                String first = queue.poll(30, TimeUnit.SECONDS);
+                long waitMs = (errorGrouper != null && errorGrouper.hasPending()) ? 1_500L : 30_000L;
+                String first = queue.poll(waitMs, TimeUnit.MILLISECONDS);
+                if (errorGrouper != null) {
+                    errorGrouper.flushIfIdle(System.currentTimeMillis());
+                }
                 if (first == null) continue; // idle — keep the loop alive
                 batch.clear();
                 batch.add(first);
@@ -370,6 +707,27 @@ public final class IdeLogBridge {
         }
     }
 
+    /** Submit a crash JSON synchronously so the IDE persists it before the crashing process exits. */
+    private boolean submitCrashSync(IBinder binder, String jsonPayload) {
+        Parcel data = Parcel.obtain();
+        Parcel reply = Parcel.obtain();
+        try {
+            data.writeInterfaceToken(BINDER_DESCRIPTOR);
+            data.writeString(packageName);
+            data.writeString(jsonPayload);
+            if (binder.transact(TXN_SUBMIT_CRASH, data, reply, 0)) {
+                reply.readException();
+                return reply.readInt() != 0;
+            }
+            return false;
+        } catch (Throwable ignored) {
+            return false;
+        } finally {
+            data.recycle();
+            reply.recycle();
+        }
+    }
+
     /** Submit a batch of wire-payload frames to the IDE over Binder (oneway — never blocks the app). */
     private void submit(IBinder binder, String[] frames) throws Exception {
         Parcel data = Parcel.obtain();
@@ -415,7 +773,11 @@ public final class IdeLogBridge {
             if (line.size() == 0) return;
             String text = new String(line.toByteArray(), UTF8);
             line.reset();
-            log(System.currentTimeMillis(), pid, level, tag, text);
+            long now = System.currentTimeMillis();
+            if (TAG_SYSTEM_ERR.equals(tag) && errorGrouper != null) {
+                errorGrouper.feedLine(text, now);
+            }
+            log(now, pid, level, tag, text);
         }
     }
 }

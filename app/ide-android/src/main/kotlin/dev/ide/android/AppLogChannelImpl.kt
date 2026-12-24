@@ -5,6 +5,9 @@ import dev.ide.core.applog.AppLogEntry
 import dev.ide.core.applog.AppLogEvent
 import dev.ide.core.applog.AppLogSnapshot
 import dev.ide.core.applog.AppLogWire
+import dev.ide.core.applog.CrashHistoryStore
+import dev.ide.core.applog.CrashStackParser
+import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -25,9 +28,12 @@ class AppLogChannelImpl(
     /** Called with true while this channel watches for logs and false once it stops, so the Android host can keep
      *  the sink service created for the bridge to attach to (see [dev.ide.android.applog.AppLogSinkKeepAlive]). */
     private val keepSinkAlive: (Boolean) -> Unit = {},
+    /** Persistent crash history file on disk (never cleared on new app PID). Null disables disk persistence. */
+    crashStoreFile: File? = null,
 ) : AppLogChannel {
     private val _logs = MutableStateFlow(AppLogSnapshot())
     override val logs: StateFlow<AppLogSnapshot> get() = _logs
+    private val crashStore = CrashHistoryStore(crashStoreFile)
 
     /** applicationIds this channel accepts a HELLO from (the open project's Android apps, all variants). */
     @Volatile private var accepted: Set<String> = emptySet()
@@ -46,6 +52,8 @@ class AppLogChannelImpl(
     @Synchronized
     override fun watch(packages: Set<String>) {
         accepted = packages
+        val persisted = crashStore.listFor(packages)
+        _logs.value = _logs.value.copy(crashes = persisted)
         AppLogSinkRegistry.active = this
         keepSinkAlive(true)
         ensureFlush()
@@ -54,6 +62,11 @@ class AppLogChannelImpl(
     override fun clear() {
         synchronized(lock) { entries.clear(); totalAppended = 0 }
         _logs.value = _logs.value.copy(entries = emptyList(), totalAppended = 0)
+    }
+
+    override fun clearCrashes() {
+        crashStore.clear(accepted)
+        _logs.value = _logs.value.copy(crashes = emptyList())
     }
 
     @Synchronized
@@ -83,16 +96,39 @@ class AppLogChannelImpl(
                         sessionPid = ev.pid
                         if (newSession) {
                             synchronized(lock) { entries.clear(); totalAppended = 0 }
-                            _logs.value = AppLogSnapshot(connected = true, packageName = ev.packageName, totalAppended = 0)
+                            // Keep captured crashes across app restarts / new PIDs so launch crashes never disappear.
+                            _logs.value = AppLogSnapshot(
+                                connected = true,
+                                packageName = ev.packageName,
+                                totalAppended = 0,
+                                crashes = _logs.value.crashes,
+                            )
                         } else {
                             _logs.value = _logs.value.copy(connected = true, packageName = ev.packageName)
                         }
                     }
                 is AppLogEvent.Record ->
                     if (sessionPackage != null && ev.entry.pid == sessionPid) append(ev.entry)
+                is AppLogEvent.Crash ->
+                    if (ev.record.packageName in accepted && crashStore.record(ev.record)) {
+                        _logs.value = _logs.value.copy(crashes = crashStore.listFor(accepted))
+                    }
                 null -> {} // malformed / unrecognized frame — ignore
             }
         }
+    }
+
+    /**
+     * Synchronously validate and persist a crash JSON submitted via [AppLogWire.TXN_SUBMIT_CRASH].
+     * Returns true when accepted and persisted (telling the bridge it may delete the pending file).
+     */
+    fun acceptCrashFrame(packageName: String, jsonPayload: String): Boolean {
+        val record = CrashStackParser.parseCrashJson(jsonPayload) ?: return false
+        if (record.packageName !in accepted) return false
+        if (packageName.isNotEmpty() && packageName != record.packageName) return false
+        crashStore.record(record)
+        _logs.value = _logs.value.copy(crashes = crashStore.listFor(accepted))
+        return true
     }
 
     /** The bound bridge went away (its process died or it unbound). Mark the stream not-connected; keep the

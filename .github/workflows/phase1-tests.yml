@@ -47,6 +47,7 @@ jobs:
           --tests '*AdbCoreTest*' --tests '*JdwpCoreTest*' --tests '*InspectorWireTest*'
           --tests '*ProfilerWireTest*' --tests '*HybridGradleRunnerTest*'
           --tests '*BuildFailureKindTest*' --tests '*BuildStartTaskTest*' --tests '*BuildRuntimeSettingsTest*'
+          --tests '*AppLogWireTest*' --tests '*CrashStackParserTest*'
           --console=plain --stacktrace
 
       - name: Print Phase 1-6 test XML summaries

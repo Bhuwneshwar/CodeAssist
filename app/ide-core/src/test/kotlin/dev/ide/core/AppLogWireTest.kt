@@ -78,4 +78,21 @@ class AppLogWireTest {
         assertTrue(r is AppLogEvent.Record)
         assertEquals(AppLogLevel.INFO, r.entry.level)
     }
+
+    @Test
+    fun parsesCrashFrameAndSyncTxnConstant() {
+        assertEquals(3, AppLogWire.TXN_SUBMIT_CRASH)
+        val payload =
+            """C	{"id":"1700_42_1","kind":"LAUNCH_CRASH","timestampMs":1700000000000,"packageName":"com.example.app","pid":42,"thread":"main","isLaunchCrash":true,"activity":"com.example.app.MainActivity","exceptionClass":"java.lang.NullPointerException","message":"boom","stackTrace":"line1\n\tat com.example.app.MainActivity.onCreate(MainActivity.kt:21)","breadcrumbs":["I/Main: start"],"sdkInt":34,"device":"Google Pixel","fromExitInfo":false}"""
+        val ev = AppLogWire.parse(payload)
+        assertTrue(ev is AppLogEvent.Crash)
+        assertEquals("1700_42_1", ev.record.id)
+        assertEquals(dev.ide.core.applog.AppCrashKind.LAUNCH_CRASH, ev.record.kind)
+        assertTrue(ev.record.isLaunchCrash)
+        assertEquals("com.example.app.MainActivity", ev.record.activity)
+        assertEquals("java.lang.NullPointerException", ev.record.exceptionClass)
+        assertEquals("boom", ev.record.message)
+        assertEquals(listOf("I/Main: start"), ev.record.breadcrumbs)
+        assertNull(AppLogWire.parse("C\t{bad-json"))
+    }
 }

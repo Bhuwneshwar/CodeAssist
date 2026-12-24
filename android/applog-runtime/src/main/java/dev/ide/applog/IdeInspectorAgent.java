@@ -92,6 +92,11 @@ final class IdeInspectorAgent extends Binder {
         if (cur == activity) this.resumedActivity = new WeakReference<Activity>(null);
     }
 
+    String getResumedActivityName() {
+        Activity act = this.resumedActivity.get();
+        return act != null ? act.getClass().getName() : "";
+    }
+
     @Override
     protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) {
         if (code >= CMD_GET_OVERVIEW && code <= CMD_FORCE_GC) {
