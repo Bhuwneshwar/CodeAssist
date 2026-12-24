@@ -69,7 +69,8 @@ jobs:
             app/ide-ui-screens/build/test-results/desktopTest/TEST-*TreeApkInstallTest.xml \
             app/ide-ui-screens/build/test-results/desktopTest/TEST-*PointerInputModeTest.xml \
             app/ide-ui-components/build/test-results/desktopTest/TEST-*ExtRegistryTest.xml \
-            app/ide-ui-components/build/test-results/desktopTest/TEST-*RunningStepAnchorTest.xml; do
+            app/ide-ui-components/build/test-results/desktopTest/TEST-*RunningStepAnchorTest.xml \
+            app/ide-ui-components/build/test-results/desktopTest/TEST-*CrashBridgeModelTest.xml; do
             if [ -f "$f" ]; then
               echo "=== $f ==="
               head -n 25 "$f"

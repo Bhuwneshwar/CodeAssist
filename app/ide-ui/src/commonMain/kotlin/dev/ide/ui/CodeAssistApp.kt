@@ -88,6 +88,8 @@ fun CodeAssistApp(
     hybridGradleBridge: dev.ide.ui.backend.HybridGradleBridge = dev.ide.ui.backend.HybridGradleBridge.Unsupported,
     /** Host Merged Manifest & Permissions Analyzer bridge. */
     manifestAnalyzerBridge: dev.ide.ui.backend.ManifestAnalyzerBridge = dev.ide.ui.backend.ManifestAnalyzerBridge.Unsupported,
+    /** Host Zero-ADB persisted crash/ANR/error bridge. */
+    crashBridge: dev.ide.ui.backend.AppCrashBridge = dev.ide.ui.backend.AppCrashBridge.Unsupported,
     /** Platform advertising bridge (AdMob on Android, [AdHost.None] on desktop). Ads render only through this. */
     adHost: AdHost = AdHost.None,
     composePreviewHost: ComposePreviewHost? = null,
@@ -248,6 +250,7 @@ fun CodeAssistApp(
                 dev.ide.ui.backend.LocalProfilerBridge provides profilerBridge,
                 dev.ide.ui.backend.LocalHybridGradleBridge provides hybridGradleBridge,
                 dev.ide.ui.backend.LocalManifestAnalyzerBridge provides manifestAnalyzerBridge,
+                dev.ide.ui.backend.LocalAppCrashBridge provides crashBridge,
                 LocalWirelessAdbOpener provides { app.openWirelessAdb() },
                 LocalAppInspectorOpener provides { app.openAppInspector() },
                 LocalProfilerOpener provides { app.openProfiler() },

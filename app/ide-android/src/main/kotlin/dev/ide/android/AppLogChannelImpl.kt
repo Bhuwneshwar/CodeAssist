@@ -1,5 +1,6 @@
 package dev.ide.android
 
+import dev.ide.core.applog.AppCrashRecord
 import dev.ide.core.applog.AppLogChannel
 import dev.ide.core.applog.AppLogEntry
 import dev.ide.core.applog.AppLogEvent
@@ -54,6 +55,7 @@ class AppLogChannelImpl(
         accepted = packages
         val persisted = crashStore.listFor(packages)
         _logs.value = _logs.value.copy(crashes = persisted)
+        AppLogSinkRegistry.crashesFlow.value = persisted
         AppLogSinkRegistry.active = this
         keepSinkAlive(true)
         ensureFlush()
@@ -67,11 +69,15 @@ class AppLogChannelImpl(
     override fun clearCrashes() {
         crashStore.clear(accepted)
         _logs.value = _logs.value.copy(crashes = emptyList())
+        AppLogSinkRegistry.crashesFlow.value = emptyList()
     }
 
     @Synchronized
     override fun stop() {
-        if (AppLogSinkRegistry.active === this) AppLogSinkRegistry.active = null
+        if (AppLogSinkRegistry.active === this) {
+            AppLogSinkRegistry.active = null
+            AppLogSinkRegistry.crashesFlow.value = emptyList()
+        }
         keepSinkAlive(false)
         accepted = emptySet()
         sessionPackage = null
@@ -111,7 +117,9 @@ class AppLogChannelImpl(
                     if (sessionPackage != null && ev.entry.pid == sessionPid) append(ev.entry)
                 is AppLogEvent.Crash ->
                     if (ev.record.packageName in accepted && crashStore.record(ev.record)) {
-                        _logs.value = _logs.value.copy(crashes = crashStore.listFor(accepted))
+                        val updated = crashStore.listFor(accepted)
+                        _logs.value = _logs.value.copy(crashes = updated)
+                        AppLogSinkRegistry.crashesFlow.value = updated
                     }
                 null -> {} // malformed / unrecognized frame — ignore
             }
@@ -127,7 +135,9 @@ class AppLogChannelImpl(
         if (record.packageName !in accepted) return false
         if (packageName.isNotEmpty() && packageName != record.packageName) return false
         crashStore.record(record)
-        _logs.value = _logs.value.copy(crashes = crashStore.listFor(accepted))
+        val updated = crashStore.listFor(accepted)
+        _logs.value = _logs.value.copy(crashes = updated)
+        AppLogSinkRegistry.crashesFlow.value = updated
         return true
     }
 
@@ -178,6 +188,7 @@ class AppLogChannelImpl(
  */
 object AppLogSinkRegistry {
     @Volatile var active: AppLogChannelImpl? = null
+    val crashesFlow = MutableStateFlow<List<AppCrashRecord>>(emptyList())
     @Volatile var inspectorEnabledProvider: () -> Boolean = { true }
     @Volatile var onInspectorAgentConnected: ((packageName: String, pid: Int, binder: android.os.IBinder?) -> Unit)? = null
 }

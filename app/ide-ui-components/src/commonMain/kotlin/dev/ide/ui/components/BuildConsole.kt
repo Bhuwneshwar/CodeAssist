@@ -197,11 +197,19 @@ fun BuildConsole(
     onOpenCloudBuild: (() -> Unit)? = null,
     /** True while the project's active build mode is Cloud Build (GitHub Actions). */
     buildModeIsCloud: Boolean = false,
+    /** Jumps to a project source file and 1-based line from a captured crash stack frame. */
+    onOpenCrashLocation: ((path: String, line: Int) -> Unit)? = null,
+    /** Sends a formatted crash diagnosis prompt to the AI coding agent. */
+    onAskAiForCrash: ((prompt: String) -> Unit)? = null,
+    /** Opens the R8 Retrace & Keep-Rule Studio from a crash card. */
+    onOpenR8Studio: (() -> Unit)? = null,
 ) {
     val running = buildState.status == RunStatus.Running
     val errors = buildState.diagnostics.count { it.severity == UiSeverity.Error }
     val warnings = buildState.diagnostics.count { it.severity == UiSeverity.Warning }
     val done = buildState.steps.count { it.status.isSettled }
+    val crashBridge = dev.ide.ui.backend.LocalAppCrashBridge.current
+    val crashState by crashBridge.state.collectAsState()
 
     // Plugin-contributed BOTTOM tool windows appear as extra tabs after the built-in three. Additive: the
     // built-in tabs are unchanged. Needs a backend for the tool-window context, so gated on it.
@@ -216,6 +224,18 @@ fun BuildConsole(
             activePluginTab = null
         }
     }
+    LaunchedEffect(crashState.bannerCrash?.id) {
+        val banner = crashState.bannerCrash ?: return@LaunchedEffect
+        if (banner.kind.isFatal) {
+            tab = BuildTab.Crashes
+            activePluginTab = null
+        }
+    }
+    LaunchedEffect(tab, crashState.unreadCount) {
+        if (tab == BuildTab.Crashes && activePluginTab == null && crashState.unreadCount > 0) {
+            crashBridge.markAllSeen()
+        }
+    }
 
     // A notice the user hid stays hidden for this project until its text changes (a different minSdk, say).
     val bannerKey = buildState.banner?.let { "buildc.bannerDismissed." + (backend?.project?.rootPath + "|" + it).hashCode() }
@@ -224,8 +244,12 @@ fun BuildConsole(
     }
     val tabs: @Composable () -> Unit = {
         ConsoleTabs(
-            tab, errors, warnings, done, buildState.steps.size, appLog, pluginTabs, activePluginTab,
-            onSelect = { tab = it; activePluginTab = null },
+            tab, errors, warnings, done, buildState.steps.size, appLog, crashState, pluginTabs, activePluginTab,
+            onSelect = {
+                tab = it
+                activePluginTab = null
+                if (it == BuildTab.Crashes) crashBridge.markAllSeen()
+            },
             onSelectPlugin = { activePluginTab = it },
             inline = wide,
         )
@@ -242,6 +266,27 @@ fun BuildConsole(
         )
         if (wide) Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
         if (indexStatus.building) Box(Modifier.chromePadding()) { IndexingSection(indexStatus) }
+        val crashBanner = crashState.bannerCrash
+        if (crashBanner != null && (tab != BuildTab.Crashes || activePluginTab != null)) {
+            val resolvedTop = remember(crashBanner.id, crashBanner.topProjectFrame) {
+                val f = crashBanner.topProjectFrame ?: return@remember null
+                crashBridge.resolveSourcePath(f.className, f.fileName)
+            }
+            Box(Modifier.chromePadding()) {
+                CrashAlertBanner(
+                    crash = crashBanner,
+                    onViewCrash = {
+                        tab = BuildTab.Crashes
+                        activePluginTab = null
+                        crashBridge.markAllSeen()
+                    },
+                    onDismiss = { crashBridge.dismissBanner() },
+                    onOpenLocation = if (resolvedTop != null && crashBanner.topProjectFrame != null && onOpenCrashLocation != null) {
+                        { onOpenCrashLocation(resolvedTop, crashBanner.topProjectFrame!!.lineNumber.coerceAtLeast(1)) }
+                    } else null,
+                )
+            }
+        }
         val banner = buildState.banner
         if (banner != null && !bannerDismissed) {
             NoticeStrip(banner, Modifier.chromePadding()) {
@@ -277,6 +322,18 @@ fun BuildConsole(
                 BuildTab.Log -> LtrContent { LogTab(buildState.log, running) }
                 BuildTab.Steps -> Box(Modifier.chromePadding()) { StepsTab(buildState.steps) }
                 BuildTab.Logcat -> LtrContent { LogcatTab(appLog) { backend?.build?.clearAppLog() } }
+                BuildTab.Crashes -> LtrContent {
+                    Box(Modifier.chromePadding()) {
+                        CrashesTab(
+                            crashState = crashState,
+                            resolveSourcePath = crashBridge::resolveSourcePath,
+                            onClear = { crashBridge.clearCrashes() },
+                            onOpenLocation = onOpenCrashLocation,
+                            onAskAiForCrash = onAskAiForCrash,
+                            onOpenR8Studio = onOpenR8Studio,
+                        )
+                    }
+                }
             }
         }
         // The console footer's ad: a compact native card while nothing is building (a natural pause), and a
@@ -310,15 +367,16 @@ private fun Modifier.consoleListSurface(): Modifier =
 /** The filter field's width in a wide toolbar, where filling the row would leave a search box ~1,700px long. */
 private val WideSearchWidth = 260.dp
 
-private enum class BuildTab { Problems, Log, Steps, Logcat }
+private enum class BuildTab { Problems, Log, Steps, Logcat, Crashes }
 
 /** The tab's display name, shared by its tab chip and its copy button's label/tooltip. */
-private val BuildTab.label: StringResource
+private val BuildTab.label: StringResource?
     get() = when (this) {
         BuildTab.Problems -> Res.string.buildc_tab_problems
         BuildTab.Log -> Res.string.buildc_tab_log
         BuildTab.Steps -> Res.string.buildc_tab_steps
         BuildTab.Logcat -> Res.string.buildc_tab_logcat
+        BuildTab.Crashes -> null
     }
 
 /** True for a step that has settled (won't change again this build) — for the running-progress fraction. */
@@ -400,7 +458,8 @@ private fun Header(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
         val (copyTab, copyProvide) = copyForTab(state, tab, pluginActive)
-        if (copyProvide != null) CopyButton(stringResource(copyTab.label), copyProvide)
+        val copyLabel = copyTab.label
+        if (copyProvide != null && copyLabel != null) CopyButton(stringResource(copyLabel), copyProvide)
         if (running) IconButtonCa(
             CaIcons.stop,
             stringResource(Res.string.stop),
@@ -479,9 +538,8 @@ private fun copyForTab(
         BuildTab.Steps -> tab to (
             if (state.steps.isEmpty()) null
             else fun(): String = renderStepsForCopy(state.steps))
-        // The Logcat tab's buffer isn't in BuildState, and its copy-all button lives in its own toolbar (so
-        // it's reachable full-screen too), so nothing to copy from the header — no provider hides it.
-        BuildTab.Logcat -> tab to null
+        // The Logcat & Crashes tabs manage their own buffers and Copy buttons inside their toolbars.
+        BuildTab.Logcat, BuildTab.Crashes -> tab to null
     }
 }
 
@@ -634,6 +692,7 @@ private fun ConsoleTabs(
     stepsDone: Int,
     stepsTotal: Int,
     appLog: AppLogUi,
+    crashState: dev.ide.ui.backend.AppCrashState,
     pluginTabs: List<ToolWindowContribution>,
     activePluginTab: String?,
     onSelect: (BuildTab) -> Unit,
@@ -669,6 +728,21 @@ private fun ConsoleTabs(
                 badge = if (appLog.connected) "●" else appLog.lines.size.takeIf { it > 0 }?.toString(),
                 badgeColor = if (appLog.connected) Ide.colors.success else MaterialTheme.colorScheme.outline,
             ) { onSelect(BuildTab.Logcat) }
+            val hasFatalCrash = crashState.crashes.any { it.kind.isFatal }
+            TabItem(
+                "Crashes",
+                builtInActive && tab == BuildTab.Crashes,
+                badge = when {
+                    crashState.unreadCount > 0 -> crashState.unreadCount.toString()
+                    crashState.crashes.isNotEmpty() -> crashState.crashes.size.toString()
+                    else -> null
+                },
+                badgeColor = when {
+                    crashState.unreadCount > 0 && hasFatalCrash -> MaterialTheme.colorScheme.error
+                    crashState.unreadCount > 0 -> Ide.colors.warning
+                    else -> MaterialTheme.colorScheme.outline
+                },
+            ) { onSelect(BuildTab.Crashes) }
             // Plugin-contributed BOTTOM tool windows.
             pluginTabs.forEach { tw ->
                 TabItem(LocalBackendText.current.tr(tw.title), activePluginTab == tw.id) { onSelectPlugin(tw.id) }
@@ -770,7 +844,7 @@ private fun ProblemsTab(diagnostics: List<BuildDiagnosticUi>, onOpen: (BuildDiag
             // In-tab copy-all so Problems can be copied without hunting the header control (#1599).
             if (diagnostics.isNotEmpty()) {
                 CopyButton(
-                    stringResource(BuildTab.Problems.label),
+                    stringResource(Res.string.buildc_tab_problems),
                     provide = { renderProblemsForCopy(diagnostics) },
                     boxSize = 30,
                 )
@@ -1349,7 +1423,7 @@ private fun LogcatBody(
             if (appLog.lines.isNotEmpty()) {
                 val lines = appLog.lines
                 CopyButton(
-                    stringResource(BuildTab.Logcat.label),
+                    stringResource(Res.string.buildc_tab_logcat),
                     provide = { renderLogcatForCopy(lines) },
                     boxSize = 30,
                 )

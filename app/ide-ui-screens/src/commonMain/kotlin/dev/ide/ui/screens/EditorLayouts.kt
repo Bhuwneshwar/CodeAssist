@@ -526,6 +526,24 @@ internal fun ExpandedLayout(
                 // One hairline under the bar, across the stripes too, like IntelliJ's main toolbar border. Zen mode
                 // has no bar and no stripes.
                 ChromeFade(!state.zenMode) { Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant)) }
+                val wideCrashBridge = dev.ide.ui.backend.LocalAppCrashBridge.current
+                val wideCrashState by wideCrashBridge.state.collectAsState()
+                val wideBannerCrash = wideCrashState.bannerCrash
+                if (wideBannerCrash != null && !state.consoleOpen) {
+                    val topPath = remember(wideBannerCrash.id, wideBannerCrash.topProjectFrame) {
+                        val f = wideBannerCrash.topProjectFrame ?: return@remember null
+                        wideCrashBridge.resolveSourcePath(f.className, f.fileName)
+                    }
+                    dev.ide.ui.components.CrashAlertBanner(
+                        crash = wideBannerCrash,
+                        onViewCrash = { state.consoleOpen = true },
+                        onDismiss = { wideCrashBridge.dismissBanner() },
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        onOpenLocation = if (topPath != null && wideBannerCrash.topProjectFrame != null) {
+                            { state.openAtLine(topPath, wideBannerCrash.topProjectFrame!!.lineNumber.coerceAtLeast(1), 1) }
+                        } else null,
+                    )
+                }
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     RailSlide(!state.zenMode) { ActivityRail(
                         panels = leftWindows,
@@ -759,6 +777,14 @@ private fun consoleWindows(
                 // Collected here (not threaded from the parent) so ~10/s app-log updates recompose only the
                 // console, not the whole editor layout.
                 val appLog by state.backend.build.appLog.collectAsState()
+                val rightAiTool = ToolWindowRegistry.forAnchor(ToolWindowAnchor.RIGHT).firstOrNull()
+                val askAiForCrash: ((String) -> Unit)? =
+                    if (rightAiTool != null && state.backend.agent !== dev.ide.ui.backend.AgentService.Unsupported) {
+                        { prompt ->
+                            state.selectRightPanel(rightAiTool.id)
+                            state.backend.agent.send(prompt)
+                        }
+                    } else null
                 BuildConsole(
                     buildState = buildState,
                     indexStatus = indexStatus,
@@ -774,6 +800,9 @@ private fun consoleWindows(
                     appLog = appLog,
                     onOpenCloudBuild = dev.ide.ui.LocalHybridGradleOpener.current,
                     buildModeIsCloud = state.buildMode == dev.ide.ui.AppBuildMode.Cloud,
+                    onOpenCrashLocation = { path, line -> state.openAtLine(path, line, 1) },
+                    onAskAiForCrash = askAiForCrash,
+                    onOpenR8Studio = dev.ide.ui.LocalR8StudioOpener.current,
                 )
             }
         })
@@ -961,6 +990,24 @@ internal fun CompactLayout(
                         state, indexStatus, compact = true, Modifier.weight(1f).fillMaxWidth(), onCloseProject,
                         navFraction = { navProgress },
                     )
+                    val phoneCrashBridge = dev.ide.ui.backend.LocalAppCrashBridge.current
+                    val phoneCrashState by phoneCrashBridge.state.collectAsState()
+                    val phoneBannerCrash = phoneCrashState.bannerCrash
+                    if (phoneBannerCrash != null && !state.consoleOpen) {
+                        val topPath = remember(phoneBannerCrash.id, phoneBannerCrash.topProjectFrame) {
+                            val f = phoneBannerCrash.topProjectFrame ?: return@remember null
+                            phoneCrashBridge.resolveSourcePath(f.className, f.fileName)
+                        }
+                        dev.ide.ui.components.CrashAlertBanner(
+                            crash = phoneBannerCrash,
+                            onViewCrash = { state.consoleOpen = true },
+                            onDismiss = { phoneCrashBridge.dismissBanner() },
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            onOpenLocation = if (topPath != null && phoneBannerCrash.topProjectFrame != null) {
+                                { state.openAtLine(topPath, phoneBannerCrash.topProjectFrame!!.lineNumber.coerceAtLeast(1), 1) }
+                            } else null,
+                        )
+                    }
                     // While the keyboard is up: a coding-symbol accessory bar sits directly above it. Off-keyboard,
                     // the dock's collapsed bar takes the slot instead.
                     KeyboardAccessory(state, keyboardOpen)
@@ -1010,6 +1057,15 @@ internal fun CompactLayout(
                     },
                 ) {
                     val appLog by state.backend.build.appLog.collectAsState()
+                    val rightAiTool = ToolWindowRegistry.forAnchor(ToolWindowAnchor.RIGHT).firstOrNull()
+                    val askAiForCrash: ((String) -> Unit)? =
+                        if (rightAiTool != null && state.backend.agent !== dev.ide.ui.backend.AgentService.Unsupported) {
+                            { prompt ->
+                                state.consoleOpen = false
+                                state.selectRightPanel(rightAiTool.id)
+                                state.backend.agent.send(prompt)
+                            }
+                        } else null
                     BuildConsole(
                         buildState = buildState,
                         indexStatus = indexStatus,
@@ -1026,6 +1082,9 @@ internal fun CompactLayout(
                         appLog = appLog,
                         onOpenCloudBuild = dev.ide.ui.LocalHybridGradleOpener.current,
                         buildModeIsCloud = state.buildMode == dev.ide.ui.AppBuildMode.Cloud,
+                        onOpenCrashLocation = { path, line -> state.openAtLine(path, line, 1); state.consoleOpen = false },
+                        onAskAiForCrash = askAiForCrash,
+                        onOpenR8Studio = dev.ide.ui.LocalR8StudioOpener.current,
                     )
                 }
             }
