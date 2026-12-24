@@ -1,7 +1,7 @@
 package dev.ide.android.terminal
 
 import android.os.ParcelFileDescriptor
-import dev.ide.core.adb.InteractiveShellHandle
+import dev.ide.core.adb.AdbDeviceOps.InteractiveShellHandle
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
