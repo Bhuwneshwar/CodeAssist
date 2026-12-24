@@ -18,7 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import dev.ide.ui.distinctKeys
+import dev.ide.ui.itemsKeyed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -398,7 +399,7 @@ private fun ApkFilesTab(data: ApkAnalysisUi) {
         }
 
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            items(filtered, key = { it.path }) { entry ->
+            itemsKeyed(filtered, key = { it.path }) { entry ->
                 EntryRow(entry, data.totalUncompressedBytes.coerceAtLeast(1L))
             }
         }
@@ -599,6 +600,7 @@ private fun ApkDiffTab(
         }
 
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            distinctKeys {
             item(key = "summary") {
                 SectionCard("Delta Summary") {
                     val deltaColor = sizeDeltaColor(diff.fileDeltaBytes)
@@ -710,7 +712,7 @@ private fun ApkDiffTab(
                     )
                 }
             } else {
-                items(filteredEntries, key = { it.path }) { entry ->
+                itemsKeyed(filteredEntries, key = { it.path }) { entry ->
                     val prefix = when (entry.kind) {
                         ApkDiffKind.ADDED -> "+"
                         ApkDiffKind.REMOVED -> "-"
@@ -742,6 +744,7 @@ private fun ApkDiffTab(
                     }
                 }
             }
+        }
         }
     }
 }

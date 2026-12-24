@@ -16,7 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import dev.ide.ui.distinctKeys
+import dev.ide.ui.itemsKeyed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -366,11 +367,12 @@ private fun VariablesAndWatchesBody(
         }
 
         LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            distinctKeys {
             if (watches.isNotEmpty()) {
                 item {
                     Text("Watches", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                 }
-                items(watches, key = { "w:${it.expression}" }) { w ->
+                itemsKeyed(watches, key = { "w:${it.expression}" }) { w ->
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -402,12 +404,13 @@ private fun VariablesAndWatchesBody(
                         }
                     }
                     val children = expandedChildren[node.id].orEmpty()
-                    items(children, key = { "${node.id}/${it.id}" }) { child ->
+                    itemsKeyed(children, key = { "${node.id}/${it.id}" }) { child ->
                         VariableRow(node = child, depth = 1, expanded = expandedChildren.containsKey(child.id)) {
                             onExpandNode(child)
                         }
                     }
                 }
+            }
             }
         }
     }
@@ -459,7 +462,7 @@ private fun FramesListBody(
         return
     }
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        items(frames, key = { it.frameId }) { frame ->
+        itemsKeyed(frames, key = { it.frameId }) { frame ->
             val selected = frame.frameId == selectedFrameId
             Row(
                 Modifier.fillMaxWidth()
@@ -510,7 +513,7 @@ private fun BreakpointsListBody(
             DebugActionPill("Clear All") { onClearAll() }
         }
         LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            items(breakpoints, key = { "${it.filePath}:${it.lineOneBased}" }) { bp ->
+            itemsKeyed(breakpoints, key = { "${it.filePath}:${it.lineOneBased}" }) { bp ->
                 Row(
                     Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(Ca.radius.sm))

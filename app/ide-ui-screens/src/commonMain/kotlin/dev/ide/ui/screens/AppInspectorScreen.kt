@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import dev.ide.ui.itemsKeyed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -422,7 +423,7 @@ private fun SharedPrefsInspectorBody(
             filter.isBlank() || it.key.contains(filter, ignoreCase = true) || it.value.contains(filter, ignoreCase = true)
         }
         LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            items(filtered, key = { it.key }) { entry ->
+            itemsKeyed(filtered, key = { it.key }) { entry ->
                 Row(
                     Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(Ca.radius.sm))
@@ -611,7 +612,7 @@ private fun LayoutInspectorBody(
             // Tree + Properties column
             Column(Modifier.weight(0.55f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 LazyColumn(Modifier.weight(0.58f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    items(visibleNodes, key = { it.second.id }) { (depth, node) ->
+                    itemsKeyed(visibleNodes, key = { it.second.id }) { (depth, node) ->
                         val isSel = node.id == selected.id
                         Row(
                             Modifier.fillMaxWidth()
@@ -705,7 +706,7 @@ private fun NetworkInspectorBody(
             return
         }
         LazyColumn(Modifier.weight(if (selected != null) 0.55f else 1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            items(state.networkRequests, key = { it.id }) { req ->
+            itemsKeyed(state.networkRequests, key = { it.id }) { req ->
                 val isSel = selected?.id == req.id
                 val statusColor = when {
                     req.statusCode in 200..299 -> Ide.colors.success

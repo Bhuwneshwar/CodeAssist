@@ -80,14 +80,17 @@ class StoreAccountSwitchingTest {
     private val seenWhileAdopting = CopyOnWriteArrayList<UiStoreAuthState>()
 
     private fun bridge(accounts: Accounts): StoreAccounts {
-        lateinit var b: StoreAccounts
-        b = StoreAccounts(accounts, onSignedIn = { account ->
-            seenWhileAdopting += b.authState().value
+        var b: StoreAccounts? = null
+        val created = StoreAccounts(accounts, onSignedIn = { account ->
+            // StoreAccounts launches the cold-start restore on Dispatchers.IO inside init, so `b` may not be
+            // assigned yet when that first adoption runs; avoid a lateinit exception swallowed by adopt()'s runCatching.
+            b?.let { seenWhileAdopting += it.authState().value }
             account.copy(handle = account.handle ?: "${account.userId}_handle")
         })
-        awaitAccount(b, "alice")
+        b = created
+        awaitAccount(created, "alice")
         seenWhileAdopting.clear()
-        return b
+        return created
     }
 
     @Test

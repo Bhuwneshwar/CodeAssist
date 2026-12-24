@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import dev.ide.ui.itemsKeyed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -379,7 +380,7 @@ private fun KeepRulesAssistantPane(
             Spacer(Modifier.height(4.dp))
             Text("One-Tap Keep-Rule Presets", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
         }
-        items(R8RetraceModel.PRESETS, key = { it.id }) { preset ->
+        itemsKeyed(R8RetraceModel.PRESETS, key = { it.id }) { preset ->
             val alreadyPresent = preset.rules.lines().drop(1).firstOrNull()?.trim()?.let { it in rulesText } == true
             Row(
                 modifier = Modifier

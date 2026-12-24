@@ -1125,13 +1125,11 @@ class CodeAssistAppState(
                 importBusy = true
                 runImport(path, convert = false)
             }
-            // Foreign build system: it still has a mode to choose.
-            // The question is the user's to answer, so drop the overlay while it is on screen.
+            // Foreign build system (Gradle): open directly in compatibility mode so Gradle scripts stay intact
+            // for re-sync, Cloud Build, and Termux ./gradlew without showing a blocking mode-picker popup.
             UiProjectFolderKind.GRADLE -> {
-                importBusy = false
-                pendingImportPath = path
-                pendingFromArchive = fromArchive
-                showImportModeChoice = true
+                importBusy = true
+                runImport(path, convert = false)
             }
             UiProjectFolderKind.UNKNOWN -> {
                 importBusy = false

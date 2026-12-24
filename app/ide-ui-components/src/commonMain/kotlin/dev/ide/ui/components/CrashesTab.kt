@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import dev.ide.ui.itemsIndexedKeyed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -239,7 +239,7 @@ internal fun CrashesTab(
                 Modifier.weight(1f).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                itemsIndexed(filtered, key = { _, item -> item.id }) { _, crash ->
+                itemsIndexedKeyed(filtered, key = { _, item -> item.id }) { _, crash ->
                     CrashCard(
                         crash = crash,
                         expanded = activeExpandedId == crash.id,

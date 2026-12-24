@@ -179,7 +179,9 @@ internal fun EditorCenter(
         compatInfo = info
         compatHidden = info != null && !info.syncNeeded && hiddenFor == compatSeen(info)
         if (!compatLoaded) {
-            showCompatBanner = info != null && !compatHidden
+            // Keep the editor clean on normal open: auto-show the banner only when a build file changed since
+            // last sync. The top-bar compat chip still toggles Re-sync / Cloud & Local Gradle anytime.
+            showCompatBanner = info != null && info.syncNeeded && !compatHidden
             compatLoaded = true
         }
     }
@@ -375,7 +377,7 @@ internal fun EditorCenter(
                     // contribute a summary line whose action reveals that card, so at most one card is ever open.
                     val notices = buildList {
                         val compat = compatInfo
-                        if (compat != null && !showCompatBanner && !compatHidden) {
+                        if (compat != null && compat.syncNeeded && !showCompatBanner && !compatHidden) {
                             add(
                                 EditorNotice(
                                     id = "gradle-compat",

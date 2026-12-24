@@ -39,6 +39,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import dev.ide.ui.distinctKeys
+import dev.ide.ui.itemsKeyed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -1696,6 +1698,7 @@ private fun BuildAnalyzerHeader(
 @Composable
 private fun BuildAnalyzerWaterfallView(report: BuildAnalyzerReport, modifier: Modifier = Modifier) {
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        distinctKeys {
         item(key = "metrics") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 AnalyzerStatBox("Wall", formatAnalyzerDuration(report.wallClockMs), Modifier.weight(1f))
@@ -1801,7 +1804,7 @@ private fun BuildAnalyzerWaterfallView(report: BuildAnalyzerReport, modifier: Mo
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
-            items(report.waterfall, key = { it.step.name }) { entry ->
+            itemsKeyed(report.waterfall, key = { it.step.name }) { entry ->
                 val color = if (entry.step.status == StepStatus.Failed) MaterialTheme.colorScheme.error else taskCategoryColor(entry.category)
                 Column(
                     Modifier.fillMaxWidth()
@@ -1842,6 +1845,7 @@ private fun BuildAnalyzerWaterfallView(report: BuildAnalyzerReport, modifier: Mo
                     }
                 }
             }
+        }
         }
     }
 }

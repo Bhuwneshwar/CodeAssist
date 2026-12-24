@@ -38,7 +38,6 @@ import dev.ide.ui.components.GlassSurface
 import dev.ide.ui.components.IconButtonCa
 import dev.ide.ui.generated.resources.Res
 import dev.ide.ui.generated.resources.dismiss
-import dev.ide.ui.generated.resources.gradle_convert
 import dev.ide.ui.generated.resources.gradle_kmp_android
 import dev.ide.ui.generated.resources.gradle_kmp_jvm
 import dev.ide.ui.generated.resources.gradle_kmp_target
@@ -131,18 +130,8 @@ internal fun GradleCompatBanner(
                         else Icon(CaIcons.refresh, stringResource(Res.string.gradle_resync), Modifier.size(13.dp), tint = Ide.colors.warning)
                         if (!compact) Text(stringResource(Res.string.gradle_resync), color = Ide.colors.warning, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
                     }
-                    // Convert: make module.toml the source of truth (moves the Gradle files to a backup folder).
-                    // Only a Gradle import can: another build system's importer would claim the folder again.
-                    if (info.canConvert) Row(
-                        Modifier.background(Ide.colors.warning.copy(alpha = 0.18f), RoundedCornerShape(Ca.radius.pill))
-                            .clickable(enabled = !syncing, onClick = onConvert)
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Icon(CaIcons.check, stringResource(Res.string.gradle_convert), Modifier.size(13.dp), tint = Ide.colors.warning)
-                        if (!compact) Text(stringResource(Res.string.gradle_convert), color = Ide.colors.warning, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
-                    }
+                    // Convert action intentionally hidden from the banner so users don't accidentally move
+                    // Gradle build files to a backup folder and lose re-sync / Cloud & Local Gradle builds.
                     val openHybridGradle = dev.ide.ui.LocalHybridGradleOpener.current
                     Row(
                         Modifier.background(Ide.colors.warning.copy(alpha = 0.18f), RoundedCornerShape(Ca.radius.pill))

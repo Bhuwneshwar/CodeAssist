@@ -1028,18 +1028,11 @@ class CodeAssistAppStateTest {
 
         app.requestProjectImport()
         advanceUntilIdle()
-        assertTrue(app.showImportModeChoice, "a Gradle folder still has a compatibility/convert choice to make")
-        app.importGradleProject(convert = true)
-        assertFalse(app.showImportModeChoice)
-        assertTrue(app.importBusy) // blocking overlay is up while the copy + import runs
-
-        advanceUntilIdle()
-        assertFalse(app.importBusy)
         assertEquals(Screen.Editor, app.screen)
-        // The convert prompt is a one-shot: the editor's state consumes it and it never fires again.
-        assertTrue(app.pendingGradleConvert)
-        app.consumeGradleConvertPrompt()
+        assertFalse(app.showImportModeChoice, "Gradle projects auto-open in compatibility mode without prompting")
         assertFalse(app.pendingGradleConvert)
+        assertFalse(app.importBusy)
+        assertEquals(listOf("/external/gradle-app"), backend.imported)
     }
 
     /**
@@ -1144,9 +1137,8 @@ class CodeAssistAppStateTest {
         app.requestProjectImport()
         app.choosePackageImport()
         advanceUntilIdle()
-        assertTrue(app.showImportModeChoice, "a Gradle project in the zip still chooses compatibility vs convert")
-        app.importGradleProject(convert = false)
-        advanceUntilIdle()
+        assertFalse(app.showImportModeChoice, "Gradle projects in a zip auto-open in compatibility mode")
+        assertFalse(app.pendingGradleConvert)
         assertEquals(listOf("/staging/app/App-main"), backend.imported)
         assertEquals(Screen.Editor, app.screen)
     }
