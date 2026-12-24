@@ -64,6 +64,21 @@ import kotlin.time.Duration.Companion.milliseconds
 enum class Screen { Projects, CreateProject, ImportProject, ExportProject, Editor, Hub, Run, ModuleConfig, ApkAnalyzer, HybridGradle, WirelessAdb, AppInspector, Profiler, MergedManifest, Translations, InspectCode, R8Studio, ReleaseWizard, SdkManager, KeystoreManager, KeystoreCreate, KeystoreImport, IconManager, AppIconStudio, Settings, CodeStyle, ColorScheme, EditorSymbols, LanguageServers, Plugins, Storage, LearnPath, LessonTrack, LessonPlayer, LearnDiscussion, LearnThread, LearnAsk, LearnSolutions, ChallengePlayer, ChallengeBoard, PreviewMatch, Countdown, StoreItem, SubmitProject, PublishingGuide, PublisherProfile, You, Moderation, PluginScreen }
 
 /**
+ * The two first-class app build modes shown in the Run/Build picker and Release Wizard:
+ * - [Local]: fast on-device compiler pipeline for small apps and offline work.
+ * - [Cloud]: full Gradle build dispatched on GitHub Actions for big apps.
+ */
+enum class AppBuildMode(val id: String, val label: String, val subtitle: String) {
+    Local("local", "Local Build (Offline)", "Small apps & offline mode — fast on-device compiler"),
+    Cloud("cloud", "Cloud Build (GitHub Actions)", "Big apps & full Gradle — builds in the cloud");
+
+    companion object {
+        fun fromId(raw: String?): AppBuildMode =
+            entries.firstOrNull { it.id == raw } ?: Local
+    }
+}
+
+/**
  * The home screen's bottom-navigation destinations (the landing surface shown on [Screen.Projects]): the
  * project picker, the Projects Store (browse/install templates + samples), the AI agent (create an app or chat
  * about a project; shown only when the agent plugin contributes it), Learn (docs + tutorials), and the daily
@@ -913,6 +928,22 @@ class IdeUiState(
      */
     var selectedRunTask by mutableStateOf(readSelectedRunTask())
         private set
+
+    /** The active build mode for this project: [AppBuildMode.Local] (offline/small apps) or [AppBuildMode.Cloud] (GitHub Actions/big apps). */
+    var buildMode by mutableStateOf(readBuildMode())
+        private set
+
+    /** Switch and persist this project's [AppBuildMode]. */
+    fun setAppBuildMode(mode: AppBuildMode) {
+        buildMode = mode
+        runCatching { backend.settings.setPreference(buildModePref(), mode.id) }
+    }
+
+    private fun buildModePref() = APP_BUILD_MODE_PREF_PREFIX + backend.project.rootPath
+
+    private fun readBuildMode(): AppBuildMode = runCatching {
+        AppBuildMode.fromId(backend.settings.preference(buildModePref()))
+    }.getOrDefault(AppBuildMode.Local)
 
     /** Make [task] the Run button's task (see [selectedRunTask]). */
     fun selectRunTask(task: RunTaskOption) {
@@ -2305,6 +2336,9 @@ class IdeUiState(
 
         /** App preference, suffixed with a project's root path: its [selectedRunTask] as `id\tlabel\tgroup`. */
         const val SELECTED_RUN_TASK_PREF_PREFIX = "run.selected."
+
+        /** App preference, suffixed with a project's root path: its [buildMode] (`local` or `cloud`). */
+        const val APP_BUILD_MODE_PREF_PREFIX = "build.mode."
 
         /** App preference: "true" once the first-build notification-permission prompt has been shown (see
          *  `BuildNotificationGate`), so later builds don't re-prompt. Re-request from Settings → Build Runtime. */

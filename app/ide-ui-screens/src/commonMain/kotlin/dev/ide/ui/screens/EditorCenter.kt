@@ -276,6 +276,7 @@ internal fun EditorCenter(
         )
         Column(Modifier.fillMaxSize().background(Ide.colors.editorBg).padding(top = barPad)) {
             // Zen mode drops the bar; the tabs strip carries its way out.
+            val openCloudBuild = dev.ide.ui.LocalHybridGradleOpener.current
             ChromeSlide(!state.zenMode) { EditorTopBar(
                 projectName = project.name,
                 indexStatus = indexStatus,
@@ -287,6 +288,11 @@ internal fun EditorCenter(
                 onPickTask = { state.startRun(it) },
                 selectedRunTask = state.selectedRunTask,
                 currentFileRunTask = state.currentFileRunTask(),
+                buildModeIsCloud = state.buildMode == dev.ide.ui.AppBuildMode.Cloud,
+                onSelectBuildMode = { isCloud ->
+                    state.setAppBuildMode(if (isCloud) dev.ide.ui.AppBuildMode.Cloud else dev.ide.ui.AppBuildMode.Local)
+                },
+                onRunCloudBuild = openCloudBuild,
                 activeVariant = activeVariant,
                 variants = {
                     variantModule?.let { state.backend.build.listVariants(it) } ?: emptyList()

@@ -92,7 +92,7 @@ object HybridGradleUiPlugin : UiPlugin {
 }
 
 private enum class HybridGradleTab(val label: String) {
-    Cloud("GitHub Actions Cloud"),
+    Cloud("Cloud Build (GitHub Actions)"),
     LocalShell("Local / ADB Gradle"),
 }
 
@@ -102,7 +102,7 @@ fun HybridGradleScreen(
     onBack: () -> Unit,
 ) {
     ExpressiveScaffold(
-        title = "Hybrid Cloud & Gradle Runner",
+        title = "Cloud Build & Gradle Runner",
         onBack = onBack,
     ) { padding ->
         HybridGradleContent(
@@ -143,6 +143,24 @@ fun HybridGradleContent(
     }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!compact) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(CaIcons.cloudUpload, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                Text(
+                    "For small apps & offline mode, switch to Local Build (Offline) from the Run menu. Use Cloud Build (GitHub Actions) below for big apps & full Gradle builds.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         // Tab switcher + expand
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),

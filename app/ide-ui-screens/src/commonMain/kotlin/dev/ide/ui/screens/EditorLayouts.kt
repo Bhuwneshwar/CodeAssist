@@ -772,6 +772,8 @@ private fun consoleWindows(
                     backend = state.backend,
                     activeFilePath = state.active?.path,
                     appLog = appLog,
+                    onOpenCloudBuild = openHybridGradle,
+                    buildModeIsCloud = state.buildMode == dev.ide.ui.AppBuildMode.Cloud,
                 )
             }
         })
@@ -1022,6 +1024,8 @@ internal fun CompactLayout(
                         backend = state.backend,
                         activeFilePath = state.active?.path,
                         appLog = appLog,
+                        onOpenCloudBuild = dev.ide.ui.LocalHybridGradleOpener.current,
+                        buildModeIsCloud = state.buildMode == dev.ide.ui.AppBuildMode.Cloud,
                     )
                 }
             }

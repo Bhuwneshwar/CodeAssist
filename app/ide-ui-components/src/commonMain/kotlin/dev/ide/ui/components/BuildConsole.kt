@@ -193,6 +193,10 @@ fun BuildConsole(
      * own controls. False is the phone sheet's stacked layout.
      */
     wide: Boolean = false,
+    /** Opens the Cloud Build (GitHub Actions) runner for big apps; null hides the quick cloud button. */
+    onOpenCloudBuild: (() -> Unit)? = null,
+    /** True while the project's active build mode is Cloud Build (GitHub Actions). */
+    buildModeIsCloud: Boolean = false,
 ) {
     val running = buildState.status == RunStatus.Running
     val errors = buildState.diagnostics.count { it.severity == UiSeverity.Error }
@@ -233,6 +237,8 @@ fun BuildConsole(
         Header(
             buildState, errors, warnings, tab, activePluginTab != null, canRun, onRun, onStop, onCollapse,
             inlineTabs = if (wide) tabs else null,
+            onOpenCloudBuild = onOpenCloudBuild,
+            buildModeIsCloud = buildModeIsCloud,
         )
         if (wide) Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
         if (indexStatus.building) Box(Modifier.chromePadding()) { IndexingSection(indexStatus) }
@@ -337,6 +343,8 @@ private fun Header(
     onCollapse: () -> Unit,
     /** The wide layout's tabs, placed after the title instead of on a row of their own. */
     inlineTabs: (@Composable () -> Unit)? = null,
+    onOpenCloudBuild: (() -> Unit)? = null,
+    buildModeIsCloud: Boolean = false,
 ) {
     val running = state.status == RunStatus.Running
     Row(
@@ -403,11 +411,19 @@ private fun Header(
         )
         else if (canRun) IconButtonCa(
             CaIcons.play,
-            stringResource(Res.string.run),
+            "Local Build (Offline)",
             onRun,
             boxSize = 28,
             iconSize = 16,
             tint = Ide.colors.run
+        )
+        if (!running && onOpenCloudBuild != null) IconButtonCa(
+            CaIcons.cloudUpload,
+            "Cloud Build (GitHub Actions)",
+            onOpenCloudBuild,
+            boxSize = 28,
+            iconSize = 16,
+            tint = if (buildModeIsCloud) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
         )
         ToolWindowPaneButtons()
         HideToolWindowButton(onCollapse)

@@ -70,6 +70,7 @@ fun ReleaseWizardScreen(
     onOpenR8Studio: () -> Unit = {},
     onOpenModuleConfig: (String?) -> Unit = {},
     onOpenApkAnalyzer: () -> Unit = {},
+    onOpenCloudBuild: () -> Unit = {},
     onBuildStarted: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
@@ -84,6 +85,7 @@ fun ReleaseWizardScreen(
     var proguardText by remember { mutableStateOf<String?>(null) }
     var tasks by remember { mutableStateOf<List<RunTaskOption>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
+    var useCloudBuild by remember { mutableStateOf(false) }
 
     suspend fun loadChecks(moduleName: String?) {
         loading = true
@@ -170,32 +172,62 @@ fun ReleaseWizardScreen(
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Button(
-                        onClick = {
-                            val t = bundleTask ?: return@Button
-                            backend.build.runTask(t.id)
-                            onBuildStarted()
-                        },
-                        enabled = bundleTask != null && buildState.status != RunStatus.Running,
-                        modifier = Modifier.weight(1f),
+                    Text(
+                        "Build Mode:",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    ModeTogglePill("Local Build (Offline)", selected = !useCloudBuild) { useCloudBuild = false }
+                    ModeTogglePill("Cloud Build (GitHub)", selected = useCloudBuild) { useCloudBuild = true }
+                }
+                if (useCloudBuild) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(if (bundleTask != null) "Build .aab" else "No .aab task")
+                        Button(
+                            onClick = onOpenCloudBuild,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Build on GitHub Actions")
+                        }
+                        OutlinedButton(onClick = onOpenApkAnalyzer) {
+                            Text("Analyze")
+                        }
                     }
-                    OutlinedButton(
-                        onClick = {
-                            val t = apkTask ?: return@OutlinedButton
-                            backend.build.runTask(t.id)
-                            onBuildStarted()
-                        },
-                        enabled = apkTask != null && buildState.status != RunStatus.Running,
-                        modifier = Modifier.weight(1f),
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text("Build .apk")
-                    }
-                    OutlinedButton(onClick = onOpenApkAnalyzer) {
-                        Text("Analyze")
+                        Button(
+                            onClick = {
+                                val t = bundleTask ?: return@Button
+                                backend.build.runTask(t.id)
+                                onBuildStarted()
+                            },
+                            enabled = bundleTask != null && buildState.status != RunStatus.Running,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(if (bundleTask != null) "Build .aab" else "No .aab task")
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                val t = apkTask ?: return@OutlinedButton
+                                backend.build.runTask(t.id)
+                                onBuildStarted()
+                            },
+                            enabled = apkTask != null && buildState.status != RunStatus.Running,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Build .apk")
+                        }
+                        OutlinedButton(onClick = onOpenApkAnalyzer) {
+                            Text("Analyze")
+                        }
                     }
                 }
             }
@@ -325,5 +357,20 @@ private fun WizardPill(text: String, onClick: () -> Unit) {
             .padding(horizontal = 10.dp, vertical = 5.dp),
     ) {
         Text(text, color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+    }
+}
+
+@Composable
+private fun ModeTogglePill(text: String, selected: Boolean, onClick: () -> Unit) {
+    val fill = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh
+    val fg = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(fill)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 9.dp, vertical = 4.dp),
+    ) {
+        Text(text, color = fg, style = MaterialTheme.typography.labelSmall, maxLines = 1)
     }
 }

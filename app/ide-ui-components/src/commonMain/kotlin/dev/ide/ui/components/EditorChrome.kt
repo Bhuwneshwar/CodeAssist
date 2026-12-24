@@ -249,6 +249,12 @@ fun EditorTopBar(
     claudeLink: ClaudeLinkStatus = ClaudeLinkStatus.Off,
     /** Opens the "Use with Claude" screen, from the ⋯ menu and the chip; null where this build has no such screen. */
     onUseWithClaude: (() -> Unit)? = null,
+    /** True when the project is currently in Cloud Build (GitHub Actions) mode instead of Local Build (Offline). */
+    buildModeIsCloud: Boolean = false,
+    /** Called when the user selects Local (`false`) or Cloud (`true`) build mode from the Run picker; null hides the mode switcher. */
+    onSelectBuildMode: ((Boolean) -> Unit)? = null,
+    /** Opens/dispatches the Cloud Build (GitHub Actions) runner for big apps. */
+    onRunCloudBuild: (() -> Unit)? = null,
 ) {
     val dim = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
     // On a desktop window with a custom title bar, the wide bar IS the title bar (IntelliJ's main toolbar):
@@ -316,7 +322,12 @@ fun EditorTopBar(
                     IconButtonCa(CaIcons.redo, stringResource(Res.string.redo), onRedo, tint = if (canRedo) null else dim)
                 }
                 PluginToolbarActions(pluginActions, dim, onPluginAction)
-                RunControl(runTasks, onPickTask, selectedRunTask, currentFileRunTask, compact = true)
+                RunControl(
+                    runTasks, onPickTask, selectedRunTask, currentFileRunTask, compact = true,
+                    buildModeIsCloud = buildModeIsCloud,
+                    onSelectBuildMode = onSelectBuildMode,
+                    onRunCloudBuild = onRunCloudBuild,
+                )
                 EditorOverflowMenu(
                     onOpenPalette = onOpenPalette,
                     hasActiveFile = hasActiveFile,
@@ -352,7 +363,12 @@ fun EditorTopBar(
                 }
                 IconButtonCa(CaIcons.command, stringResource(Res.string.edchrome_command_palette), onOpenPalette)
                 PluginToolbarActions(pluginActions, dim, onPluginAction)
-                RunCluster(activeVariant, variants, onPickVariant, runTasks, onPickTask, selectedRunTask, currentFileRunTask)
+                RunCluster(
+                    activeVariant, variants, onPickVariant, runTasks, onPickTask, selectedRunTask, currentFileRunTask,
+                    buildModeIsCloud = buildModeIsCloud,
+                    onSelectBuildMode = onSelectBuildMode,
+                    onRunCloudBuild = onRunCloudBuild,
+                )
                 if (rightToolInBar && rightToolIconId != null) {
                     IconButtonCa(actionIcon(rightToolIconId), rightToolTitle, onToggleRightTool, Modifier.busyRing(rightToolBusy), active = rightToolOpen)
                 }
@@ -872,6 +888,9 @@ private fun RunCluster(
     onPickTask: (RunTaskOption) -> Unit,
     selected: RunTaskOption?,
     currentFile: RunTaskOption?,
+    buildModeIsCloud: Boolean = false,
+    onSelectBuildMode: ((Boolean) -> Unit)? = null,
+    onRunCloudBuild: (() -> Unit)? = null,
 ) {
     Row(
         Modifier.clip(RoundedCornerShape(Ca.radius.sm)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -881,7 +900,12 @@ private fun RunCluster(
             VariantChip(activeVariant, variants, onPickVariant, compact = false)
             Box(Modifier.width(1.dp).height(18.dp).background(MaterialTheme.colorScheme.outlineVariant))
         }
-        RunControl(runTasks, onPickTask, selected, currentFile, compact = false)
+        RunControl(
+            runTasks, onPickTask, selected, currentFile, compact = false,
+            buildModeIsCloud = buildModeIsCloud,
+            onSelectBuildMode = onSelectBuildMode,
+            onRunCloudBuild = onRunCloudBuild,
+        )
     }
 }
 
@@ -900,6 +924,9 @@ private fun RunControl(
     selected: RunTaskOption?,
     currentFile: RunTaskOption?,
     compact: Boolean = false,
+    buildModeIsCloud: Boolean = false,
+    onSelectBuildMode: ((Boolean) -> Unit)? = null,
+    onRunCloudBuild: (() -> Unit)? = null,
 ) {
     val currentFileSelected = RunGutter.isCurrentFile(selected)
     // The row is built here, under a label in the user's language; a remembered one keeps only its id.
@@ -952,9 +979,11 @@ private fun RunControl(
         // A remembered task that no longer applies would only fail ("No module 'app'"): pick from the list instead.
         val runSelected: () -> Unit = {
             keyboard?.hide()
-            // "Current File" needs no task list to know it applies: the focused file runs something or it doesn't.
-            if (currentFileSelected && currentFile != null) onPickTask(currentFileRow)
-            else scope.launch {
+            if (buildModeIsCloud && onRunCloudBuild != null) {
+                onRunCloudBuild()
+            } else if (currentFileSelected && currentFile != null) {
+                onPickTask(currentFileRow)
+            } else scope.launch {
                 val listed = listTasks()
                 if (selected != null && !currentFileSelected && RunGutter.stillApplies(selected, listed)) onPickTask(selected)
                 else { query = ""; showMenu(listed) }
@@ -962,15 +991,18 @@ private fun RunControl(
         }
         val runLabel = stringResource(Res.string.run)
         val chooseLabel = stringResource(Res.string.run_choose_task)
+        val showChevron = selected != null || onSelectBuildMode != null
+        val primaryIcon = if (buildModeIsCloud) CaIcons.cloudUpload else CaIcons.play
+        val primaryText = if (buildModeIsCloud) "Cloud Build" else (selectedLabel ?: runLabel)
         if (compact) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButtonCa(
-                    CaIcons.play,
-                    if (selectedLabel != null) "$runLabel $selectedLabel" else runLabel,
+                    primaryIcon,
+                    if (buildModeIsCloud) "Cloud Build (GitHub Actions)" else if (selectedLabel != null) "$runLabel $selectedLabel" else runLabel,
                     onClick = runSelected,
                     tint = MaterialTheme.colorScheme.primary,
                 )
-                if (selected != null) {
+                if (showChevron) {
                     IconButtonCa(CaIcons.chevronDown, chooseLabel, onClick = openMenu, iconSize = 14, boxSize = 34,
                         modifier = Modifier.width(18.dp))
                 }
@@ -982,13 +1014,13 @@ private fun RunControl(
                         .clip(RoundedCornerShape(Ca.radius.sm))
                         .pressScale(interaction)
                         .clickable(interaction, indication = null, onClick = runSelected)
-                        .padding(start = 10.dp, end = if (selected != null) 4.dp else 10.dp),
+                        .padding(start = 10.dp, end = if (showChevron) 4.dp else 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Icon(CaIcons.play, runLabel, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                    Icon(primaryIcon, primaryText, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                     Text(
-                        selectedLabel ?: runLabel,
+                        primaryText,
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold,
@@ -997,7 +1029,7 @@ private fun RunControl(
                         modifier = Modifier.widthIn(max = 180.dp),
                     )
                 }
-                if (selected != null) {
+                if (showChevron) {
                     IconButtonCa(CaIcons.chevronDown, chooseLabel, onClick = openMenu, iconSize = 16, boxSize = 34,
                         modifier = Modifier.width(26.dp), tint = MaterialTheme.colorScheme.primary)
                 }
@@ -1007,6 +1039,57 @@ private fun RunControl(
             expanded = open,
             onDismissRequest = { open = false },
         ) {
+            if (onSelectBuildMode != null) {
+                Text(
+                    text = "APP BUILD MODE",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+                )
+                CaMenuItem(
+                    label = "Local Build (Offline)",
+                    supporting = "Small apps & offline mode",
+                    selected = !buildModeIsCloud,
+                    leading = {
+                        Icon(
+                            CaIcons.hammer,
+                            null,
+                            Modifier.size(CaMenuDefaults.IconSize),
+                            tint = if (!buildModeIsCloud) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                    onClick = {
+                        onSelectBuildMode(false)
+                        open = false
+                    },
+                )
+                CaMenuItem(
+                    label = "Cloud Build (GitHub Actions)",
+                    supporting = "Big apps & full Gradle",
+                    selected = buildModeIsCloud,
+                    leading = {
+                        Icon(
+                            CaIcons.cloudUpload,
+                            null,
+                            Modifier.size(CaMenuDefaults.IconSize),
+                            tint = if (buildModeIsCloud) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                    onClick = {
+                        onSelectBuildMode(true)
+                        open = false
+                        onRunCloudBuild?.invoke()
+                    },
+                )
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp)
+                        .height(1.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant),
+                )
+            }
             if (items.size > 3) {
                 val searchFocus = remember { FocusRequester() }
                 // The field is NOT focusable until the user taps it (`canFocus = searchTapped`), so the

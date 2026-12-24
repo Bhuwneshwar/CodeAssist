@@ -712,6 +712,7 @@ private fun AppRoute(
             onOpenR8Studio = { app.openR8Studio() },
             onOpenModuleConfig = { mod -> app.openModuleConfig(mod, ModulesTab.Build) },
             onOpenApkAnalyzer = { app.openApkAnalyzer(null) },
+            onOpenCloudBuild = { app.openHybridGradle() },
             onBuildStarted = { app.navigateTo(Screen.Editor) },
         )
 
