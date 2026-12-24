@@ -1,4 +1,11 @@
-# CodeAssist
+# Androm Studio
+
+> **Androm Studio** (`com.androm.studio`) is a mobile-focused fork based on [CodeAssist](https://github.com/tyron12233/CodeAssist) (GPLv3, see [TRADEMARKS.md](TRADEMARKS.md)).
+> For the full project & app context summary (features added in Waves 1–3, Phases 1–6, Shizuku, native PTY terminal, Compose Live Inspector, Crash Catcher, Termux Gradle/NDK bridge, OpenCode & Antigravity integration, CI status, and architecture map), see **[PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)**.
+
+---
+
+## Upstream CodeAssist Overview
 
 [![CI](https://img.shields.io/github/actions/workflow/status/tyron12233/CodeAssist/ci.yml?branch=main&label=CI)](https://github.com/tyron12233/CodeAssist/actions)
 [![Release](https://img.shields.io/github/v/release/tyron12233/CodeAssist?display_name=tag&sort=semver)](https://github.com/tyron12233/CodeAssist/releases)
