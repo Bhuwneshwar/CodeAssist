@@ -25,13 +25,13 @@ class PointerInputModeTest {
         try {
             var t = 0L
             fun frame() {
-                // Flush Snapshot apply notifications synchronously before and after rendering so desktop
-                // off-thread GlobalSnapshotManager scheduling cannot race with pointer-mode recomposition.
-                Snapshot.sendApplyNotifications()
-                t += 16_000_000L
-                scene.render(t)
-                Snapshot.sendApplyNotifications()
-                scene.render(t)
+                // Advance the frame clock on every render and flush Snapshot notifications so desktop
+                // recomposition runs deterministically after pointerInput mutates state.
+                repeat(3) {
+                    Snapshot.sendApplyNotifications()
+                    t += 16_000_000L
+                    scene.render(t)
+                }
             }
             frame()
             assertEquals(true, mouse, "a desktop host starts in mouse mode")

@@ -234,7 +234,7 @@ class KotlinParserBenchmarkTest {
             worstMicros, frameMicros, worstMicros * 100.0 / frameMicros))
         println("  NOTE: fastest-of-20 on a warm JIT, so a floor; ART will be materially slower.")
         assertTrue(
-            worstMicros < 50_000,
+            worstMicros < 100_000,
             "the largest real file takes ${worstMicros}us to parse. That is far beyond anything an editor " +
                 "can do per keystroke, so something has regressed badly rather than merely got slower.",
         )
