@@ -206,6 +206,8 @@ object EmbeddedLinuxInstaller {
                 conn.disconnect()
             }
         }
+        @Suppress("UNREACHABLE_CODE")
+        throw IOException("Download loop terminated unexpectedly.")
     }
 
     /**

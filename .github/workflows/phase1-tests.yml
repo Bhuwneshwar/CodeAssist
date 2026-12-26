@@ -50,6 +50,7 @@ jobs:
           --tests '*BuildFailureKindTest*' --tests '*BuildStartTaskTest*' --tests '*BuildRuntimeSettingsTest*'
           --tests '*AppLogWireTest*' --tests '*CrashStackParserTest*'
           --tests '*ExternalAgentPresetsTest*' --tests '*OpenCodeClientTest*'
+          --tests '*EmbeddedLinuxSpecTest*' --tests '*EmbeddedLinuxInstallerTest*'
           --console=plain --stacktrace
 
       - name: Print Phase 1-6 test XML summaries
