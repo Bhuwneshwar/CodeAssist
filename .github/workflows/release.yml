@@ -43,6 +43,19 @@ jobs:
           mkdir -p ~/.gradle
           echo "kotlin.incremental=false" >> ~/.gradle/gradle.properties
 
+      - name: Restore cached PRoot arm64-v8a binaries
+        id: proot-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            app/ide-android/src/main/jniLibs/arm64-v8a/libproot.so
+            app/ide-android/src/main/jniLibs/arm64-v8a/libproot_loader.so
+          key: proot-arm64-${{ hashFiles('.github/scripts/build_proot_arm64.sh') }}
+
+      - name: Build PRoot runtime (arm64-v8a)
+        if: steps.proot-cache.outputs.cache-hit != 'true'
+        run: bash .github/scripts/build_proot_arm64.sh
+
       - name: Build Profile APK (non-debuggable, R8 off, installable)
         run: ./gradlew :ide-android:assembleProfile -Pcodeassist.r8=false --console=plain --stacktrace
 

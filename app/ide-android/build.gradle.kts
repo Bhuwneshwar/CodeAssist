@@ -930,8 +930,14 @@ android {
         // (when an NDK is present) would corrupt it.
         jniLibs {
             useLegacyPackaging = true
-            // libsandboxexec.so (tools/sandbox-exec) is a static program too: the plugin sandbox's program launcher.
-            keepDebugSymbols += setOf("**/libaapt2.so", "**/libsandboxexec.so")
+            // libsandboxexec.so (tools/sandbox-exec) and libproot*.so (inbuilt Ubuntu PRoot runtime) are
+            // standalone executables: keep them unstripped so AGP never corrupts their ELF layout.
+            keepDebugSymbols += setOf(
+                "**/libaapt2.so",
+                "**/libsandboxexec.so",
+                "**/libproot.so",
+                "**/libproot_loader.so",
+            )
         }
         // Store dex UNCOMPRESSED (and page-aligned) so ART maps it straight from the APK: file-backed pages that
         // every app process (the IDE, :preview, :build, :sandbox) shares and the kernel can reclaim. Deflated —
