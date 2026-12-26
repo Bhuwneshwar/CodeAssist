@@ -275,6 +275,20 @@ fun HybridGradleContent(
                                 fill = (if (linux.hasGradle) Ide.colors.success else MaterialTheme.colorScheme.surfaceContainerHigh).copy(alpha = if (linux.hasGradle) 0.16f else 1f),
                                 textColor = if (linux.hasGradle) Ide.colors.success else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            Chip(
+                                text = if (linux.hasAndroidSdk) {
+                                    "SDK: ${linux.installedPlatforms.firstOrNull() ?: "Ready"}"
+                                } else "SDK: Missing",
+                                fill = (if (linux.hasAndroidSdk) Ide.colors.success else MaterialTheme.colorScheme.surfaceContainerHigh).copy(alpha = if (linux.hasAndroidSdk) 0.16f else 1f),
+                                textColor = if (linux.hasAndroidSdk) Ide.colors.success else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (linux.hasBundledAapt2) {
+                                Chip(
+                                    text = "aapt2: ARM64 Auto",
+                                    fill = Ide.colors.success.copy(alpha = 0.16f),
+                                    textColor = Ide.colors.success,
+                                )
+                            }
                             if (linux.hasNdk) {
                                 Chip(
                                     text = "NDK: Ready",
@@ -355,6 +369,20 @@ fun HybridGradleContent(
                                         scope.launch { bridge.installEmbeddedToolchain(includeNdk = false) }
                                     }
                                 }
+                                if (linux.toolchainReady && !linux.hasAndroidSdk) {
+                                    HybridActionPill("Install Android SDK 36", CaIcons.play, accent = true, busy = linux.running) {
+                                        scope.launch { bridge.installEmbeddedAndroidSdk() }
+                                    }
+                                } else if (!linux.hasAndroidSdk) {
+                                    Chip(
+                                        text = "+ Android SDK 36",
+                                        modifier = Modifier.clickable(enabled = !linux.running) {
+                                            scope.launch { bridge.installEmbeddedAndroidSdk() }
+                                        },
+                                        fill = MaterialTheme.colorScheme.secondaryContainer,
+                                        textColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    )
+                                }
                                 if (!linux.hasNdk) {
                                     Chip(
                                         text = "+ Install NDK (C/C++)",
@@ -381,7 +409,11 @@ fun HybridGradleContent(
                                 CompactField("ANDROID_HOME Host Dir (→ /opt/android-sdk)", sdkDirOverride, { sdkDirOverride = it })
                             }
                             Box(Modifier.weight(1f)) {
-                                CompactField("AAPT2 Override (optional)", aapt2Override, { aapt2Override = it })
+                                CompactField(
+                                    if (linux.hasBundledAapt2) "AAPT2 Override (auto: bundled ARM64)" else "AAPT2 Override (optional)",
+                                    aapt2Override,
+                                    { aapt2Override = it },
+                                )
                             }
                         }
                         Row(
@@ -441,6 +473,25 @@ fun HybridGradleContent(
                             clipboard.setText(AnnotatedString(linux.output.joinToString("\n")))
                         }, boxSize = 28, iconSize = 15)
                         IconButtonCa(CaIcons.trash, "Clear Ubuntu output", { bridge.clearEmbeddedOutput() }, boxSize = 28, iconSize = 15)
+                    }
+
+                    if (linux.builtArtifacts.isNotEmpty()) {
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("Built:", style = MaterialTheme.typography.labelSmall, color = Ide.colors.success)
+                            linux.builtArtifacts.forEach { path ->
+                                val name = path.substringAfterLast('/')
+                                Chip(
+                                    text = name,
+                                    modifier = Modifier.clickable { clipboard.setText(AnnotatedString(path)) },
+                                    fill = Ide.colors.success.copy(alpha = 0.16f),
+                                    textColor = Ide.colors.success,
+                                )
+                            }
+                        }
                     }
 
                     val ubuntuListState = rememberLazyListState()

@@ -57,6 +57,10 @@ data class EmbeddedLinuxUiState(
     val javaHome: String = "",
     val hasGradle: Boolean = false,
     val hasNdk: Boolean = false,
+    val hasAndroidSdk: Boolean = false,
+    val installedPlatforms: List<String> = emptyList(),
+    val hasBundledAapt2: Boolean = false,
+    val builtArtifacts: List<String> = emptyList(),
     val partialDownloadBytes: Long = 0L,
     val installing: Boolean = false,
     val installPhase: String = "",
@@ -151,6 +155,8 @@ interface HybridGradleBridge {
     suspend fun refreshEmbeddedLinux() {}
     suspend fun installEmbeddedUbuntu(jvmMaxHeapMb: Int = 1280, aapt2Override: String = "") {}
     suspend fun installEmbeddedToolchain(includeNdk: Boolean = false) {}
+    suspend fun installEmbeddedAndroidSdk(platformPackage: String = "platforms;android-36", buildToolsPackage: String = "build-tools;36.0.0") {}
+    suspend fun openEmbeddedUbuntuShell(workDir: String? = null, onOutput: (String) -> Unit): AdbStreamSession? = null
     fun cancelEmbeddedInstall() {}
     suspend fun uninstallEmbeddedUbuntu() {}
     suspend fun runEmbeddedUbuntu(

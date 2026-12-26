@@ -54,8 +54,34 @@ object NativePty {
             System.getenv("TMPDIR")?.takeIf { it.isNotBlank() }?.let { add("TMPDIR=$it") }
         }.toTypedArray()
 
+        return openCommandPty(
+            command = shell,
+            args = arrayOf(shell, "-i"),
+            env = envList,
+            workDir = workDir,
+            onOutput = onOutput,
+            rows = rows,
+            cols = cols,
+        )
+    }
+
+    /**
+     * Launch an arbitrary executable (such as `libproot.so` entering inbuilt Ubuntu) attached to a real
+     * POSIX PTY (`forkpty`), with interactive input, `Ctrl+C`, colors, and `Tab` completion.
+     */
+    fun openCommandPty(
+        command: String,
+        args: Array<String>,
+        env: Array<String>,
+        workDir: File?,
+        onOutput: (String) -> Unit,
+        rows: Int = 30,
+        cols: Int = 90,
+    ): InteractiveShellHandle? {
+        if (!isAvailable) return null
+        val homeDir = workDir?.takeIf { it.isDirectory }?.absolutePath ?: "/"
         val pair = runCatching {
-            nativeOpenPty(shell, arrayOf(shell, "-i"), envList, homeDir, rows, cols)
+            nativeOpenPty(command, args, env, homeDir, rows, cols)
         }.getOrNull() ?: return null
         if (pair.size < 2 || pair[0] < 0 || pair[1] <= 0) return null
 

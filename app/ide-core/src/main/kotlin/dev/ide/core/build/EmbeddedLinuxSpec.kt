@@ -21,6 +21,12 @@ object EmbeddedLinuxSpec {
 
     const val CONTAINER_WORKSPACE = "/workspace"
     const val CONTAINER_ANDROID_SDK = "/opt/android-sdk"
+    const val CONTAINER_ANDROM_BIN = "/opt/androm-bin"
+    const val CONTAINER_BUNDLED_AAPT2 = "$CONTAINER_ANDROM_BIN/libaapt2.so"
+    const val CMDLINE_TOOLS_URL =
+        "https://dl.google.com/android/repository/commandlinetools-linux_latest.zip"
+    const val DEFAULT_ANDROID_PLATFORM = "platforms;android-36"
+    const val DEFAULT_BUILD_TOOLS = "build-tools;36.0.0"
     const val DEFAULT_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
     const val DEFAULT_JVM_MAX_HEAP_MB = 1280
 
@@ -97,6 +103,7 @@ object EmbeddedLinuxSpec {
         command: List<String>,
         projectRoot: String = "",
         sdkDir: String = "",
+        bundledAapt2HostPath: String = "",
         includeSdcard: Boolean = false,
         workDir: String = "",
         useLink2Symlink: Boolean = true,
@@ -126,6 +133,10 @@ object EmbeddedLinuxSpec {
         if (sdkDir.isNotBlank()) {
             args += "-b"
             args += "$sdkDir:$CONTAINER_ANDROID_SDK"
+        }
+        if (bundledAapt2HostPath.isNotBlank()) {
+            args += "-b"
+            args += "$bundledAapt2HostPath:$CONTAINER_BUNDLED_AAPT2"
         }
         if (projectRoot.isNotBlank()) {
             args += "-b"
@@ -179,6 +190,54 @@ object EmbeddedLinuxSpec {
         append("java -version\n")
         append("gradle --version\n")
         append("echo 'Toolchain ready inside inbuilt Ubuntu.'\n")
+    }
+
+    /**
+     * Install Google's Java-based Android SDK `cmdline-tools` plus platform/build-tools directly into
+     * `/opt/android-sdk` inside the Ubuntu rootfs, configuring Gradle to use [aapt2Path] (typically
+     * Androm Studio's statically-linked ARM64 `libaapt2.so`) so builds never hit x86_64 `Exec format error`.
+     */
+    fun buildSdkInstallScript(
+        platformPackage: String = DEFAULT_ANDROID_PLATFORM,
+        buildToolsPackage: String = DEFAULT_BUILD_TOOLS,
+        includePlatformTools: Boolean = true,
+        aapt2Path: String = CONTAINER_BUNDLED_AAPT2,
+    ): String = buildString {
+        val qPlatform = TermuxGradleBridge.shellQuote(platformPackage.trim())
+        val qBuildTools = TermuxGradleBridge.shellQuote(buildToolsPackage.trim())
+        val qSdk = TermuxGradleBridge.shellQuote(CONTAINER_ANDROID_SDK)
+        append("set -e\n")
+        append("export DEBIAN_FRONTEND=noninteractive\n")
+        append("export ANDROID_HOME=").append(qSdk).append(" ANDROID_SDK_ROOT=").append(qSdk).append("\n")
+        append("if ! command -v curl >/dev/null 2>&1 || ! command -v unzip >/dev/null 2>&1; then\n")
+        append("  apt-get update -y && apt-get install -y --no-install-recommends ca-certificates curl unzip\n")
+        append("fi\n")
+        append("mkdir -p ").append(CONTAINER_ANDROID_SDK).append("/cmdline-tools /tmp\n")
+        append("if [ ! -x ").append(CONTAINER_ANDROID_SDK).append("/cmdline-tools/latest/bin/sdkmanager ]; then\n")
+        append("  echo '[sdk] Downloading Android command-line tools…'\n")
+        append("  curl -fSL -o /tmp/cmdline-tools.zip ").append(TermuxGradleBridge.shellQuote(CMDLINE_TOOLS_URL)).append("\n")
+        append("  rm -rf ").append(CONTAINER_ANDROID_SDK).append("/cmdline-tools/latest /tmp/cmdline-extract\n")
+        append("  mkdir -p /tmp/cmdline-extract\n")
+        append("  unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-extract\n")
+        append("  mv /tmp/cmdline-extract/cmdline-tools ").append(CONTAINER_ANDROID_SDK).append("/cmdline-tools/latest\n")
+        append("  rm -rf /tmp/cmdline-tools.zip /tmp/cmdline-extract\n")
+        append("fi\n")
+        append("SDKMANAGER=").append(CONTAINER_ANDROID_SDK).append("/cmdline-tools/latest/bin/sdkmanager\n")
+        append("echo '[sdk] Accepting Android SDK licenses…'\n")
+        append("yes | \"\$SDKMANAGER\" --sdk_root=").append(qSdk).append(" --licenses >/dev/null || true\n")
+        append("echo '[sdk] Installing ").append(platformPackage.trim()).append(" & ").append(buildToolsPackage.trim()).append("…'\n")
+        append("\"\$SDKMANAGER\" --sdk_root=").append(qSdk)
+        if (includePlatformTools) append(" 'platform-tools'")
+        append(" ").append(qPlatform).append(" ").append(qBuildTools).append("\n")
+        val cleanAapt2 = aapt2Path.trim()
+        if (cleanAapt2.isNotEmpty()) {
+            append("mkdir -p /root/.gradle\n")
+            append("touch /root/.gradle/gradle.properties\n")
+            append("grep -v '^android\\.aapt2FromMavenOverride=' /root/.gradle/gradle.properties > /tmp/gp.tmp || true\n")
+            append("printf 'android.aapt2FromMavenOverride=%s\\n' ").append(TermuxGradleBridge.shellQuote(cleanAapt2)).append(" >> /tmp/gp.tmp\n")
+            append("mv /tmp/gp.tmp /root/.gradle/gradle.properties\n")
+        }
+        append("echo 'Android SDK ready inside /opt/android-sdk.'\n")
     }
 
     /** Build the shell command executed inside `/workspace` for a real Gradle build inside inbuilt Ubuntu. */

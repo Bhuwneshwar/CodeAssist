@@ -76,13 +76,20 @@ object EmbeddedLinuxInstaller {
         val hasJava: Boolean = false,
         val hasGradle: Boolean = false,
         val hasNdk: Boolean = false,
+        val hasAndroidSdk: Boolean = false,
+        val installedPlatforms: List<String> = emptyList(),
     ) {
         val toolchainReady: Boolean get() = installed && hasJava && hasGradle
 
         fun summary(): String = when {
             !installed -> "Ubuntu rootfs not installed."
+            toolchainReady && hasAndroidSdk -> {
+                val plats = if (installedPlatforms.isNotEmpty()) " (${installedPlatforms.joinToString(",")})" else ""
+                val ndk = if (hasNdk) " + NDK" else ""
+                "Ubuntu ready • JDK + Gradle + SDK$plats$ndk."
+            }
             toolchainReady && hasNdk -> "Ubuntu ready • JDK + Gradle + NDK installed."
-            toolchainReady -> "Ubuntu ready • JDK + Gradle installed."
+            toolchainReady -> "Ubuntu ready • JDK + Gradle installed (tap 'Install SDK 36' for offline SDK)."
             hasJava -> "Ubuntu ready • JDK installed, Gradle missing."
             else -> "Ubuntu rootfs ready • tap 'Install JDK 21 + Gradle'."
         }
@@ -478,6 +485,17 @@ object EmbeddedLinuxInstaller {
         val javaHome = detectGuestJavaHome(rootfsDir, rootPath)
         val hasJava = javaHome.isNotEmpty() || existsGuest("usr/bin/java")
 
+        val platformsDir = runCatching {
+            resolveGuestPath(rootPath, "opt/android-sdk/platforms", followFinalSymlink = true).toFile()
+        }.getOrNull()
+        val installedPlatforms = platformsDir?.listFiles()
+            ?.filter { it.isDirectory && it.name.startsWith("android-") }
+            ?.map { it.name }
+            ?.sorted()
+            .orEmpty()
+        val hasSdkManager = existsGuest("opt/android-sdk/cmdline-tools/latest/bin/sdkmanager")
+        val hasAndroidSdk = installedPlatforms.isNotEmpty() || hasSdkManager
+
         return RootfsStatus(
             installed = hasShell,
             releaseName = props.getProperty("release").orEmpty(),
@@ -488,7 +506,36 @@ object EmbeddedLinuxInstaller {
             hasJava = hasJava,
             hasGradle = hasGradle,
             hasNdk = hasNdk,
+            hasAndroidSdk = hasAndroidSdk,
+            installedPlatforms = installedPlatforms,
         )
+    }
+
+    /**
+     * Scan [projectRoot] for built `.apk` / `.aab` artifacts produced by Gradle inside `build/outputs/`,
+     * newest-first, skipping `.git`, `.gradle`, and nested `intermediates` directories.
+     */
+    fun findBuiltArtifacts(projectRoot: File, maxResults: Int = 20): List<String> {
+        if (!projectRoot.isDirectory) return emptyList()
+        val skipDirs = setOf(".git", ".gradle", "intermediates", "tmp", "generated", "node_modules")
+        val found = ArrayList<Pair<Long, String>>()
+        fun walk(dir: File, depth: Int) {
+            if (depth > 8) return
+            val children = dir.listFiles() ?: return
+            for (c in children) {
+                if (c.isDirectory) {
+                    if (c.name !in skipDirs) walk(c, depth + 1)
+                } else if (c.isFile) {
+                    val lower = c.name.lowercase()
+                    val path = c.absolutePath.replace('\\', '/')
+                    if ((lower.endsWith(".apk") || lower.endsWith(".aab")) && path.contains("/build/outputs/")) {
+                        found += c.lastModified() to c.absolutePath
+                    }
+                }
+            }
+        }
+        walk(projectRoot, 0)
+        return found.sortedByDescending { it.first }.take(maxResults).map { it.second }
     }
 
     /** Resolve the preferred guest shell (`/bin/bash` if installed, else `/bin/sh`). */

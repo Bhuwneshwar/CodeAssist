@@ -62,6 +62,7 @@ import dev.ide.ui.backend.AdbStreamSession
 import dev.ide.ui.backend.AnsiStyle
 import dev.ide.ui.backend.IdeBackend
 import dev.ide.ui.backend.LocalDeviceAdbBridge
+import dev.ide.ui.backend.LocalHybridGradleBridge
 import dev.ide.ui.components.Chip
 import dev.ide.ui.components.IconButtonCa
 import dev.ide.ui.ext.ToolWindowAnchor
@@ -104,6 +105,8 @@ object TerminalUiPlugin : UiPlugin {
 
 private const val MAX_TERMINAL_LINES = 600
 
+private enum class TerminalMode { Adb, Local, Ubuntu }
+
 /**
  * Interactive ANSI-stripped shell console supporting both Wireless ADB PTY (`shell:`) and local POSIX shell
  * (`/system/bin/sh`), with command history, quick control keys (`Ctrl+C`, `Tab`), Clear, and Copy.
@@ -115,11 +118,19 @@ fun TerminalPane(
     modifier: Modifier = Modifier,
 ) {
     val bridge = LocalDeviceAdbBridge.current
+    val hybridBridge = LocalHybridGradleBridge.current
     val adbState by bridge.state.collectAsState()
+    val hybridState by hybridBridge.state.collectAsState()
     val adbConnected = adbState.status == AdbConnectionStatus.CONNECTED
 
-    var useAdb by remember(adbConnected, bridge.localShellSupported) {
-        mutableStateOf(adbConnected || !bridge.localShellSupported)
+    var mode by remember(adbConnected, bridge.localShellSupported) {
+        mutableStateOf(
+            when {
+                adbConnected -> TerminalMode.Adb
+                bridge.localShellSupported -> TerminalMode.Local
+                else -> TerminalMode.Adb
+            },
+        )
     }
     var session by remember { mutableStateOf<AdbStreamSession?>(null) }
     var starting by remember { mutableStateOf(false) }
@@ -145,9 +156,10 @@ fun TerminalPane(
     }
 
     fun startSession() {
-        if (!bridge.supported && !bridge.localShellSupported) return
-        val wantAdb = useAdb
-        if (wantAdb && !adbConnected && adbState.connectedHostPort == null) {
+        val currentMode = mode
+        if (currentMode != TerminalMode.Ubuntu && !bridge.supported && !bridge.localShellSupported) return
+        if (currentMode == TerminalMode.Ubuntu && !hybridBridge.supported) return
+        if (currentMode == TerminalMode.Adb && !adbConnected && adbState.connectedHostPort == null) {
             appendNotice("Wireless ADB is not connected. Tap 'Wireless ADB' above to pair or connect.")
             return
         }
@@ -155,32 +167,53 @@ fun TerminalPane(
         session = null
         starting = true
         scope.launch {
-            val opened = bridge.openInteractiveShell(
-                useAdb = wantAdb,
-                workDir = backend?.project?.rootPath,
-            ) { chunk ->
-                scope.launch {
-                    appendTerminalChunk(chunk)
+            val opened = when (currentMode) {
+                TerminalMode.Ubuntu -> hybridBridge.openEmbeddedUbuntuShell(
+                    workDir = backend?.project?.rootPath,
+                ) { chunk ->
+                    scope.launch { appendTerminalChunk(chunk) }
+                }
+                TerminalMode.Adb, TerminalMode.Local -> bridge.openInteractiveShell(
+                    useAdb = currentMode == TerminalMode.Adb,
+                    workDir = backend?.project?.rootPath,
+                ) { chunk ->
+                    scope.launch { appendTerminalChunk(chunk) }
                 }
             }
             starting = false
             if (opened != null) {
                 session = opened
-                val modeName = if (wantAdb) "Wireless ADB Shell" else "Local PTY Shell"
+                val modeName = when (currentMode) {
+                    TerminalMode.Adb -> "Wireless ADB Shell"
+                    TerminalMode.Local -> "Local PTY Shell"
+                    TerminalMode.Ubuntu -> "Inbuilt Ubuntu 24.04 PTY"
+                }
                 appendNotice("[$modeName connected]")
             } else {
-                appendNotice("[Unable to start ${if (wantAdb) "ADB" else "local"} shell]")
+                val label = when (currentMode) {
+                    TerminalMode.Adb -> "ADB"
+                    TerminalMode.Local -> "local"
+                    TerminalMode.Ubuntu -> "Ubuntu"
+                }
+                appendNotice("[Unable to start $label shell]")
             }
         }
     }
 
-    // Automatically open local shell or connected ADB shell once ready, and clean up on dispose.
-    LaunchedEffect(useAdb, adbConnected) {
+    // Automatically open local/Ubuntu shell or connected ADB shell once ready, and clean up on dispose.
+    LaunchedEffect(mode, adbConnected) {
         val current = session
-        if (useAdb && adbConnected && current == null && !starting) {
+        if (mode == TerminalMode.Adb && adbConnected && current == null && !starting) {
             startSession()
-        } else if (!useAdb && bridge.localShellSupported && current == null && !starting) {
+        } else if (mode == TerminalMode.Local && bridge.localShellSupported && current == null && !starting) {
             startSession()
+        } else if (mode == TerminalMode.Ubuntu && hybridBridge.supported && current == null && !starting) {
+            hybridBridge.refreshEmbeddedLinux()
+            if (hybridBridge.state.value.embeddedLinux.rootfsInstalled) {
+                startSession()
+            } else {
+                appendNotice("Ubuntu 24.04 is not installed yet. Open Gradle / Cloud → Inbuilt Ubuntu to set it up.")
+            }
         }
     }
 
@@ -232,11 +265,11 @@ fun TerminalPane(
             if (bridge.supported) {
                 TerminalChipPill(
                     text = "ADB Shell",
-                    selected = useAdb,
+                    selected = mode == TerminalMode.Adb,
                     onClick = {
-                        if (!useAdb) {
+                        if (mode != TerminalMode.Adb) {
                             session?.close(); session = null
-                            useAdb = true
+                            mode = TerminalMode.Adb
                         }
                     },
                 )
@@ -244,11 +277,23 @@ fun TerminalPane(
             if (bridge.localShellSupported) {
                 TerminalChipPill(
                     text = "Local Shell",
-                    selected = !useAdb,
+                    selected = mode == TerminalMode.Local,
                     onClick = {
-                        if (useAdb) {
+                        if (mode != TerminalMode.Local) {
                             session?.close(); session = null
-                            useAdb = false
+                            mode = TerminalMode.Local
+                        }
+                    },
+                )
+            }
+            if (hybridBridge.supported) {
+                TerminalChipPill(
+                    text = if (hybridState.embeddedLinux.rootfsInstalled) "Ubuntu" else "Ubuntu (setup)",
+                    selected = mode == TerminalMode.Ubuntu,
+                    onClick = {
+                        if (mode != TerminalMode.Ubuntu) {
+                            session?.close(); session = null
+                            mode = TerminalMode.Ubuntu
                         }
                     },
                 )
@@ -258,7 +303,7 @@ fun TerminalPane(
                 selected = false,
                 onClick = { startSession() },
             )
-            if (useAdb && !adbConnected) {
+            if (mode == TerminalMode.Adb && !adbConnected) {
                 Chip(
                     "Pair / Connect ADB",
                     fill = MaterialTheme.colorScheme.primaryContainer,
@@ -311,10 +356,14 @@ fun TerminalPane(
             ) {
                 if (totalLines == 0) {
                     val hint = when {
-                        !bridge.supported && !bridge.localShellSupported ->
-                            "Terminal shell is available on Android (Wireless ADB & Local Shell)."
-                        useAdb && !adbConnected ->
-                            "Connect Wireless ADB to run interactive `adb shell` commands, or switch to Local Shell."
+                        !bridge.supported && !bridge.localShellSupported && !hybridBridge.supported ->
+                            "Terminal shell is available on Android (Wireless ADB, Local Shell & Inbuilt Ubuntu)."
+                        mode == TerminalMode.Adb && !adbConnected ->
+                            "Connect Wireless ADB to run interactive `adb shell` commands, or switch to Local Shell / Ubuntu."
+                        mode == TerminalMode.Ubuntu && !hybridState.embeddedLinux.rootfsInstalled ->
+                            "Install Ubuntu 24.04 from Gradle / Cloud → Inbuilt Ubuntu first."
+                        mode == TerminalMode.Ubuntu ->
+                            "Ubuntu 24.04 shell connected at /workspace (e.g. `java -version`, `./gradlew assembleDebug`)."
                         else -> "Type a shell command below (e.g. `pm list packages -3`, `ls -la`, `getprop`)."
                     }
                     Text(hint, style = Ide.type.codeSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -346,7 +395,11 @@ fun TerminalPane(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                if (useAdb) "adb$" else "$",
+                when (mode) {
+                    TerminalMode.Adb -> "adb$"
+                    TerminalMode.Ubuntu -> "ubuntu$"
+                    TerminalMode.Local -> "$"
+                },
                 style = Ide.type.codeSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
@@ -354,7 +407,11 @@ fun TerminalPane(
             Box(Modifier.weight(1f)) {
                 if (inputCmd.isEmpty()) {
                     Text(
-                        if (useAdb) "Enter ADB shell command…" else "Enter shell command…",
+                        when (mode) {
+                            TerminalMode.Adb -> "Enter ADB shell command…"
+                            TerminalMode.Ubuntu -> "Enter Ubuntu command…"
+                            TerminalMode.Local -> "Enter shell command…"
+                        },
                         style = Ide.type.codeSmall,
                         color = MaterialTheme.colorScheme.outline,
                     )

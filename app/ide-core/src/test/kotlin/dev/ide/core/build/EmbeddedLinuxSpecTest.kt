@@ -42,12 +42,14 @@ class EmbeddedLinuxSpecTest {
             command = listOf("/bin/bash", "-lc", "./gradlew assembleDebug"),
             projectRoot = "/data/user/0/com.androm.studio/files/projects/demo",
             sdkDir = "/data/user/0/com.androm.studio/files/sdk",
+            bundledAapt2HostPath = "/data/app/pkg/lib/arm64/libaapt2.so",
             includeSdcard = true,
         )
         assertEquals("/data/app/pkg/lib/arm64/libproot.so", argv.first())
         assertTrue(argv.contains("--link2symlink"))
         assertTrue(argv.contains("/data/user/0/com.androm.studio/files/projects/demo:/workspace"))
         assertTrue(argv.contains("/data/user/0/com.androm.studio/files/sdk:/opt/android-sdk"))
+        assertTrue(argv.contains("/data/app/pkg/lib/arm64/libaapt2.so:/opt/androm-bin/libaapt2.so"))
         assertTrue(argv.contains("/sdcard:/sdcard"))
         assertTrue(argv.contains("-w"))
         val wIdx = argv.indexOf("-w")
@@ -82,5 +84,13 @@ class EmbeddedLinuxSpecTest {
         assertTrue(gradle.contains("--no-daemon"))
         assertTrue(gradle.contains("-Pandroid.aapt2FromMavenOverride='/opt/aapt2'"))
         assertTrue(gradle.contains("using Ubuntu gradle"))
+
+        val sdk = EmbeddedLinuxSpec.buildSdkInstallScript()
+        assertTrue(sdk.contains("commandlinetools-linux_latest.zip"))
+        assertTrue(sdk.contains("sdkmanager"))
+        assertTrue(sdk.contains("'platforms;android-36'"))
+        assertTrue(sdk.contains("'build-tools;36.0.0'"))
+        assertTrue(sdk.contains("android.aapt2FromMavenOverride="))
+        assertTrue(sdk.contains("/opt/androm-bin/libaapt2.so"))
     }
 }

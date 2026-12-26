@@ -1,6 +1,8 @@
 package dev.ide.android.build
 
 import android.content.Context
+import dev.ide.android.terminal.NativePty
+import dev.ide.core.adb.AdbDeviceOps.InteractiveShellHandle
 import dev.ide.core.build.EmbeddedLinuxInstaller
 import dev.ide.core.build.EmbeddedLinuxSpec
 import dev.ide.ui.backend.EmbeddedLinuxUiState
@@ -44,10 +46,12 @@ class AndroidEmbeddedLinuxManager(
             }
             return@withContext
         }
-        val bins = EmbeddedLinuxSpec.checkBinaries(ctx.applicationInfo.nativeLibraryDir.orEmpty()) { path ->
+        val nativeLibDir = ctx.applicationInfo.nativeLibraryDir.orEmpty()
+        val bins = EmbeddedLinuxSpec.checkBinaries(nativeLibDir) { path ->
             val f = File(path)
             f.isFile && f.canExecute()
         }
+        val bundledAapt2 = bundledAapt2HostPath(nativeLibDir).isNotEmpty()
         val rootfs = EmbeddedLinuxInstaller.inspectRootfs(rootfsDir(ctx))
         val partBytes = partFile(ctx).takeIf { it.isFile }?.length() ?: 0L
         updateState { cur ->
@@ -61,8 +65,26 @@ class AndroidEmbeddedLinuxManager(
                 javaHome = rootfs.javaHome,
                 hasGradle = rootfs.hasGradle,
                 hasNdk = rootfs.hasNdk,
+                hasAndroidSdk = rootfs.hasAndroidSdk,
+                installedPlatforms = rootfs.installedPlatforms,
+                hasBundledAapt2 = bundledAapt2,
                 partialDownloadBytes = partBytes,
             )
+        }
+    }
+
+    private fun bundledAapt2HostPath(nativeLibDir: String): String {
+        val base = nativeLibDir.trimEnd('/', '\\')
+        if (base.isEmpty()) return ""
+        val f = File(base, "libaapt2.so")
+        return if (f.isFile && f.canExecute()) f.absolutePath else ""
+    }
+
+    private fun ensureAapt2Mountpoint(rootfs: File) {
+        val stub = File(rootfs, "opt/androm-bin/libaapt2.so")
+        if (!stub.exists()) {
+            stub.parentFile?.mkdirs()
+            runCatching { stub.createNewFile() }
         }
     }
 
@@ -168,13 +190,19 @@ class AndroidEmbeddedLinuxManager(
 
         val info = extractRes.getOrThrow()
         appendLog("[ubuntu] Extracted ${info.filesExtracted} files, ${info.symlinksCreated} symlinks, ${info.hardlinksCreated} hardlinks.")
+        val defaultAapt2 = aapt2Override.trim().ifBlank {
+            if (bundledAapt2HostPath(ctx.applicationInfo.nativeLibraryDir.orEmpty()).isNotEmpty()) {
+                EmbeddedLinuxSpec.CONTAINER_BUNDLED_AAPT2
+            } else ""
+        }
         EmbeddedLinuxInstaller.applyFirstBootConfig(
             rootfsDir = rootfs,
             jvmMaxHeapMb = jvmMaxHeapMb,
-            aapt2Path = aapt2Override,
+            aapt2Path = defaultAapt2,
         ).onFailure { err ->
             appendLog("[warn] First-boot config warning: ${err.message}")
         }
+        ensureAapt2Mountpoint(rootfs)
         tmp.setReadable(true, false)
         tmp.setWritable(true, false)
         tmp.setExecutable(true, false)
@@ -206,6 +234,35 @@ class AndroidEmbeddedLinuxManager(
         refresh()
     }
 
+    suspend fun installAndroidSdk(
+        platformPackage: String = EmbeddedLinuxSpec.DEFAULT_ANDROID_PLATFORM,
+        buildToolsPackage: String = EmbeddedLinuxSpec.DEFAULT_BUILD_TOOLS,
+    ) = withContext(Dispatchers.IO) {
+        val ctx = context ?: run {
+            updateState { it.copy(errorMessage = "Android context unavailable.") }
+            return@withContext
+        }
+        val aapt2Inside = if (bundledAapt2HostPath(ctx.applicationInfo.nativeLibraryDir.orEmpty()).isNotEmpty()) {
+            EmbeddedLinuxSpec.CONTAINER_BUNDLED_AAPT2
+        } else ""
+        appendLog("[ubuntu] Installing Android SDK ($platformPackage, $buildToolsPackage) into /opt/android-sdk…")
+        val script = EmbeddedLinuxSpec.buildSdkInstallScript(
+            platformPackage = platformPackage,
+            buildToolsPackage = buildToolsPackage,
+            includePlatformTools = true,
+            aapt2Path = aapt2Inside,
+        )
+        runRawScript(
+            label = "Install Android SDK ($platformPackage)",
+            script = script,
+            projectRoot = "",
+            sdkDir = "",
+            includeSdcard = false,
+            workDir = "/root",
+        )
+        refresh()
+    }
+
     suspend fun runCommand(
         rawCommand: String,
         projectRoot: String,
@@ -216,20 +273,89 @@ class AndroidEmbeddedLinuxManager(
     ) = withContext(Dispatchers.IO) {
         val cmd = rawCommand.trim()
         if (cmd.isEmpty()) return@withContext
+        val ctx = context
+        val hasBundledAapt2 = ctx != null && bundledAapt2HostPath(ctx.applicationInfo.nativeLibraryDir.orEmpty()).isNotEmpty()
+        val effectiveAapt2 = aapt2Override.trim().ifBlank {
+            if (hasBundledAapt2) EmbeddedLinuxSpec.CONTAINER_BUNDLED_AAPT2 else ""
+        }
         val hasHostSdk = sdkDir.trim().let { it.isNotEmpty() && File(it).isDirectory }
+        val hasContainerSdk = ctx != null && EmbeddedLinuxInstaller.inspectRootfs(rootfsDir(ctx)).hasAndroidSdk
+        val containerSdkExport = if (hasHostSdk || hasContainerSdk) EmbeddedLinuxSpec.CONTAINER_ANDROID_SDK else ""
         val script = EmbeddedLinuxSpec.buildGradleCommandScript(
             rawCommand = cmd,
             useNoDaemon = useNoDaemon,
-            sdkDir = if (hasHostSdk) EmbeddedLinuxSpec.CONTAINER_ANDROID_SDK else "",
-            aapt2Path = aapt2Override,
+            sdkDir = containerSdkExport,
+            aapt2Path = effectiveAapt2,
         )
-        runRawScript(
+        val exitCode = runRawScript(
             label = "$ $cmd",
             script = script,
             projectRoot = projectRoot,
             sdkDir = sdkDir,
             includeSdcard = includeSdcard,
             workDir = if (projectRoot.isNotBlank()) EmbeddedLinuxSpec.CONTAINER_WORKSPACE else "/root",
+        )
+        if (exitCode == 0 && projectRoot.isNotBlank()) {
+            val found = EmbeddedLinuxInstaller.findBuiltArtifacts(File(projectRoot))
+            if (found.isNotEmpty()) {
+                updateState { it.copy(builtArtifacts = found, statusMessage = "Build succeeded! ${found.size} artifact(s) ready.") }
+            }
+        }
+    }
+
+    fun openInteractiveShell(
+        projectRoot: String,
+        sdkDir: String,
+        onOutput: (String) -> Unit,
+    ): InteractiveShellHandle? {
+        val ctx = context ?: return null
+        val nativeLibDir = ctx.applicationInfo.nativeLibraryDir.orEmpty()
+        val bins = EmbeddedLinuxSpec.checkBinaries(nativeLibDir) { path ->
+            val f = File(path)
+            f.isFile && f.canExecute()
+        }
+        if (!bins.ready) {
+            onOutput("[ubuntu] ${bins.summary()}\r\n")
+            return null
+        }
+        val rootfs = rootfsDir(ctx)
+        val status = EmbeddedLinuxInstaller.inspectRootfs(rootfs)
+        if (!status.installed) {
+            onOutput("[ubuntu] Install Ubuntu 24.04 from Gradle / Cloud → Inbuilt Ubuntu first.\r\n")
+            return null
+        }
+        val tmp = tmpDir(ctx).apply { mkdirs() }
+        val shell = EmbeddedLinuxInstaller.preferredGuestShell(rootfs)
+        val validProject = projectRoot.trim().takeIf { it.isNotEmpty() && File(it).isDirectory }.orEmpty()
+        val validSdk = sdkDir.trim().takeIf { it.isNotEmpty() && File(it).isDirectory }.orEmpty()
+        val aapt2Host = bundledAapt2HostPath(nativeLibDir)
+        if (aapt2Host.isNotEmpty()) ensureAapt2Mountpoint(rootfs)
+        val androidHomeEnv = if (validSdk.isNotEmpty() || status.hasAndroidSdk) EmbeddedLinuxSpec.CONTAINER_ANDROID_SDK else ""
+
+        val argv = EmbeddedLinuxSpec.buildProotArgs(
+            nativeLibDir = nativeLibDir,
+            rootfsDir = rootfs.absolutePath,
+            tmpDir = tmp.absolutePath,
+            command = listOf(shell, "-l"),
+            projectRoot = validProject,
+            sdkDir = validSdk,
+            bundledAapt2HostPath = aapt2Host,
+            includeSdcard = true,
+            workDir = if (validProject.isNotEmpty()) EmbeddedLinuxSpec.CONTAINER_WORKSPACE else "/root",
+        )
+        val env = EmbeddedLinuxSpec.buildProotEnv(
+            nativeLibDir = nativeLibDir,
+            tmpDir = tmp.absolutePath,
+            javaHome = status.javaHome,
+            androidHome = androidHomeEnv,
+        )
+        val envArray = env.entries.map { (k, v) -> "$k=$v" }.toTypedArray()
+        return NativePty.openCommandPty(
+            command = argv.first(),
+            args = argv.toTypedArray(),
+            env = envArray,
+            workDir = tmp,
+            onOutput = onOutput,
         )
     }
 
@@ -240,10 +366,10 @@ class AndroidEmbeddedLinuxManager(
         sdkDir: String,
         includeSdcard: Boolean,
         workDir: String,
-    ) {
+    ): Int? {
         val ctx = context ?: run {
             updateState { it.copy(errorMessage = "Android context unavailable.") }
-            return
+            return null
         }
         val nativeLibDir = ctx.applicationInfo.nativeLibraryDir.orEmpty()
         val bins = EmbeddedLinuxSpec.checkBinaries(nativeLibDir) { path ->
@@ -252,18 +378,20 @@ class AndroidEmbeddedLinuxManager(
         }
         if (!bins.ready) {
             updateState { it.copy(errorMessage = bins.summary()) }
-            return
+            return null
         }
         val rootfs = rootfsDir(ctx)
         val status = EmbeddedLinuxInstaller.inspectRootfs(rootfs)
         if (!status.installed) {
             updateState { it.copy(errorMessage = "Install Ubuntu Base 24.04 first before running commands.") }
-            return
+            return null
         }
         val tmp = tmpDir(ctx).apply { mkdirs() }
         val shell = EmbeddedLinuxInstaller.preferredGuestShell(rootfs)
         val validProject = projectRoot.trim().takeIf { it.isNotEmpty() && File(it).isDirectory }.orEmpty()
         val validSdk = sdkDir.trim().takeIf { it.isNotEmpty() && File(it).isDirectory }.orEmpty()
+        val aapt2Host = bundledAapt2HostPath(nativeLibDir)
+        if (aapt2Host.isNotEmpty()) ensureAapt2Mountpoint(rootfs)
 
         val argv = EmbeddedLinuxSpec.buildProotArgs(
             nativeLibDir = nativeLibDir,
@@ -272,6 +400,7 @@ class AndroidEmbeddedLinuxManager(
             command = listOf(shell, "-lc", script),
             projectRoot = validProject,
             sdkDir = validSdk,
+            bundledAapt2HostPath = aapt2Host,
             includeSdcard = includeSdcard,
             workDir = if (validProject.isNotEmpty()) workDir else "/root",
         )
@@ -279,7 +408,7 @@ class AndroidEmbeddedLinuxManager(
             nativeLibDir = nativeLibDir,
             tmpDir = tmp.absolutePath,
             javaHome = status.javaHome,
-            androidHome = if (validSdk.isNotEmpty()) EmbeddedLinuxSpec.CONTAINER_ANDROID_SDK else "",
+            androidHome = if (validSdk.isNotEmpty() || status.hasAndroidSdk) EmbeddedLinuxSpec.CONTAINER_ANDROID_SDK else "",
         )
 
         updateState {
@@ -323,6 +452,7 @@ class AndroidEmbeddedLinuxManager(
                 errorMessage = errMsg,
             )
         }
+        return exitCode
     }
 
     fun cancelInstall() {

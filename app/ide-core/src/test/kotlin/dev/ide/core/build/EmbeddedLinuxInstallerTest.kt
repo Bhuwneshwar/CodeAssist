@@ -76,6 +76,11 @@ class EmbeddedLinuxInstallerTest {
             assertTrue(File(rootfs, EmbeddedLinuxInstaller.READY_MARKER_FILE).isFile)
 
             // Apply first-boot config and inspect rootfs without PRoot.
+            File(rootfs, "opt/android-sdk/platforms/android-36").mkdirs()
+            val sdkMgr = File(rootfs, "opt/android-sdk/cmdline-tools/latest/bin/sdkmanager")
+            sdkMgr.parentFile?.mkdirs()
+            sdkMgr.writeText("#!/bin/sh\n")
+
             EmbeddedLinuxInstaller.applyFirstBootConfig(rootfs, jvmMaxHeapMb = 1024, aapt2Path = "/opt/aapt2").getOrThrow()
             assertTrue(File(rootfs, "etc/resolv.conf").readText().contains("8.8.8.8"))
             assertTrue(File(rootfs, "etc/hosts").readText().contains("127.0.0.1 localhost"))
@@ -88,8 +93,19 @@ class EmbeddedLinuxInstallerTest {
             assertTrue(status.toolchainReady)
             assertTrue(status.hasApt)
             assertTrue(status.hasNdk)
+            assertTrue(status.hasAndroidSdk)
+            assertEquals(listOf("android-36"), status.installedPlatforms)
             assertEquals("/usr/lib/jvm/java-21-openjdk-arm64", status.javaHome)
             assertEquals("/bin/bash", EmbeddedLinuxInstaller.preferredGuestShell(rootfs))
+            assertTrue(status.summary().contains("android-36"))
+
+            // Built artifact discovery skips .gradle and intermediates, returning newest first.
+            val proj = File(temp, "sample-app")
+            val oldApk = File(proj, "app/build/outputs/apk/debug/old.apk").apply { parentFile?.mkdirs(); writeText("a"); setLastModified(1000L) }
+            val newAab = File(proj, "app/build/outputs/bundle/release/app.aab").apply { parentFile?.mkdirs(); writeText("b"); setLastModified(5000L) }
+            File(proj, "app/build/intermediates/ignored.apk").apply { parentFile?.mkdirs(); writeText("c") }
+            val artifacts = EmbeddedLinuxInstaller.findBuiltArtifacts(proj)
+            assertEquals(listOf(newAab.absolutePath, oldApk.absolutePath), artifacts)
 
             // Traversal archive must fail with SecurityException.
             val bad = File(temp, "evil.tar.gz")

@@ -700,6 +700,25 @@ class AndroidHybridGradleBridge(
     override suspend fun installEmbeddedToolchain(includeNdk: Boolean) =
         embeddedLinux.installToolchain(includeNdk = includeNdk)
 
+    override suspend fun installEmbeddedAndroidSdk(platformPackage: String, buildToolsPackage: String) =
+        embeddedLinux.installAndroidSdk(platformPackage = platformPackage, buildToolsPackage = buildToolsPackage)
+
+    override suspend fun openEmbeddedUbuntuShell(
+        workDir: String?,
+        onOutput: (String) -> Unit,
+    ): dev.ide.ui.backend.AdbStreamSession? = withContext(Dispatchers.IO) {
+        val handle = embeddedLinux.openInteractiveShell(
+            projectRoot = workDir?.takeIf { it.isNotBlank() } ?: projectRootPath(),
+            sdkDir = "",
+            onOutput = onOutput,
+        ) ?: return@withContext null
+        object : dev.ide.ui.backend.AdbStreamSession {
+            override fun sendInput(text: String) = handle.send(text)
+            override fun sendCtrlC() = handle.sendCtrlC()
+            override fun close() = handle.close()
+        }
+    }
+
     override fun cancelEmbeddedInstall() = embeddedLinux.cancelInstall()
 
     override suspend fun uninstallEmbeddedUbuntu() = embeddedLinux.uninstall()
