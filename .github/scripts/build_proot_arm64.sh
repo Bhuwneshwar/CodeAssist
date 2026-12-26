@@ -96,13 +96,13 @@ Checking for HAVE_INCOHERENT_MMAP: OK
 Checking getconf large file support flags work: OK
 EOF
 CFLAGS="-O2 -fPIC" LDFLAGS="-Wl,-z,max-page-size=16384" \
-  python3 ./buildtools/bin/waf configure \
+  ./configure \
   --prefix="$PREFIX_OUT" \
   --disable-rpath \
   --disable-python \
   --cross-compile \
   --cross-answers=cross-answers.txt
-python3 ./buildtools/bin/waf build -j"$(nproc)"
+make -j"$(nproc)"
 $AR rcu "$PREFIX_OUT/lib/libtalloc.a" bin/default/talloc*.o
 $RANLIB "$PREFIX_OUT/lib/libtalloc.a"
 cp -f talloc.h "$PREFIX_OUT/include/talloc.h"
