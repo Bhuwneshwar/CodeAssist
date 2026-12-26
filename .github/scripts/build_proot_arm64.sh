@@ -103,7 +103,7 @@ CFLAGS="-O2 -fPIC" LDFLAGS="-Wl,-z,max-page-size=16384" \
   --cross-compile \
   --cross-answers=cross-answers.txt
 make -j"$(nproc)"
-$AR rcu "$PREFIX_OUT/lib/libtalloc.a" bin/default/talloc*.o
+$AR rcu "$PREFIX_OUT/lib/libtalloc.a" bin/default/talloc.c.*.o
 $RANLIB "$PREFIX_OUT/lib/libtalloc.a"
 cp -f talloc.h "$PREFIX_OUT/include/talloc.h"
 popd >/dev/null
@@ -115,7 +115,7 @@ pushd "$WORK/proot-${PROOT_VER}" >/dev/null
 make -C src -j"$(nproc)" \
   CC="$CC" LD="$CC" AR="$AR" STRIP="$STRIP" OBJCOPY="$OBJCOPY" OBJDUMP="$OBJDUMP" \
   PROOT_UNBUNDLE_LOADER="/system/bin" \
-  CPPFLAGS="-D_FILE_OFFSET_BITS=64 -D_GNU_SOURCE -DARG_MAX=131072 -DVERSION=\\\"${PROOT_VER}\\\" -I$PREFIX_OUT/include" \
+  CPPFLAGS="-D_FILE_OFFSET_BITS=64 -D_GNU_SOURCE -DARG_MAX=131072 -DVERSION=\\\"${PROOT_VER}\\\" -I. -I$PREFIX_OUT/include" \
   CFLAGS="-Wall -O2 -fPIE" \
   LDFLAGS="-pie -L$PREFIX_OUT/lib -ltalloc -Wl,-z,noexecstack -Wl,-z,max-page-size=16384" \
   proot
