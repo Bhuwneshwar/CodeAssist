@@ -112,6 +112,8 @@ echo "=== [3/3] Building termux/proot + unbundled loader (arm64-v8a) ==="
 rm -rf "$WORK/proot-${PROOT_VER}"
 unzip -q -o "$PROOT_ZIP" -d "$WORK"
 pushd "$WORK/proot-${PROOT_VER}" >/dev/null
+# NDK r27 Clang 18 treats missing <string.h> declarations (strcmp/memset) as hard errors.
+sed -i '1i #include <string.h>' src/extension/ashmem_memfd/ashmem_memfd.c
 make -C src -j"$(nproc)" \
   CC="$CC" LD="$CC" AR="$AR" STRIP="$STRIP" OBJCOPY="$OBJCOPY" OBJDUMP="$OBJDUMP" \
   PROOT_UNBUNDLE_LOADER="/system/bin" \
@@ -129,8 +131,15 @@ ls -lh "$OUT_DIR/libproot.so" "$OUT_DIR/libproot_loader.so"
 file "$OUT_DIR/libproot.so" "$OUT_DIR/libproot_loader.so" || true
 "$READELF" -d "$OUT_DIR/libproot.so" | grep NEEDED || true
 "$READELF" -l "$OUT_DIR/libproot.so" | grep -A1 LOAD | head -n 10 || true
+echo "--- libproot_loader.so ---"
+"$READELF" -d "$OUT_DIR/libproot_loader.so" | grep NEEDED || true
+"$READELF" -l "$OUT_DIR/libproot_loader.so" | grep -A1 LOAD | head -n 10 || true
 if "$READELF" -d "$OUT_DIR/libproot.so" | grep -qE "com\.termux|libtalloc\.so"; then
   echo "ERROR: libproot.so has unexpected external dependency!" >&2
+  exit 1
+fi
+if "$READELF" -d "$OUT_DIR/libproot_loader.so" | grep -qE "com\.termux|libtalloc\.so"; then
+  echo "ERROR: libproot_loader.so has unexpected external dependency!" >&2
   exit 1
 fi
 echo "OK: Built self-contained libproot.so & libproot_loader.so for arm64-v8a."
