@@ -47,6 +47,10 @@ class AndroidHybridGradleBridge(
     @Volatile private var activeProcess: Process? = null
     @Volatile private var cancelTail: Boolean = false
 
+    private val embeddedLinux = AndroidEmbeddedLinuxManager(context) { transform ->
+        _state.update { cur -> cur.copy(embeddedLinux = transform(cur.embeddedLinux)) }
+    }
+
     private fun projectRootPath(): String =
         runCatching { backend?.project?.rootPath }.getOrNull().orEmpty()
 
@@ -73,6 +77,7 @@ class AndroidHybridGradleBridge(
             )
         }
         refreshLocalEnv()
+        embeddedLinux.refresh()
     }
 
     override suspend fun refreshLocalEnv() = withContext(Dispatchers.IO) {
@@ -340,10 +345,21 @@ class AndroidHybridGradleBridge(
             GradleRunnerMode.Proot -> TermuxGradleBridge.Mode.PROOT
             GradleRunnerMode.Local -> TermuxGradleBridge.Mode.LOCAL
             GradleRunnerMode.Adb -> TermuxGradleBridge.Mode.ADB
+            GradleRunnerMode.EmbeddedUbuntu -> TermuxGradleBridge.Mode.PROOT
         }
         val effectiveDir = projectDirOverride.trim().ifBlank { projectRootPath() }
 
         when (mode) {
+            GradleRunnerMode.EmbeddedUbuntu -> {
+                embeddedLinux.runCommand(
+                    rawCommand = cmd,
+                    projectRoot = effectiveDir,
+                    sdkDir = sdkDir,
+                    aapt2Override = aapt2Override,
+                    useNoDaemon = useNoDaemon,
+                    includeSdcard = true,
+                )
+            }
             GradleRunnerMode.Termux, GradleRunnerMode.Proot -> {
                 runViaTermux(
                     mode = bridgeMode,
@@ -675,4 +691,35 @@ class AndroidHybridGradleBridge(
     override fun clearLocalOutput() {
         _state.update { it.copy(localOutput = emptyList(), localExitCode = null) }
     }
+
+    override suspend fun refreshEmbeddedLinux() = embeddedLinux.refresh()
+
+    override suspend fun installEmbeddedUbuntu(jvmMaxHeapMb: Int, aapt2Override: String) =
+        embeddedLinux.installUbuntu(jvmMaxHeapMb = jvmMaxHeapMb, aapt2Override = aapt2Override)
+
+    override suspend fun installEmbeddedToolchain(includeNdk: Boolean) =
+        embeddedLinux.installToolchain(includeNdk = includeNdk)
+
+    override fun cancelEmbeddedInstall() = embeddedLinux.cancelInstall()
+
+    override suspend fun uninstallEmbeddedUbuntu() = embeddedLinux.uninstall()
+
+    override suspend fun runEmbeddedUbuntu(
+        command: String,
+        sdkDir: String,
+        aapt2Override: String,
+        useNoDaemon: Boolean,
+        includeSdcard: Boolean,
+    ) = embeddedLinux.runCommand(
+        rawCommand = command,
+        projectRoot = projectRootPath(),
+        sdkDir = sdkDir,
+        aapt2Override = aapt2Override,
+        useNoDaemon = useNoDaemon,
+        includeSdcard = includeSdcard,
+    )
+
+    override fun stopEmbeddedUbuntu() = embeddedLinux.stopProcess()
+
+    override fun clearEmbeddedOutput() = embeddedLinux.clearOutput()
 }

@@ -43,6 +43,34 @@ enum class GradleRunnerMode(val id: String, val label: String) {
     Proot("proot", "Proot"),
     Local("local", "Local Shell"),
     Adb("adb", "ADB Shell"),
+    EmbeddedUbuntu("embedded_ubuntu", "Inbuilt Ubuntu"),
+}
+
+/** UI state for the inbuilt Ubuntu ARM64 (PRoot) environment — requires no external Termux app. */
+data class EmbeddedLinuxUiState(
+    val prootReady: Boolean = false,
+    val prootSummary: String = "",
+    val rootfsInstalled: Boolean = false,
+    val rootfsSummary: String = "",
+    val releaseName: String = "",
+    val hasJava: Boolean = false,
+    val javaHome: String = "",
+    val hasGradle: Boolean = false,
+    val hasNdk: Boolean = false,
+    val partialDownloadBytes: Long = 0L,
+    val installing: Boolean = false,
+    val installPhase: String = "",
+    val downloadedBytes: Long = 0L,
+    val totalBytes: Long = -1L,
+    val running: Boolean = false,
+    val lastExitCode: Int? = null,
+    val output: List<String> = emptyList(),
+    val statusMessage: String? = null,
+    val errorMessage: String? = null,
+) {
+    val toolchainReady: Boolean get() = rootfsInstalled && hasJava && hasGradle
+    val downloadProgress: Float?
+        get() = if (totalBytes > 0L) (downloadedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f) else null
 }
 
 data class HybridGradleUiState(
@@ -72,6 +100,7 @@ data class HybridGradleUiState(
     val termuxEnvSummary: String = "",
     val builtArtifacts: List<String> = emptyList(),
     val copyingToTermux: Boolean = false,
+    val embeddedLinux: EmbeddedLinuxUiState = EmbeddedLinuxUiState(),
 )
 
 /**
@@ -118,6 +147,21 @@ interface HybridGradleBridge {
     fun openTermuxApp() {}
     fun stopLocalCommand() {}
     fun clearLocalOutput() {}
+
+    suspend fun refreshEmbeddedLinux() {}
+    suspend fun installEmbeddedUbuntu(jvmMaxHeapMb: Int = 1280, aapt2Override: String = "") {}
+    suspend fun installEmbeddedToolchain(includeNdk: Boolean = false) {}
+    fun cancelEmbeddedInstall() {}
+    suspend fun uninstallEmbeddedUbuntu() {}
+    suspend fun runEmbeddedUbuntu(
+        command: String,
+        sdkDir: String = "",
+        aapt2Override: String = "",
+        useNoDaemon: Boolean = true,
+        includeSdcard: Boolean = true,
+    ) {}
+    fun stopEmbeddedUbuntu() {}
+    fun clearEmbeddedOutput() {}
 
     object Unsupported : HybridGradleBridge {
         override val state: StateFlow<HybridGradleUiState> = MutableStateFlow(HybridGradleUiState())

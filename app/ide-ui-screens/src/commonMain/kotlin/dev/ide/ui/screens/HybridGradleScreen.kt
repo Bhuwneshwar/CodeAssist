@@ -92,6 +92,7 @@ object HybridGradleUiPlugin : UiPlugin {
 }
 
 private enum class HybridGradleTab(val label: String) {
+    InbuiltUbuntu("Inbuilt Ubuntu"),
     Cloud("Cloud Build (GitHub Actions)"),
     LocalShell("Termux / Local Gradle"),
 }
@@ -144,6 +145,8 @@ fun HybridGradleContent(
     var useNoDaemon by remember { mutableStateOf(true) }
     var runInBackground by remember { mutableStateOf(true) }
     var copyToTermux by remember { mutableStateOf(true) }
+    var includeSdcard by remember { mutableStateOf(true) }
+    var ubuntuCmd by remember { mutableStateOf("./gradlew assembleDebug") }
     var autoFetchedEnv by remember { mutableStateOf(false) }
 
     LaunchedEffect(bridge, backend?.project?.rootPath) {
@@ -232,6 +235,242 @@ fun HybridGradleContent(
         }
 
         when (tab) {
+            HybridGradleTab.InbuiltUbuntu -> {
+                val linux = state.embeddedLinux
+                LaunchedEffect(Unit) {
+                    if (bridge.supported) bridge.refreshEmbeddedLinux()
+                }
+                Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // Status badges + actions card
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(Ca.radius.sm))
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(Ca.radius.sm))
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Chip(
+                                text = if (linux.prootReady) "PRoot: Ready" else "PRoot: Missing",
+                                fill = (if (linux.prootReady) Ide.colors.success else MaterialTheme.colorScheme.error).copy(alpha = 0.16f),
+                                textColor = if (linux.prootReady) Ide.colors.success else MaterialTheme.colorScheme.error,
+                            )
+                            Chip(
+                                text = if (linux.rootfsInstalled) "Ubuntu 24.04: Ready" else "Ubuntu: Not Installed",
+                                fill = (if (linux.rootfsInstalled) Ide.colors.success else Ide.colors.warning).copy(alpha = 0.16f),
+                                textColor = if (linux.rootfsInstalled) Ide.colors.success else Ide.colors.warning,
+                            )
+                            Chip(
+                                text = if (linux.hasJava) "JDK: Ready" else "JDK: Missing",
+                                fill = (if (linux.hasJava) Ide.colors.success else MaterialTheme.colorScheme.surfaceContainerHigh).copy(alpha = if (linux.hasJava) 0.16f else 1f),
+                                textColor = if (linux.hasJava) Ide.colors.success else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Chip(
+                                text = if (linux.hasGradle) "Gradle: Ready" else "Gradle: Missing",
+                                fill = (if (linux.hasGradle) Ide.colors.success else MaterialTheme.colorScheme.surfaceContainerHigh).copy(alpha = if (linux.hasGradle) 0.16f else 1f),
+                                textColor = if (linux.hasGradle) Ide.colors.success else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (linux.hasNdk) {
+                                Chip(
+                                    text = "NDK: Ready",
+                                    fill = Ide.colors.success.copy(alpha = 0.16f),
+                                    textColor = Ide.colors.success,
+                                )
+                            }
+                            IconButtonCa(
+                                CaIcons.refresh,
+                                "Refresh inbuilt Ubuntu status",
+                                { scope.launch { bridge.refreshEmbeddedLinux() } },
+                                boxSize = 26,
+                                iconSize = 14,
+                            )
+                        }
+
+                        if (linux.prootSummary.isNotBlank() || linux.rootfsSummary.isNotBlank()) {
+                            Text(
+                                "${linux.prootSummary} • ${linux.rootfsSummary}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (linux.toolchainReady) Ide.colors.success else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        linux.statusMessage?.let { msg ->
+                            Text(msg, style = MaterialTheme.typography.labelSmall, color = Ide.colors.success, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                        linux.errorMessage?.let { err ->
+                            Text(err, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        }
+
+                        if (linux.installing) {
+                            val pct = linux.downloadProgress
+                            val dlMb = ((linux.downloadedBytes * 10L) / (1024L * 1024L)) / 10.0
+                            val totLabel = if (linux.totalBytes > 0L) {
+                                val totMb = ((linux.totalBytes * 10L) / (1024L * 1024L)) / 10.0
+                                " (${dlMb} / ${totMb} MB)"
+                            } else if (linux.downloadedBytes > 0L) " (${dlMb} MB)" else ""
+                            Text(
+                                "${linux.installPhase}$totLabel",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Box(
+                                Modifier.fillMaxWidth().height(6.dp)
+                                    .clip(RoundedCornerShape(Ca.radius.pill))
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                            ) {
+                                Box(
+                                    Modifier.fillMaxWidth(pct ?: 0.35f).height(6.dp)
+                                        .clip(RoundedCornerShape(Ca.radius.pill))
+                                        .background(MaterialTheme.colorScheme.primary),
+                                )
+                            }
+                        }
+
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (linux.installing) {
+                                HybridActionPill("Cancel Setup", CaIcons.stop, accent = true) {
+                                    bridge.cancelEmbeddedInstall()
+                                }
+                            } else if (!linux.rootfsInstalled) {
+                                val resumeLabel = if (linux.partialDownloadBytes > 0L) {
+                                    val savedMb = ((linux.partialDownloadBytes * 10L) / (1024L * 1024L)) / 10.0
+                                    "Resume Ubuntu Setup (${savedMb} MB saved)"
+                                } else "Download & Setup Ubuntu 24.04"
+                                HybridActionPill(resumeLabel, CaIcons.cloudUpload, accent = true, busy = !linux.prootReady) {
+                                    scope.launch { bridge.installEmbeddedUbuntu(aapt2Override = aapt2Override) }
+                                }
+                            } else {
+                                if (!linux.toolchainReady) {
+                                    HybridActionPill("Install JDK 21 + Gradle", CaIcons.play, accent = true, busy = linux.running) {
+                                        scope.launch { bridge.installEmbeddedToolchain(includeNdk = false) }
+                                    }
+                                }
+                                if (!linux.hasNdk) {
+                                    Chip(
+                                        text = "+ Install NDK (C/C++)",
+                                        modifier = Modifier.clickable(enabled = !linux.running) {
+                                            scope.launch { bridge.installEmbeddedToolchain(includeNdk = true) }
+                                        },
+                                        fill = MaterialTheme.colorScheme.tertiaryContainer,
+                                        textColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    )
+                                }
+                                Chip(
+                                    text = "Uninstall Ubuntu",
+                                    modifier = Modifier.clickable(enabled = !linux.running) {
+                                        scope.launch { bridge.uninstallEmbeddedUbuntu() }
+                                    },
+                                    fill = MaterialTheme.colorScheme.errorContainer,
+                                    textColor = MaterialTheme.colorScheme.onErrorContainer,
+                                )
+                            }
+                        }
+
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(Modifier.weight(1f)) {
+                                CompactField("ANDROID_HOME Host Dir (→ /opt/android-sdk)", sdkDirOverride, { sdkDirOverride = it })
+                            }
+                            Box(Modifier.weight(1f)) {
+                                CompactField("AAPT2 Override (optional)", aapt2Override, { aapt2Override = it })
+                            }
+                        }
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("--no-daemon", style = MaterialTheme.typography.labelSmall)
+                                Switch(checked = useNoDaemon, onCheckedChange = { useNoDaemon = it })
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Bind /sdcard", style = MaterialTheme.typography.labelSmall)
+                                Switch(checked = includeSdcard, onCheckedChange = { includeSdcard = it })
+                            }
+                        }
+                    }
+
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        listOf(
+                            "./gradlew assembleDebug",
+                            "./gradlew assembleRelease",
+                            "./gradlew bundleDebug",
+                            "./gradlew --version",
+                            "java -version",
+                            "gradle --version",
+                            "apt-get update",
+                        ).forEach { preset ->
+                            Chip(text = preset.removePrefix("./gradlew "), modifier = Modifier.clickable { ubuntuCmd = preset })
+                        }
+                    }
+
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.weight(1f)) {
+                            CompactField("Command inside /workspace (direct bind, no copy)", ubuntuCmd, { ubuntuCmd = it })
+                        }
+                        if (linux.running) {
+                            HybridActionPill("Stop", CaIcons.stop, accent = true) { bridge.stopEmbeddedUbuntu() }
+                        } else {
+                            HybridActionPill("Run", CaIcons.play, accent = true, busy = linux.installing) {
+                                scope.launch {
+                                    bridge.runEmbeddedUbuntu(
+                                        command = ubuntuCmd,
+                                        sdkDir = sdkDirOverride,
+                                        aapt2Override = aapt2Override,
+                                        useNoDaemon = useNoDaemon,
+                                        includeSdcard = includeSdcard,
+                                    )
+                                }
+                            }
+                        }
+                        IconButtonCa(CaIcons.copy, "Copy Ubuntu output", {
+                            clipboard.setText(AnnotatedString(linux.output.joinToString("\n")))
+                        }, boxSize = 28, iconSize = 15)
+                        IconButtonCa(CaIcons.trash, "Clear Ubuntu output", { bridge.clearEmbeddedOutput() }, boxSize = 28, iconSize = 15)
+                    }
+
+                    val ubuntuListState = rememberLazyListState()
+                    LaunchedEffect(linux.output.size) {
+                        if (linux.output.isNotEmpty()) ubuntuListState.scrollToItem(linux.output.lastIndex)
+                    }
+                    LtrContent {
+                        SelectionContainer {
+                            LazyColumn(
+                                state = ubuntuListState,
+                                modifier = Modifier.weight(1f)
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(Ca.radius.md))
+                                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(Ca.radius.md))
+                                    .padding(8.dp),
+                            ) {
+                                items(linux.output) { line ->
+                                    Text(
+                                        line,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             HybridGradleTab.Cloud -> {
                 Column(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -355,7 +594,9 @@ fun HybridGradleContent(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        dev.ide.ui.backend.GradleRunnerMode.entries.forEach { m ->
+                        dev.ide.ui.backend.GradleRunnerMode.entries
+                            .filter { it != dev.ide.ui.backend.GradleRunnerMode.EmbeddedUbuntu }
+                            .forEach { m ->
                             val sel = runnerMode == m
                             Chip(
                                 text = m.label,
