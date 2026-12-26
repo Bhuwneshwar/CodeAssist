@@ -142,10 +142,31 @@ fun HybridGradleContent(
     var sdkDirOverride by remember { mutableStateOf("") }
     var aapt2Override by remember { mutableStateOf("") }
     var useNoDaemon by remember { mutableStateOf(true) }
-    var runInBackground by remember { mutableStateOf(false) }
+    var runInBackground by remember { mutableStateOf(true) }
+    var copyToTermux by remember { mutableStateOf(true) }
+    var autoFetchedEnv by remember { mutableStateOf(false) }
 
     LaunchedEffect(bridge, backend?.project?.rootPath) {
         if (bridge.supported) bridge.refreshProjectContext()
+    }
+    LaunchedEffect(state.detectedSdkDir) {
+        if (sdkDirOverride.isBlank() && state.detectedSdkDir.isNotBlank()) sdkDirOverride = state.detectedSdkDir
+    }
+    LaunchedEffect(state.detectedAapt2) {
+        if (aapt2Override.isBlank() && state.detectedAapt2.isNotBlank()) aapt2Override = state.detectedAapt2
+    }
+    LaunchedEffect(tab, runnerMode, state.termuxInstalled, state.termuxPermissionGranted) {
+        if (
+            !autoFetchedEnv &&
+            tab == HybridGradleTab.LocalShell &&
+            (runnerMode == dev.ide.ui.backend.GradleRunnerMode.Termux || runnerMode == dev.ide.ui.backend.GradleRunnerMode.Proot) &&
+            state.termuxInstalled &&
+            state.termuxPermissionGranted &&
+            state.detectedSdkDir.isBlank()
+        ) {
+            autoFetchedEnv = true
+            bridge.fetchTermuxEnv()
+        }
     }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -345,8 +366,17 @@ fun HybridGradleContent(
                         }
                         IconButtonCa(
                             CaIcons.refresh,
-                            "Refresh Termux / Gradle environment",
-                            { scope.launch { bridge.refreshLocalEnv() } },
+                            "Refresh & auto-fetch Termux environment",
+                            {
+                                scope.launch {
+                                    bridge.refreshLocalEnv()
+                                    if (state.termuxInstalled && state.termuxPermissionGranted &&
+                                        (runnerMode == dev.ide.ui.backend.GradleRunnerMode.Termux || runnerMode == dev.ide.ui.backend.GradleRunnerMode.Proot)
+                                    ) {
+                                        bridge.fetchTermuxEnv()
+                                    }
+                                }
+                            },
                             boxSize = 26,
                             iconSize = 14,
                         )
@@ -374,9 +404,20 @@ fun HybridGradleContent(
                                 )
                                 Chip(
                                     text = if (state.termuxPermissionGranted) "RUN_COMMAND: Granted" else "RUN_COMMAND: Grant in App Info",
+                                    modifier = if (!state.termuxPermissionGranted) Modifier.clickable { bridge.openAppInfoSettings() } else Modifier,
                                     fill = (if (state.termuxPermissionGranted) Ide.colors.success else Ide.colors.warning).copy(alpha = 0.16f),
                                     textColor = if (state.termuxPermissionGranted) Ide.colors.success else Ide.colors.warning,
                                 )
+                                if (state.termuxInstalled && state.termuxPermissionGranted) {
+                                    Chip(
+                                        text = if (state.busy) "Fetching Env…" else "Fetch Termux Env",
+                                        modifier = Modifier.clickable(enabled = !state.busy) {
+                                            scope.launch { bridge.fetchTermuxEnv() }
+                                        },
+                                        fill = MaterialTheme.colorScheme.primaryContainer,
+                                        textColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    )
+                                }
                                 Chip(
                                     text = "Copy Setup Script",
                                     modifier = Modifier.clickable {
@@ -419,11 +460,12 @@ fun HybridGradleContent(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            if (state.localEnvSummary.isNotBlank()) {
+                            val envLine = state.termuxEnvSummary.ifBlank { state.localEnvSummary }
+                            if (envLine.isNotBlank()) {
                                 Text(
-                                    "Host PATH: ${state.localEnvSummary}",
+                                    if (state.termuxEnvReady) "Termux ready: $envLine" else "Termux: $envLine",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.outline,
+                                    color = if (state.termuxEnvReady) Ide.colors.success else MaterialTheme.colorScheme.outline,
                                 )
                             }
                             Row(
@@ -456,6 +498,10 @@ fun HybridGradleContent(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text("Copy to Termux", style = MaterialTheme.typography.labelSmall)
+                                    Switch(checked = copyToTermux, onCheckedChange = { copyToTermux = it })
+                                }
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text("--no-daemon", style = MaterialTheme.typography.labelSmall)
                                     Switch(checked = useNoDaemon, onCheckedChange = { useNoDaemon = it })
@@ -507,6 +553,7 @@ fun HybridGradleContent(
                                         aapt2Override = aapt2Override,
                                         useNoDaemon = useNoDaemon,
                                         runInBackground = runInBackground,
+                                        copyToTermux = copyToTermux,
                                     )
                                 }
                             }
@@ -515,6 +562,25 @@ fun HybridGradleContent(
                             clipboard.setText(AnnotatedString(state.localOutput.joinToString("\n")))
                         }, boxSize = 28, iconSize = 15)
                         IconButtonCa(CaIcons.trash, "Clear output", { bridge.clearLocalOutput() }, boxSize = 28, iconSize = 15)
+                    }
+
+                    if (state.builtArtifacts.isNotEmpty()) {
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("Built:", style = MaterialTheme.typography.labelSmall, color = Ide.colors.success)
+                            state.builtArtifacts.forEach { path ->
+                                val name = path.substringAfterLast('/')
+                                Chip(
+                                    text = name,
+                                    modifier = Modifier.clickable { clipboard.setText(AnnotatedString(path)) },
+                                    fill = Ide.colors.success.copy(alpha = 0.16f),
+                                    textColor = Ide.colors.success,
+                                )
+                            }
+                        }
                     }
 
                     val listState = rememberLazyListState()

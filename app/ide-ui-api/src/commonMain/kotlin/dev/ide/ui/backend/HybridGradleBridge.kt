@@ -65,6 +65,13 @@ data class HybridGradleUiState(
     val termuxPermissionGranted: Boolean = false,
     val termuxWorkdirNote: String = "",
     val localEnvSummary: String = "",
+    val detectedJavaHome: String = "",
+    val detectedSdkDir: String = "",
+    val detectedAapt2: String = "",
+    val termuxEnvReady: Boolean = false,
+    val termuxEnvSummary: String = "",
+    val builtArtifacts: List<String> = emptyList(),
+    val copyingToTermux: Boolean = false,
 )
 
 /**
@@ -97,11 +104,14 @@ interface HybridGradleBridge {
         useNoDaemon: Boolean = true,
         runInBackground: Boolean = false,
         adbRemoteDir: String = "",
+        copyToTermux: Boolean = true,
     ) {
         runLocalGradle(command, useAdb = mode == GradleRunnerMode.Adb, adbRemoteDir = adbRemoteDir)
     }
 
     suspend fun refreshLocalEnv() {}
+    suspend fun fetchTermuxEnv() {}
+    fun openAppInfoSettings() {}
     fun buildTermuxSetupScript(mode: GradleRunnerMode, distro: String = "ubuntu", sdkDir: String = ""): String = ""
     fun buildNdkSetupScript(mode: GradleRunnerMode, distro: String = "ubuntu"): String = ""
     fun launchTermuxSetup(mode: GradleRunnerMode, distro: String = "ubuntu", sdkDir: String = "") {}

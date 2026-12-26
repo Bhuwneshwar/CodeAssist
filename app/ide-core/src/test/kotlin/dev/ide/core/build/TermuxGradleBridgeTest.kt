@@ -92,4 +92,60 @@ class TermuxGradleBridgeTest {
         assertFalse(cmakeCmd.contains("--no-daemon"))
         assertFalse(cmakeCmd.contains("aapt2FromMavenOverride"))
     }
+
+    @Test
+    fun parsesEnvProbeReportAndBuildsCopyAndBuildScript() {
+        assertEquals("face-unlock", TermuxGradleBridge.sanitizeProjectName("face unlock"))
+        assertEquals("My_App-1.0", TermuxGradleBridge.sanitizeProjectName("My_App-1.0"))
+        assertEquals("project", TermuxGradleBridge.sanitizeProjectName("..."))
+
+        val json = """
+            {
+              "java_home": "/data/data/com.termux/files/usr/lib/jvm/java-21-openjdk",
+              "android_home": "/data/data/com.termux/files/home/android-sdk",
+              "aapt2_path": "/data/data/com.termux/files/home/android-sdk/build-tools/36.0.0/aapt2",
+              "java_version": "21.0.13.1",
+              "gradle_version": "9.9.4",
+              "aapt2_version": "aapt 2.20",
+              "sdk_platforms": ["android-35", "android-36"],
+              "build_tools": ["35.0.0", "36.0.0"],
+              "ndk_versions": ["30.0.0-termux"],
+              "has_java": true,
+              "has_gradle": true,
+              "has_aapt2": true,
+              "has_proot_distro": true,
+              "allow_external_apps": true,
+              "updated_at_ms": 1798256000000
+            }
+        """.trimIndent()
+        val parsed = TermuxGradleBridge.parseEnvReportJson(json)
+        assertTrue(parsed != null)
+        assertTrue(parsed.readyBuild)
+        assertEquals("21.0.13.1", parsed.javaVersion)
+        assertEquals("9.9.4", parsed.gradleVersion)
+        assertEquals("/data/data/com.termux/files/home/android-sdk", parsed.androidHome)
+        assertTrue(parsed.summary().contains("SDK=35,36"))
+        assertTrue(parsed.summary().contains("NDK=30.0.0-termux"))
+
+        val probe = TermuxGradleBridge.buildEnvProbeScript()
+        assertTrue(probe.contains(TermuxGradleBridge.TERMUX_MCP_ENV_FILE))
+        assertTrue(probe.contains("allow-external-apps"))
+        assertTrue(probe.contains("build-tools"))
+
+        val copyScript = TermuxGradleBridge.buildCopyAndBuildScript(
+            sourceDir = "/sdcard/termux-mcp/workspace/face-unlock",
+            projectName = "face unlock",
+            rawCommand = "./gradlew assembleDebug",
+            mode = TermuxGradleBridge.Mode.TERMUX,
+            useNoDaemon = true,
+        )
+        assertTrue(copyScript.contains("androm-builds/face-unlock"))
+        assertTrue(copyScript.contains("tar -C"))
+        assertTrue(copyScript.contains("local.properties"))
+        assertTrue(copyScript.contains("--no-daemon"))
+        assertTrue(copyScript.contains(TermuxGradleBridge.TERMUX_MCP_GRADLE_LOG))
+        assertTrue(copyScript.contains(TermuxGradleBridge.TERMUX_MCP_ARTIFACTS_FILE))
+        assertTrue(copyScript.contains("BUILD_EC"))
+        assertTrue(copyScript.contains("PIPESTATUS[0]"))
+    }
 }

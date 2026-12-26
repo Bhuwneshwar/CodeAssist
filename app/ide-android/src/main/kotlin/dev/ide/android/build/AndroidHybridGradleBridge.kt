@@ -4,6 +4,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import dev.ide.android.adb.AndroidAdbBridge
 import dev.ide.core.IdeServicesBackend
 import dev.ide.core.build.HybridGradleRunner
@@ -80,21 +82,105 @@ class AndroidHybridGradleBridge(
         }.isSuccess
         val permGranted = installed && ctx != null &&
             ctx.checkSelfPermission(TermuxGradleBridge.TERMUX_RUN_COMMAND_PERMISSION) == PackageManager.PERMISSION_GRANTED
-        val env = TermuxGradleBridge.detectEnvironmentHints()
+        val hostEnv = TermuxGradleBridge.detectEnvironmentHints()
+        val envFile = File(TermuxGradleBridge.TERMUX_MCP_ENV_FILE)
+        val report = runCatching {
+            if (envFile.isFile) TermuxGradleBridge.parseEnvReportJson(envFile.readText(Charsets.UTF_8)) else null
+        }.getOrNull()
+        val artifacts = runCatching {
+            val af = File(TermuxGradleBridge.TERMUX_MCP_ARTIFACTS_FILE)
+            if (af.isFile) af.readLines(Charsets.UTF_8).map { it.trim() }.filter { it.isNotEmpty() } else emptyList()
+        }.getOrDefault(emptyList())
         val rootStr = projectRootPath()
         val workdirNote = when {
             rootStr.isBlank() -> "Open a project first, or enter a Termux/shared-storage project directory."
-            TermuxGradleBridge.isSharedStoragePath(rootStr) -> "Shared storage path detected — visible to Termux (with storage permission)."
-            else -> "Project is in app-private storage. Copy/open it in /sdcard/… or enter the Termux project path below so Termux/Proot can access ./gradlew."
+            TermuxGradleBridge.isSharedStoragePath(rootStr) -> "Shared storage project — will sync cleanly to Termux \$HOME/androm-builds/ for fast ./gradlew."
+            else -> "App-private project — 'Copy to Termux' auto-stages it to /sdcard/termux-mcp/workspace/ and builds inside Termux \$HOME."
+        }
+        val summary = when {
+            report != null -> report.summary()
+            permGranted -> "Tap 'Fetch Termux Env' to auto-detect Java, Gradle, SDK & ARM64 aapt2 from Termux."
+            else -> "Grant RUN_COMMAND above so Androm Studio can auto-fetch Termux Java/Gradle/SDK."
         }
         _state.update { cur ->
             cur.copy(
                 termuxInstalled = installed,
                 termuxPermissionGranted = permGranted,
                 termuxWorkdirNote = workdirNote,
-                localEnvSummary = env.summary(),
+                localEnvSummary = hostEnv.summary(),
+                detectedJavaHome = report?.javaHome.orEmpty(),
+                detectedSdkDir = report?.androidHome.orEmpty(),
+                detectedAapt2 = report?.aapt2Path.orEmpty(),
+                termuxEnvReady = report?.readyBuild == true,
+                termuxEnvSummary = summary,
+                builtArtifacts = if (artifacts.isNotEmpty()) artifacts else cur.builtArtifacts,
             )
         }
+    }
+
+    override suspend fun fetchTermuxEnv() = withContext(Dispatchers.IO) {
+        val ctx = context
+        if (ctx == null) {
+            _state.update { it.copy(errorMessage = "Android context unavailable for Termux bridge.") }
+            return@withContext
+        }
+        refreshLocalEnv()
+        val snap = _state.value
+        if (!snap.termuxInstalled) {
+            _state.update { it.copy(errorMessage = "Termux (com.termux) is not installed.") }
+            return@withContext
+        }
+        if (!snap.termuxPermissionGranted) {
+            _state.update {
+                it.copy(errorMessage = "Tap 'RUN_COMMAND: Grant in App Info' first so Androm Studio can fetch Termux env.")
+            }
+            return@withContext
+        }
+        val envFile = File(TermuxGradleBridge.TERMUX_MCP_ENV_FILE)
+        val beforeStamp = runCatching { if (envFile.isFile) envFile.lastModified() else 0L }.getOrDefault(0L)
+        _state.update { it.copy(busy = true, errorMessage = null, statusMessage = "Fetching Java / Gradle / SDK / aapt2 from Termux…") }
+        val script = TermuxGradleBridge.buildEnvProbeScript(TermuxGradleBridge.TERMUX_MCP_ENV_FILE)
+        val launched = dispatchTermuxIntent(ctx, script, workDir = null, background = true)
+        if (launched.isFailure) {
+            _state.update {
+                it.copy(
+                    busy = false,
+                    errorMessage = "${launched.exceptionOrNull()?.message ?: "Failed to probe Termux"} — ensure allow-external-apps = true in ~/.termux/termux.properties.",
+                )
+            }
+            return@withContext
+        }
+        val deadline = System.currentTimeMillis() + 15_000L
+        var updated = false
+        while (System.currentTimeMillis() < deadline) {
+            val stamp = runCatching { if (envFile.isFile) envFile.lastModified() else 0L }.getOrDefault(0L)
+            if (stamp > beforeStamp && runCatching { envFile.length() }.getOrDefault(0L) > 10L) {
+                updated = true
+                break
+            }
+            delay(400L)
+        }
+        refreshLocalEnv()
+        _state.update { cur ->
+            cur.copy(
+                busy = false,
+                statusMessage = if (updated) "Fetched Termux env: ${cur.termuxEnvSummary}"
+                else if (cur.detectedSdkDir.isNotBlank()) "Loaded cached Termux env: ${cur.termuxEnvSummary}"
+                else null,
+                errorMessage = if (!updated && cur.detectedSdkDir.isBlank()) {
+                    "Timed out waiting for Termux probe (${TermuxGradleBridge.TERMUX_MCP_ENV_FILE}). Check allow-external-apps = true & storage permission in Termux."
+                } else null,
+            )
+        }
+    }
+
+    override fun openAppInfoSettings() {
+        val ctx = context ?: return
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.fromParts("package", ctx.packageName, null)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { ctx.startActivity(intent) }
     }
 
     override suspend fun createStarterWorkflow() = withContext(Dispatchers.IO) {
@@ -245,6 +331,7 @@ class AndroidHybridGradleBridge(
         useNoDaemon: Boolean,
         runInBackground: Boolean,
         adbRemoteDir: String,
+        copyToTermux: Boolean,
     ) = withContext(Dispatchers.IO) {
         val cmd = command.trim()
         if (cmd.isEmpty()) return@withContext
@@ -267,6 +354,7 @@ class AndroidHybridGradleBridge(
                     aapt2Override = aapt2Override,
                     useNoDaemon = useNoDaemon,
                     runInBackground = runInBackground,
+                    copyToTermux = copyToTermux,
                 )
             }
             GradleRunnerMode.Adb -> {
@@ -303,6 +391,7 @@ class AndroidHybridGradleBridge(
         aapt2Override: String,
         useNoDaemon: Boolean,
         runInBackground: Boolean,
+        copyToTermux: Boolean,
     ) {
         val ctx = context
         if (ctx == null) {
@@ -319,39 +408,98 @@ class AndroidHybridGradleBridge(
         }
         if (!snap.termuxPermissionGranted) {
             _state.update {
-                it.copy(errorMessage = "Grant 'Run commands in Termux environment' permission in App Info → Permissions, and enable allow-external-apps = true in ~/.termux/termux.properties.")
+                it.copy(errorMessage = "Tap 'RUN_COMMAND: Grant in App Info' → Permissions → allow 'Run commands in Termux environment'.")
             }
             return
         }
 
-        val logDir = if (effectiveDir.isNotBlank() && TermuxGradleBridge.isSharedStoragePath(effectiveDir)) {
-            File(effectiveDir, ".codeassist_gradle")
-        } else null
-        val canTail = runInBackground && logDir != null && runCatching {
-            (logDir.exists() || logDir.mkdirs()) && logDir.canWrite()
-        }.getOrDefault(false)
-        val logFile = if (canTail && logDir != null) File(logDir, "run.log") else null
-        val exitFile = if (canTail && logDir != null) File(logDir, "run.exit") else null
-        if (canTail && logFile != null && exitFile != null) {
-            runCatching { exitFile.delete(); logFile.writeText("") }
+        val effectiveSdk = sdkDir.trim().ifBlank { snap.detectedSdkDir }
+        val effectiveAapt2 = aapt2Override.trim().ifBlank { snap.detectedAapt2 }
+
+        var termuxSourceDir = effectiveDir
+        val projectName = TermuxGradleBridge.sanitizeProjectName(
+            effectiveDir.trimEnd('/', '\\').substringAfterLast('/').substringAfterLast('\\').ifBlank { "project" },
+        )
+
+        // Stage app-private projects to /sdcard/termux-mcp/workspace/<name>/ so Termux can read & copy them.
+        if (copyToTermux && effectiveDir.isNotBlank() && !TermuxGradleBridge.isSharedStoragePath(effectiveDir)) {
+            val srcFile = File(effectiveDir)
+            if (!srcFile.isDirectory) {
+                _state.update { it.copy(errorMessage = "Project folder not found: $effectiveDir") }
+                return
+            }
+            val stageDir = File(TermuxGradleBridge.TERMUX_MCP_WORKSPACE_DIR, projectName)
+            _state.update {
+                it.copy(
+                    copyingToTermux = true,
+                    errorMessage = null,
+                    statusMessage = "Staging project to ${stageDir.absolutePath}…",
+                )
+            }
+            val stageResult = runCatching { stageProjectToSharedStorage(srcFile, stageDir) }
+            _state.update { it.copy(copyingToTermux = false) }
+            if (stageResult.isFailure) {
+                _state.update {
+                    it.copy(errorMessage = "Failed to stage project to shared storage: ${stageResult.exceptionOrNull()?.message}. Check All files access permission.")
+                }
+                return
+            }
+            termuxSourceDir = stageDir.absolutePath
         }
 
-        val finalScript = TermuxGradleBridge.buildCommand(
-            rawCommand = rawCommand,
-            projectDir = effectiveDir,
-            mode = mode,
-            distro = distro,
-            sdkDir = sdkDir,
-            aapt2Override = aapt2Override,
-            useNoDaemon = useNoDaemon,
-            logFile = logFile?.absolutePath,
-            exitFile = exitFile?.absolutePath,
-        )
+        val useSharedLog = runInBackground && (copyToTermux || (termuxSourceDir.isNotBlank() && TermuxGradleBridge.isSharedStoragePath(termuxSourceDir)))
+        val logFile = if (useSharedLog) {
+            if (copyToTermux) File(TermuxGradleBridge.TERMUX_MCP_GRADLE_LOG)
+            else File(File(termuxSourceDir, ".codeassist_gradle"), "run.log")
+        } else null
+        val exitFile = if (useSharedLog) {
+            if (copyToTermux) File(TermuxGradleBridge.TERMUX_MCP_EXIT_FILE)
+            else File(File(termuxSourceDir, ".codeassist_gradle"), "run.exit")
+        } else null
+        val artifactsFile = if (copyToTermux) File(TermuxGradleBridge.TERMUX_MCP_ARTIFACTS_FILE) else null
+
+        val canTail = logFile != null && exitFile != null && runCatching {
+            val parent = logFile.parentFile
+            if (parent != null && !parent.exists()) parent.mkdirs()
+            exitFile.delete()
+            artifactsFile?.delete()
+            logFile.writeText("")
+            true
+        }.getOrDefault(false)
+
+        val finalScript = if (copyToTermux && termuxSourceDir.isNotBlank()) {
+            TermuxGradleBridge.buildCopyAndBuildScript(
+                sourceDir = termuxSourceDir,
+                projectName = projectName,
+                rawCommand = rawCommand,
+                mode = mode,
+                distro = distro,
+                sdkDirOverride = effectiveSdk,
+                aapt2Override = effectiveAapt2,
+                useNoDaemon = useNoDaemon,
+                logFile = logFile?.absolutePath ?: TermuxGradleBridge.TERMUX_MCP_GRADLE_LOG,
+                exitFile = exitFile?.absolutePath ?: TermuxGradleBridge.TERMUX_MCP_EXIT_FILE,
+                artifactsFile = TermuxGradleBridge.TERMUX_MCP_ARTIFACTS_FILE,
+                outDir = TermuxGradleBridge.TERMUX_MCP_OUT_DIR,
+            )
+        } else {
+            TermuxGradleBridge.buildCommand(
+                rawCommand = rawCommand,
+                projectDir = termuxSourceDir,
+                mode = mode,
+                distro = distro,
+                sdkDir = effectiveSdk,
+                aapt2Override = effectiveAapt2,
+                useNoDaemon = useNoDaemon,
+                logFile = if (canTail) logFile?.absolutePath else null,
+                exitFile = if (canTail) exitFile?.absolutePath else null,
+            )
+        }
 
         val launched = dispatchTermuxIntent(
             ctx = ctx,
             script = finalScript,
-            workDir = effectiveDir.takeIf { it.isNotBlank() && TermuxGradleBridge.isSharedStoragePath(it) },
+            workDir = termuxSourceDir.takeIf { it.isNotBlank() && TermuxGradleBridge.isSharedStoragePath(it) && !copyToTermux },
             background = canTail,
         )
         if (launched.isFailure) {
@@ -373,7 +521,7 @@ class AndroidHybridGradleBridge(
                     localOutput = (cur.localOutput + listOf(
                         "[$modeLabel] Dispatched to Termux terminal:",
                         "$ $rawCommand",
-                        if (runInBackground) "Note: live log tail needs a writable shared-storage project dir; opened foreground Termux instead."
+                        if (copyToTermux) "Mirroring $projectName -> \$HOME/androm-builds/$projectName and building…"
                         else "View live Gradle output directly inside the Termux window.",
                     )).takeLast(400),
                     statusMessage = "Sent to $modeLabel terminal.",
@@ -388,15 +536,44 @@ class AndroidHybridGradleBridge(
             cur.copy(
                 localRunning = true,
                 localExitCode = null,
-                localOutput = (cur.localOutput + "[Termux/${mode.id}] $ $rawCommand").takeLast(400),
+                builtArtifacts = if (copyToTermux) emptyList() else cur.builtArtifacts,
+                localOutput = (cur.localOutput + listOf(
+                    "[Termux/${mode.id}] ${if (copyToTermux) "Copy → \$HOME/androm-builds/$projectName && " else ""}$rawCommand",
+                )).takeLast(400),
                 statusMessage = "Running in Termux (tailing ${logFile.name})…",
                 errorMessage = null,
             )
         }
-        tailTermuxLog(logFile, exitFile)
+        tailTermuxLog(logFile, exitFile, artifactsFile)
     }
 
-    private suspend fun tailTermuxLog(logFile: File, exitFile: File) {
+    private fun stageProjectToSharedStorage(srcRoot: File, destRoot: File) {
+        val skipNames = setOf("build", ".gradle", ".git", "caches", ".codeassist_gradle")
+        if (!destRoot.exists() && !destRoot.mkdirs()) {
+            error("Cannot create ${destRoot.absolutePath}")
+        }
+        fun copyRec(src: File, dst: File) {
+            if (!dst.exists() && !dst.mkdirs()) return
+            val children = src.listFiles() ?: return
+            for (child in children) {
+                if (child.name in skipNames) continue
+                val target = File(dst, child.name)
+                if (child.isDirectory) {
+                    copyRec(child, target)
+                } else if (child.isFile) {
+                    if (!target.exists() || target.length() != child.length() || target.lastModified() < child.lastModified()) {
+                        child.inputStream().use { inp ->
+                            target.outputStream().use { out -> inp.copyTo(out) }
+                        }
+                        target.setLastModified(child.lastModified())
+                    }
+                }
+            }
+        }
+        copyRec(srcRoot, destRoot)
+    }
+
+    private suspend fun tailTermuxLog(logFile: File, exitFile: File, artifactsFile: File? = null) {
         var lastCount = 0
         val deadlineMs = System.currentTimeMillis() + 20L * 60L * 1000L
         while (!cancelTail && System.currentTimeMillis() < deadlineMs) {
@@ -410,12 +587,19 @@ class AndroidHybridGradleBridge(
             }
             if (exitFile.isFile) {
                 val code = runCatching { exitFile.readText(Charsets.UTF_8).trim().toIntOrNull() }.getOrNull()
+                val arts = if (artifactsFile != null) runCatching {
+                    if (artifactsFile.isFile) artifactsFile.readLines(Charsets.UTF_8).map { it.trim() }.filter { it.isNotEmpty() } else emptyList()
+                }.getOrDefault(emptyList()) else emptyList()
                 _state.update { st ->
                     st.copy(
                         localRunning = false,
                         localExitCode = code,
+                        builtArtifacts = if (arts.isNotEmpty()) arts else st.builtArtifacts,
                         localOutput = (st.localOutput + "[exit ${code ?: "?"}]").takeLast(400),
-                        statusMessage = if (code == 0) "Gradle finished successfully (exit 0)." else "Gradle exited with code ${code ?: "?"}.",
+                        statusMessage = if (code == 0) {
+                            if (arts.isNotEmpty()) "Build succeeded! ${arts.size} artifact(s) ready."
+                            else "Gradle finished successfully (exit 0)."
+                        } else "Gradle exited with code ${code ?: "?"}.",
                     )
                 }
                 return
