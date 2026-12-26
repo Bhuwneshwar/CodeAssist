@@ -227,7 +227,9 @@ jobs:
   ios:
     name: iOS simulator suites
     runs-on: macos-26
-    if: ${{ github.event_name != 'schedule' }}
+    # Run nightly + on demand (like android-parity above): macos-26 runners frequently hit the 15m queue
+    # timeout on forks, cancelling/failing unrelated Android/JVM pushes.
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@v4
 
