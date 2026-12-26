@@ -118,7 +118,7 @@ object TermuxGradleBridge {
 
     /**
      * Build a fast Termux probe script that inspects the real Termux environment (OpenJDK, Gradle, Android SDK,
-     * highest `build-tools/*/aapt2`, NDK, `proot-distro`, `allow-external-apps`) and writes JSON to [outFile].
+     * highest `build-tools/<version>/aapt2`, NDK, `proot-distro`, `allow-external-apps`) and writes JSON to [outFile].
      */
     fun buildEnvProbeScript(outFile: String = TERMUX_MCP_ENV_FILE): String {
         val qOut = shellQuote(outFile)
