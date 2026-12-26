@@ -3,8 +3,10 @@ package dev.ide.android.build
 import android.content.Context
 import dev.ide.android.terminal.NativePty
 import dev.ide.core.adb.AdbDeviceOps.InteractiveShellHandle
+import dev.ide.core.build.EmbeddedLinuxDiagnostics
 import dev.ide.core.build.EmbeddedLinuxInstaller
 import dev.ide.core.build.EmbeddedLinuxSpec
+import dev.ide.ui.backend.EmbeddedBuildHintUi
 import dev.ide.ui.backend.EmbeddedLinuxUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -27,6 +29,8 @@ class AndroidEmbeddedLinuxManager(
 ) {
     private val cancelInstallFlag = AtomicBoolean(false)
     @Volatile private var activeProcess: Process? = null
+    @Volatile private var lastHeapMb: Int = EmbeddedLinuxSpec.DEFAULT_JVM_MAX_HEAP_MB
+    private val currentOutputBuffer = ArrayList<String>(200)
 
     private fun linuxBaseDir(ctx: Context): File = File(ctx.filesDir, "linux")
     private fun rootfsDir(ctx: Context): File = File(linuxBaseDir(ctx), "ubuntu-arm64")
@@ -34,7 +38,7 @@ class AndroidEmbeddedLinuxManager(
     private fun archiveFile(ctx: Context): File = File(linuxBaseDir(ctx), EmbeddedLinuxInstaller.DEFAULT_ARCHIVE_NAME)
     private fun partFile(ctx: Context): File = File(linuxBaseDir(ctx), "${EmbeddedLinuxInstaller.DEFAULT_ARCHIVE_NAME}.part")
 
-    suspend fun refresh() = withContext(Dispatchers.IO) {
+    suspend fun refresh(projectRoot: String = "") = withContext(Dispatchers.IO) {
         val ctx = context ?: run {
             updateState {
                 it.copy(
@@ -52,23 +56,35 @@ class AndroidEmbeddedLinuxManager(
             f.isFile && f.canExecute()
         }
         val bundledAapt2 = bundledAapt2HostPath(nativeLibDir).isNotEmpty()
-        val rootfs = EmbeddedLinuxInstaller.inspectRootfs(rootfsDir(ctx))
+        val rootfs = rootfsDir(ctx)
+        val status = EmbeddedLinuxInstaller.inspectRootfs(rootfs)
         val partBytes = partFile(ctx).takeIf { it.isFile }?.length() ?: 0L
+        val usage = if (status.installed) EmbeddedLinuxInstaller.diskUsage(rootfs) else EmbeddedLinuxDiagnostics.DiskUsage(0L, 0L, 0L)
+        val readiness = projectRoot.trim().takeIf { it.isNotEmpty() }?.let { EmbeddedLinuxDiagnostics.inspectProject(File(it)) }
         updateState { cur ->
+            val suggestedApi = readiness?.compileSdk?.takeIf { it in 33..37 } ?: cur.selectedSdkApi
             cur.copy(
                 prootReady = bins.ready,
                 prootSummary = bins.summary(),
-                rootfsInstalled = rootfs.installed,
-                rootfsSummary = rootfs.summary(),
-                releaseName = rootfs.releaseName,
-                hasJava = rootfs.hasJava,
-                javaHome = rootfs.javaHome,
-                hasGradle = rootfs.hasGradle,
-                hasNdk = rootfs.hasNdk,
-                hasAndroidSdk = rootfs.hasAndroidSdk,
-                installedPlatforms = rootfs.installedPlatforms,
+                rootfsInstalled = status.installed,
+                rootfsSummary = status.summary(),
+                releaseName = status.releaseName,
+                hasJava = status.hasJava,
+                javaHome = status.javaHome,
+                hasGradle = status.hasGradle,
+                hasNdk = status.hasNdk,
+                hasAndroidSdk = status.hasAndroidSdk,
+                installedPlatforms = status.installedPlatforms,
                 hasBundledAapt2 = bundledAapt2,
                 partialDownloadBytes = partBytes,
+                jvmHeapMb = lastHeapMb,
+                selectedSdkApi = suggestedApi,
+                rootfsSizeBytes = usage.rootfsBytes,
+                gradleCacheBytes = usage.gradleCacheBytes,
+                sdkSizeBytes = usage.sdkBytes,
+                projectReady = readiness?.ready == true,
+                projectCompileSdk = readiness?.compileSdk,
+                projectSummary = readiness?.summary().orEmpty(),
             )
         }
     }
@@ -298,8 +314,56 @@ class AndroidEmbeddedLinuxManager(
         if (exitCode == 0 && projectRoot.isNotBlank()) {
             val found = EmbeddedLinuxInstaller.findBuiltArtifacts(File(projectRoot))
             if (found.isNotEmpty()) {
-                updateState { it.copy(builtArtifacts = found, statusMessage = "Build succeeded! ${found.size} artifact(s) ready.") }
+                updateState { it.copy(builtArtifacts = found, buildHints = emptyList(), statusMessage = "Build succeeded! ${found.size} artifact(s) ready.") }
+            } else {
+                updateState { it.copy(buildHints = emptyList()) }
             }
+        } else if (exitCode != null && exitCode != 0) {
+            val hints = synchronized(currentOutputBuffer) { EmbeddedLinuxDiagnostics.diagnose(currentOutputBuffer) }
+                .map { EmbeddedBuildHintUi(it.id, it.title, it.detail, it.action.name, it.apiLevel) }
+            updateState { it.copy(buildHints = hints) }
+        }
+        refresh(projectRoot)
+    }
+
+    suspend fun setJvmHeap(heapMb: Int) = withContext(Dispatchers.IO) {
+        val clamped = heapMb.coerceIn(512, 4096)
+        lastHeapMb = clamped
+        val ctx = context
+        if (ctx != null) {
+            val rootfs = rootfsDir(ctx)
+            if (EmbeddedLinuxInstaller.inspectRootfs(rootfs).installed) {
+                val aapt2Inside = if (bundledAapt2HostPath(ctx.applicationInfo.nativeLibraryDir.orEmpty()).isNotEmpty()) {
+                    EmbeddedLinuxSpec.CONTAINER_BUNDLED_AAPT2
+                } else ""
+                EmbeddedLinuxInstaller.applyFirstBootConfig(rootfs, jvmMaxHeapMb = clamped, aapt2Path = aapt2Inside)
+            }
+        }
+        updateState { it.copy(jvmHeapMb = clamped, statusMessage = "Updated Gradle JVM heap to -Xmx${clamped}m.") }
+    }
+
+    suspend fun cleanGradleCache() = withContext(Dispatchers.IO) {
+        val ctx = context ?: return@withContext
+        val rootfs = rootfsDir(ctx)
+        val freed = EmbeddedLinuxInstaller.cleanGradleCache(rootfs)
+        val freedMb = ((freed * 10L) / (1024L * 1024L)) / 10.0
+        appendLog("[ubuntu] Cleaned Gradle cache (freed $freedMb MB).")
+        refresh()
+        updateState { it.copy(statusMessage = "Cleaned Gradle cache (freed $freedMb MB).") }
+    }
+
+    suspend fun repairDns() = withContext(Dispatchers.IO) {
+        val ctx = context ?: return@withContext
+        val rootfs = rootfsDir(ctx)
+        val aapt2Inside = if (bundledAapt2HostPath(ctx.applicationInfo.nativeLibraryDir.orEmpty()).isNotEmpty()) {
+            EmbeddedLinuxSpec.CONTAINER_BUNDLED_AAPT2
+        } else ""
+        val res = EmbeddedLinuxInstaller.applyFirstBootConfig(rootfs, jvmMaxHeapMb = lastHeapMb, aapt2Path = aapt2Inside)
+        if (res.isSuccess) {
+            appendLog("[ubuntu] Repaired /etc/resolv.conf, /etc/hosts & gradle.properties.")
+            updateState { it.copy(statusMessage = "Repaired Ubuntu DNS (8.8.8.8 / 1.1.1.1) & Gradle properties.", errorMessage = null) }
+        } else {
+            updateState { it.copy(errorMessage = "DNS repair failed: ${res.exceptionOrNull()?.message}") }
         }
     }
 
@@ -488,10 +552,17 @@ class AndroidEmbeddedLinuxManager(
     }
 
     fun clearOutput() {
-        updateState { it.copy(output = emptyList(), lastExitCode = null) }
+        synchronized(currentOutputBuffer) { currentOutputBuffer.clear() }
+        updateState { it.copy(output = emptyList(), buildHints = emptyList(), lastExitCode = null) }
     }
 
     private fun appendLog(line: String) {
+        synchronized(currentOutputBuffer) {
+            currentOutputBuffer.add(line)
+            if (currentOutputBuffer.size > 500) {
+                currentOutputBuffer.subList(0, currentOutputBuffer.size - 500).clear()
+            }
+        }
         updateState { cur -> cur.copy(output = (cur.output + line).takeLast(500)) }
     }
 

@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import dev.ide.ui.LocalHostFileActions
 import dev.ide.ui.LocalHybridGradleOpener
 import dev.ide.ui.LtrContent
+import dev.ide.ui.backend.FileActions
 import dev.ide.ui.backend.IdeBackend
 import dev.ide.ui.backend.LocalHybridGradleBridge
 import dev.ide.ui.components.Chip
@@ -101,6 +102,7 @@ private enum class HybridGradleTab(val label: String) {
 fun HybridGradleScreen(
     backend: IdeBackend?,
     onBack: () -> Unit,
+    onOpenApkAnalyzer: ((String) -> Unit)? = null,
 ) {
     ExpressiveScaffold(
         title = "Cloud Build & Gradle Runner",
@@ -110,6 +112,7 @@ fun HybridGradleScreen(
             backend = backend,
             compact = false,
             onExpand = null,
+            onOpenApkAnalyzer = onOpenApkAnalyzer,
             modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 14.dp, vertical = 8.dp),
         )
     }
@@ -121,6 +124,7 @@ fun HybridGradleContent(
     compact: Boolean,
     onExpand: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    onOpenApkAnalyzer: ((String) -> Unit)? = null,
 ) {
     val bridge = LocalHybridGradleBridge.current
     val state by bridge.state.collectAsState()
@@ -147,6 +151,7 @@ fun HybridGradleContent(
     var copyToTermux by remember { mutableStateOf(true) }
     var includeSdcard by remember { mutableStateOf(true) }
     var ubuntuCmd by remember { mutableStateOf("./gradlew assembleDebug") }
+    var selectedSdkApi by remember(state.embeddedLinux.selectedSdkApi) { mutableStateOf(state.embeddedLinux.selectedSdkApi) }
     var autoFetchedEnv by remember { mutableStateOf(false) }
 
     LaunchedEffect(bridge, backend?.project?.rootPath) {
@@ -312,6 +317,41 @@ fun HybridGradleContent(
                                 color = if (linux.toolchainReady) Ide.colors.success else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        if (linux.projectSummary.isNotBlank()) {
+                            Text(
+                                linux.projectSummary,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (linux.projectReady) Ide.colors.success else MaterialTheme.colorScheme.outline,
+                            )
+                        }
+                        if (linux.rootfsInstalled && linux.rootfsSizeBytes > 0L) {
+                            val rootMb = ((linux.rootfsSizeBytes * 10L) / (1024L * 1024L)) / 10.0
+                            val sdkMb = ((linux.sdkSizeBytes * 10L) / (1024L * 1024L)) / 10.0
+                            val cacheMb = ((linux.gradleCacheBytes * 10L) / (1024L * 1024L)) / 10.0
+                            Row(
+                                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    "Storage: Rootfs ${rootMb} MB • SDK ${sdkMb} MB • Cache ${cacheMb} MB",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Chip(
+                                    text = "Clean Cache",
+                                    modifier = Modifier.clickable(enabled = !linux.running) {
+                                        scope.launch { bridge.cleanEmbeddedGradleCache() }
+                                    },
+                                )
+                                Chip(
+                                    text = "Fix DNS",
+                                    modifier = Modifier.clickable(enabled = !linux.running) {
+                                        scope.launch { bridge.repairEmbeddedDns() }
+                                    },
+                                )
+                            }
+                        }
                         linux.statusMessage?.let { msg ->
                             Text(msg, style = MaterialTheme.typography.labelSmall, color = Ide.colors.success, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
@@ -370,14 +410,24 @@ fun HybridGradleContent(
                                     }
                                 }
                                 if (linux.toolchainReady && !linux.hasAndroidSdk) {
-                                    HybridActionPill("Install Android SDK 36", CaIcons.play, accent = true, busy = linux.running) {
-                                        scope.launch { bridge.installEmbeddedAndroidSdk() }
+                                    HybridActionPill("Install Android SDK $selectedSdkApi", CaIcons.play, accent = true, busy = linux.running) {
+                                        scope.launch {
+                                            bridge.installEmbeddedAndroidSdk(
+                                                platformPackage = "platforms;android-$selectedSdkApi",
+                                                buildToolsPackage = "build-tools;$selectedSdkApi.0.0",
+                                            )
+                                        }
                                     }
-                                } else if (!linux.hasAndroidSdk) {
+                                } else {
                                     Chip(
-                                        text = "+ Android SDK 36",
+                                        text = if (linux.hasAndroidSdk) "+ SDK API $selectedSdkApi" else "+ Android SDK $selectedSdkApi",
                                         modifier = Modifier.clickable(enabled = !linux.running) {
-                                            scope.launch { bridge.installEmbeddedAndroidSdk() }
+                                            scope.launch {
+                                                bridge.installEmbeddedAndroidSdk(
+                                                    platformPackage = "platforms;android-$selectedSdkApi",
+                                                    buildToolsPackage = "build-tools;$selectedSdkApi.0.0",
+                                                )
+                                            }
                                         },
                                         fill = MaterialTheme.colorScheme.secondaryContainer,
                                         textColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -428,6 +478,92 @@ fun HybridGradleContent(
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text("Bind /sdcard", style = MaterialTheme.typography.labelSmall)
                                 Switch(checked = includeSdcard, onCheckedChange = { includeSdcard = it })
+                            }
+                            Text("SDK:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                            listOf(34, 35, 36).forEach { api ->
+                                val sel = selectedSdkApi == api
+                                Chip(
+                                    text = "API $api",
+                                    modifier = Modifier.clickable { selectedSdkApi = api },
+                                    fill = if (sel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    textColor = if (sel) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Text("Heap:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                            listOf(768, 1024, 1280, 1536, 2048).forEach { mb ->
+                                val sel = linux.jvmHeapMb == mb
+                                Chip(
+                                    text = "${mb}m",
+                                    modifier = Modifier.clickable(enabled = !linux.running) {
+                                        scope.launch { bridge.setEmbeddedJvmHeap(mb) }
+                                    },
+                                    fill = if (sel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    textColor = if (sel) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+
+                    if (linux.buildHints.isNotEmpty()) {
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(Ca.radius.sm))
+                                .background(Ide.colors.warning.copy(alpha = 0.12f))
+                                .border(1.dp, Ide.colors.warning.copy(alpha = 0.4f), RoundedCornerShape(Ca.radius.sm))
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            linux.buildHints.take(3).forEach { hint ->
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Hint: ${hint.title}", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = Ide.colors.warning)
+                                        Text(hint.detail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    when (hint.action) {
+                                        "INSTALL_SDK_API" -> Chip(
+                                            text = "Install API ${hint.apiLevel}",
+                                            modifier = Modifier.clickable(enabled = !linux.running) {
+                                                selectedSdkApi = hint.apiLevel
+                                                scope.launch {
+                                                    bridge.installEmbeddedAndroidSdk(
+                                                        platformPackage = "platforms;android-${hint.apiLevel}",
+                                                        buildToolsPackage = "build-tools;${hint.apiLevel}.0.0",
+                                                    )
+                                                }
+                                            },
+                                            fill = MaterialTheme.colorScheme.primaryContainer,
+                                            textColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        )
+                                        "INSTALL_JDK_GRADLE" -> Chip(
+                                            text = "Install JDK+Gradle",
+                                            modifier = Modifier.clickable(enabled = !linux.running) {
+                                                scope.launch { bridge.installEmbeddedToolchain(includeNdk = false) }
+                                            },
+                                            fill = MaterialTheme.colorScheme.primaryContainer,
+                                            textColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        )
+                                        "LOWER_HEAP" -> Chip(
+                                            text = "Set 1024m",
+                                            modifier = Modifier.clickable(enabled = !linux.running) {
+                                                scope.launch { bridge.setEmbeddedJvmHeap(1024) }
+                                            },
+                                            fill = MaterialTheme.colorScheme.primaryContainer,
+                                            textColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        )
+                                        "FIX_DNS" -> Chip(
+                                            text = "Fix DNS",
+                                            modifier = Modifier.clickable(enabled = !linux.running) {
+                                                scope.launch { bridge.repairEmbeddedDns() }
+                                            },
+                                            fill = MaterialTheme.colorScheme.primaryContainer,
+                                            textColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -484,12 +620,30 @@ fun HybridGradleContent(
                             Text("Built:", style = MaterialTheme.typography.labelSmall, color = Ide.colors.success)
                             linux.builtArtifacts.forEach { path ->
                                 val name = path.substringAfterLast('/')
+                                val canInstall = fileActions.canInstallApk && FileActions.isBuiltApk(path)
                                 Chip(
-                                    text = name,
-                                    modifier = Modifier.clickable { clipboard.setText(AnnotatedString(path)) },
+                                    text = if (canInstall) "Install $name" else name,
+                                    modifier = Modifier.clickable {
+                                        if (canInstall) fileActions.installApk(path)
+                                        else clipboard.setText(AnnotatedString(path))
+                                    },
                                     fill = Ide.colors.success.copy(alpha = 0.16f),
                                     textColor = Ide.colors.success,
                                 )
+                                if (onOpenApkAnalyzer != null) {
+                                    Chip(
+                                        text = "Analyze",
+                                        modifier = Modifier.clickable { onOpenApkAnalyzer(path) },
+                                        fill = MaterialTheme.colorScheme.secondaryContainer,
+                                        textColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    )
+                                }
+                                if (fileActions.canExport) {
+                                    Chip(
+                                        text = "Save As",
+                                        modifier = Modifier.clickable { fileActions.exportFile(path) },
+                                    )
+                                }
                             }
                         }
                     }

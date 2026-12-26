@@ -46,6 +46,15 @@ enum class GradleRunnerMode(val id: String, val label: String) {
     EmbeddedUbuntu("embedded_ubuntu", "Inbuilt Ubuntu"),
 }
 
+/** Actionable fix hint parsed from failed inbuilt Ubuntu Gradle/PRoot output. */
+data class EmbeddedBuildHintUi(
+    val id: String,
+    val title: String,
+    val detail: String,
+    val action: String,
+    val apiLevel: Int = 36,
+)
+
 /** UI state for the inbuilt Ubuntu ARM64 (PRoot) environment — requires no external Termux app. */
 data class EmbeddedLinuxUiState(
     val prootReady: Boolean = false,
@@ -61,6 +70,15 @@ data class EmbeddedLinuxUiState(
     val installedPlatforms: List<String> = emptyList(),
     val hasBundledAapt2: Boolean = false,
     val builtArtifacts: List<String> = emptyList(),
+    val jvmHeapMb: Int = 1280,
+    val selectedSdkApi: Int = 36,
+    val rootfsSizeBytes: Long = 0L,
+    val gradleCacheBytes: Long = 0L,
+    val sdkSizeBytes: Long = 0L,
+    val projectReady: Boolean = false,
+    val projectCompileSdk: Int? = null,
+    val projectSummary: String = "",
+    val buildHints: List<EmbeddedBuildHintUi> = emptyList(),
     val partialDownloadBytes: Long = 0L,
     val installing: Boolean = false,
     val installPhase: String = "",
@@ -157,6 +175,9 @@ interface HybridGradleBridge {
     suspend fun installEmbeddedToolchain(includeNdk: Boolean = false) {}
     suspend fun installEmbeddedAndroidSdk(platformPackage: String = "platforms;android-36", buildToolsPackage: String = "build-tools;36.0.0") {}
     suspend fun openEmbeddedUbuntuShell(workDir: String? = null, onOutput: (String) -> Unit): AdbStreamSession? = null
+    suspend fun setEmbeddedJvmHeap(heapMb: Int) {}
+    suspend fun cleanEmbeddedGradleCache() {}
+    suspend fun repairEmbeddedDns() {}
     fun cancelEmbeddedInstall() {}
     suspend fun uninstallEmbeddedUbuntu() {}
     suspend fun runEmbeddedUbuntu(

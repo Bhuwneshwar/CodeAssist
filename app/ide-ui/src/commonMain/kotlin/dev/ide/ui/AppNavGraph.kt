@@ -683,6 +683,7 @@ private fun AppRoute(
         Screen.HybridGradle -> HybridGradleScreen(
             backend = state.backend,
             onBack = { app.navigateTo(Screen.Editor) },
+            onOpenApkAnalyzer = app::openApkAnalyzer,
         )
 
         Screen.ExternalAgents -> ExternalAgentsScreen(

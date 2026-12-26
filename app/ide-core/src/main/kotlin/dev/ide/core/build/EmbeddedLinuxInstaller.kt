@@ -461,6 +461,31 @@ object EmbeddedLinuxInstaller {
         )
     }
 
+    /** Compute symlink-safe disk usage across the embedded rootfs, Gradle cache, and container SDK. */
+    fun diskUsage(rootfsDir: File): EmbeddedLinuxDiagnostics.DiskUsage = EmbeddedLinuxDiagnostics.DiskUsage(
+        rootfsBytes = EmbeddedLinuxDiagnostics.computeDirSizeBytes(rootfsDir),
+        gradleCacheBytes = EmbeddedLinuxDiagnostics.computeDirSizeBytes(File(rootfsDir, "root/.gradle/caches")) +
+            EmbeddedLinuxDiagnostics.computeDirSizeBytes(File(rootfsDir, "root/.gradle/daemon")),
+        sdkBytes = EmbeddedLinuxDiagnostics.computeDirSizeBytes(File(rootfsDir, "opt/android-sdk")),
+    )
+
+    /** Remove downloaded Gradle caches and daemon logs while keeping Ubuntu, JDK, and SDK intact. */
+    fun cleanGradleCache(rootfsDir: File): Long {
+        val targets = listOf(
+            File(rootfsDir, "root/.gradle/caches"),
+            File(rootfsDir, "root/.gradle/daemon"),
+            File(rootfsDir, "root/.gradle/wrapper/dists"),
+        )
+        var freed = 0L
+        for (t in targets) {
+            if (t.exists()) {
+                freed += EmbeddedLinuxDiagnostics.computeDirSizeBytes(t)
+                t.deleteRecursively()
+            }
+        }
+        return freed
+    }
+
     /** Inspect an extracted rootfs directory without spawning PRoot. */
     fun inspectRootfs(rootfsDir: File): RootfsStatus {
         val markerFile = File(rootfsDir, READY_MARKER_FILE)

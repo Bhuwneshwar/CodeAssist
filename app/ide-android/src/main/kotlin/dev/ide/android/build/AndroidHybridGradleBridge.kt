@@ -77,7 +77,7 @@ class AndroidHybridGradleBridge(
             )
         }
         refreshLocalEnv()
-        embeddedLinux.refresh()
+        embeddedLinux.refresh(projectRootPath())
     }
 
     override suspend fun refreshLocalEnv() = withContext(Dispatchers.IO) {
@@ -692,7 +692,7 @@ class AndroidHybridGradleBridge(
         _state.update { it.copy(localOutput = emptyList(), localExitCode = null) }
     }
 
-    override suspend fun refreshEmbeddedLinux() = embeddedLinux.refresh()
+    override suspend fun refreshEmbeddedLinux() = embeddedLinux.refresh(projectRootPath())
 
     override suspend fun installEmbeddedUbuntu(jvmMaxHeapMb: Int, aapt2Override: String) =
         embeddedLinux.installUbuntu(jvmMaxHeapMb = jvmMaxHeapMb, aapt2Override = aapt2Override)
@@ -741,4 +741,10 @@ class AndroidHybridGradleBridge(
     override fun stopEmbeddedUbuntu() = embeddedLinux.stopProcess()
 
     override fun clearEmbeddedOutput() = embeddedLinux.clearOutput()
+
+    override suspend fun setEmbeddedJvmHeap(heapMb: Int) = embeddedLinux.setJvmHeap(heapMb)
+
+    override suspend fun cleanEmbeddedGradleCache() = embeddedLinux.cleanGradleCache()
+
+    override suspend fun repairEmbeddedDns() = embeddedLinux.repairDns()
 }
