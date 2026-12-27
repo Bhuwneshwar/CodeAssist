@@ -22,6 +22,8 @@ class EmbeddedLinuxDiagnosticsTest {
             "bash: ./gradlew: Permission denied",
             "java.net.UnknownHostException: dl.google.com",
             "License for package Android SDK Platform 35 not accepted.",
+            "Command exited with code 77.",
+            "curl: (77) error setting certificate verify locations",
         )
         val hints = EmbeddedLinuxDiagnostics.diagnose(log)
         val actions = hints.map { it.action }.toSet()
@@ -31,6 +33,7 @@ class EmbeddedLinuxDiagnosticsTest {
         assertTrue(EmbeddedLinuxDiagnostics.HintAction.INSTALL_JDK_GRADLE in actions)
         assertTrue(EmbeddedLinuxDiagnostics.HintAction.CHMOD_GRADLEW in actions)
         assertTrue(EmbeddedLinuxDiagnostics.HintAction.FIX_DNS in actions)
+        assertTrue(EmbeddedLinuxDiagnostics.HintAction.FIX_CA_CERTS in actions)
 
         val sdkHint = hints.first { it.id == "missing-platform-35" }
         assertEquals(35, sdkHint.apiLevel)

@@ -258,6 +258,69 @@ class AndroidEmbeddedLinuxManager(
             updateState { it.copy(errorMessage = "Android context unavailable.") }
             return@withContext
         }
+        val rootfs = rootfsDir(ctx)
+        val tmp = tmpDir(ctx).apply { mkdirs() }
+        val sdkMgrFile = File(rootfs, "opt/android-sdk/cmdline-tools/latest/bin/sdkmanager")
+        val cmdlineZip = File(tmp, "cmdline-tools.zip")
+        val cmdlinePart = File(tmp, "cmdline-tools.zip.part")
+
+        // Pre-download Google's command-line tools on the Android host JVM (uses Android's trust store —
+        // immune to PRoot curl exit 77 — with HTTP Range resume and live progress).
+        if (!sdkMgrFile.isFile) {
+            cancelInstallFlag.set(false)
+            updateState {
+                it.copy(
+                    installing = true,
+                    installPhase = "Connecting to Google SDK mirror…",
+                    downloadedBytes = cmdlinePart.takeIf { f -> f.isFile }?.length() ?: 0L,
+                    totalBytes = -1L,
+                    buildHints = emptyList(),
+                    statusMessage = null,
+                    errorMessage = null,
+                )
+            }
+            appendLog("[sdk] Downloading Android command-line tools via Android host (resumable HTTPS)…")
+            val dlRes = EmbeddedLinuxInstaller.downloadWithResume(
+                url = EmbeddedLinuxSpec.CMDLINE_TOOLS_URL,
+                expectedSha256 = "",
+                destFile = cmdlineZip,
+                partFile = cmdlinePart,
+                isCancelled = { cancelInstallFlag.get() },
+                onProgress = { p ->
+                    val phaseLabel = when (p.phase) {
+                        EmbeddedLinuxInstaller.DownloadPhase.CONNECTING -> "Connecting to Google SDK mirror…"
+                        EmbeddedLinuxInstaller.DownloadPhase.DOWNLOADING -> {
+                            val resumeNote = if (p.resumedFromBytes > 0L) " (resumed)" else ""
+                            "Downloading Android SDK tools$resumeNote…"
+                        }
+                        EmbeddedLinuxInstaller.DownloadPhase.VERIFYING -> "Finalizing SDK tools archive…"
+                        EmbeddedLinuxInstaller.DownloadPhase.DONE -> "SDK tools download ready."
+                    }
+                    updateState { cur ->
+                        cur.copy(
+                            installPhase = phaseLabel,
+                            downloadedBytes = p.bytesDownloaded,
+                            totalBytes = p.totalBytes,
+                        )
+                    }
+                },
+            )
+            updateState { it.copy(installing = false, installPhase = "") }
+            if (dlRes.isFailure) {
+                val err = dlRes.exceptionOrNull()
+                val cancelled = err is EmbeddedLinuxInstaller.CancelledException
+                appendLog(if (cancelled) "[sdk] Download cancelled (partial file kept for resume)." else "[error] ${err?.message}")
+                updateState {
+                    it.copy(
+                        statusMessage = if (cancelled) "Cancelled — tap Install Android SDK again to resume." else null,
+                        errorMessage = if (cancelled) null else (err?.message ?: "SDK tools download failed."),
+                    )
+                }
+                return@withContext
+            }
+            appendLog("[sdk] Downloaded cmdline-tools.zip (${cmdlineZip.length() / (1024 * 1024)} MB).")
+        }
+
         val aapt2Inside = if (bundledAapt2HostPath(ctx.applicationInfo.nativeLibraryDir.orEmpty()).isNotEmpty()) {
             EmbeddedLinuxSpec.CONTAINER_BUNDLED_AAPT2
         } else ""
@@ -268,9 +331,25 @@ class AndroidEmbeddedLinuxManager(
             includePlatformTools = true,
             aapt2Path = aapt2Inside,
         )
-        runRawScript(
+        val exitCode = runRawScript(
             label = "Install Android SDK ($platformPackage)",
             script = script,
+            projectRoot = "",
+            sdkDir = "",
+            includeSdcard = false,
+            workDir = "/root",
+        )
+        if (exitCode == 0) {
+            runCatching { cmdlineZip.delete() }
+        }
+        refresh()
+    }
+
+    suspend fun repairCaCerts() = withContext(Dispatchers.IO) {
+        appendLog("[ubuntu] Repairing SSL CA certificates inside Ubuntu…")
+        runRawScript(
+            label = "Repair SSL CA certificates",
+            script = EmbeddedLinuxSpec.buildCaCertRepairScript(),
             projectRoot = "",
             sdkDir = "",
             includeSdcard = false,
@@ -315,13 +394,7 @@ class AndroidEmbeddedLinuxManager(
             val found = EmbeddedLinuxInstaller.findBuiltArtifacts(File(projectRoot))
             if (found.isNotEmpty()) {
                 updateState { it.copy(builtArtifacts = found, buildHints = emptyList(), statusMessage = "Build succeeded! ${found.size} artifact(s) ready.") }
-            } else {
-                updateState { it.copy(buildHints = emptyList()) }
             }
-        } else if (exitCode != null && exitCode != 0) {
-            val hints = synchronized(currentOutputBuffer) { EmbeddedLinuxDiagnostics.diagnose(currentOutputBuffer) }
-                .map { EmbeddedBuildHintUi(it.id, it.title, it.detail, it.action.name, it.apiLevel) }
-            updateState { it.copy(buildHints = hints) }
         }
         refresh(projectRoot)
     }
@@ -504,16 +577,23 @@ class AndroidEmbeddedLinuxManager(
         val exitCode = result.getOrNull()
         val errMsg = result.exceptionOrNull()?.message
         appendLog(if (errMsg != null) "[error] $errMsg" else "[exit $exitCode]")
+        val hints = if (errMsg != null || (exitCode != null && exitCode != 0)) {
+            synchronized(currentOutputBuffer) { EmbeddedLinuxDiagnostics.diagnose(currentOutputBuffer) }
+                .map { EmbeddedBuildHintUi(it.id, it.title, it.detail, it.action.name, it.apiLevel) }
+        } else {
+            emptyList()
+        }
         updateState {
             it.copy(
                 running = false,
                 lastExitCode = exitCode,
-                statusMessage = when {
-                    errMsg != null -> null
-                    exitCode == 0 -> "Finished successfully (exit 0)."
-                    else -> "Command exited with code $exitCode."
+                buildHints = hints,
+                statusMessage = if (errMsg == null && exitCode == 0) "Finished successfully (exit 0)." else null,
+                errorMessage = when {
+                    errMsg != null -> errMsg
+                    exitCode != null && exitCode != 0 -> "Command exited with code $exitCode."
+                    else -> null
                 },
-                errorMessage = errMsg,
             )
         }
         return exitCode

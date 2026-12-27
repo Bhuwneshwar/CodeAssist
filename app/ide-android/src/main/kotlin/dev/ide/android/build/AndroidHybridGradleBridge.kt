@@ -747,4 +747,6 @@ class AndroidHybridGradleBridge(
     override suspend fun cleanEmbeddedGradleCache() = embeddedLinux.cleanGradleCache()
 
     override suspend fun repairEmbeddedDns() = embeddedLinux.repairDns()
+
+    override suspend fun repairEmbeddedCaCerts() = embeddedLinux.repairCaCerts()
 }

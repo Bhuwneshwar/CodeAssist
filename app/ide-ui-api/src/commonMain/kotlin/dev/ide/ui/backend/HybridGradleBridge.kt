@@ -178,6 +178,7 @@ interface HybridGradleBridge {
     suspend fun setEmbeddedJvmHeap(heapMb: Int) {}
     suspend fun cleanEmbeddedGradleCache() {}
     suspend fun repairEmbeddedDns() {}
+    suspend fun repairEmbeddedCaCerts() {}
     fun cancelEmbeddedInstall() {}
     suspend fun uninstallEmbeddedUbuntu() {}
     suspend fun runEmbeddedUbuntu(

@@ -350,6 +350,12 @@ fun HybridGradleContent(
                                         scope.launch { bridge.repairEmbeddedDns() }
                                     },
                                 )
+                                Chip(
+                                    text = "Fix SSL",
+                                    modifier = Modifier.clickable(enabled = !linux.running) {
+                                        scope.launch { bridge.repairEmbeddedCaCerts() }
+                                    },
+                                )
                             }
                         }
                         linux.statusMessage?.let { msg ->
@@ -558,6 +564,14 @@ fun HybridGradleContent(
                                             text = "Fix DNS",
                                             modifier = Modifier.clickable(enabled = !linux.running) {
                                                 scope.launch { bridge.repairEmbeddedDns() }
+                                            },
+                                            fill = MaterialTheme.colorScheme.primaryContainer,
+                                            textColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        )
+                                        "FIX_CA_CERTS" -> Chip(
+                                            text = "Fix SSL Certs",
+                                            modifier = Modifier.clickable(enabled = !linux.running) {
+                                                scope.launch { bridge.repairEmbeddedCaCerts() }
                                             },
                                             fill = MaterialTheme.colorScheme.primaryContainer,
                                             textColor = MaterialTheme.colorScheme.onPrimaryContainer,

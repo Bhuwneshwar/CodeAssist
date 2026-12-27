@@ -181,21 +181,36 @@ object EmbeddedLinuxSpec {
         append("set -e\n")
         append("export DEBIAN_FRONTEND=noninteractive\n")
         append("apt-get update -y\n")
-        append("apt-get install -y --no-install-recommends ca-certificates curl unzip git openjdk-21-jdk gradle")
+        append("apt-get install -y --no-install-recommends ca-certificates ca-certificates-java curl unzip git openjdk-21-jdk gradle")
         if (includeNdk) {
             append(" clang cmake ninja-build build-essential")
         }
         append("\n")
+        append("if command -v update-ca-certificates >/dev/null 2>&1; then update-ca-certificates --fresh >/dev/null 2>&1 || true; fi\n")
         append("apt-get clean\n")
         append("java -version\n")
         append("gradle --version\n")
         append("echo 'Toolchain ready inside inbuilt Ubuntu.'\n")
     }
 
+    /** Repair missing or unreadable CA bundles (`curl` exit 77 / Java PKIX errors) inside Ubuntu PRoot. */
+    fun buildCaCertRepairScript(): String = buildString {
+        append("set -e\n")
+        append("export DEBIAN_FRONTEND=noninteractive\n")
+        append("apt-get update -y\n")
+        append("apt-get install -y --no-install-recommends --reinstall ca-certificates ca-certificates-java\n")
+        append("update-ca-certificates --fresh\n")
+        append("ls -l /etc/ssl/certs/ca-certificates.crt\n")
+        append("echo 'SSL CA certificates repaired.'\n")
+    }
+
     /**
      * Install Google's Java-based Android SDK `cmdline-tools` plus platform/build-tools directly into
      * `/opt/android-sdk` inside the Ubuntu rootfs, configuring Gradle to use [aapt2Path] (typically
      * Androm Studio's statically-linked ARM64 `libaapt2.so`) so builds never hit x86_64 `Exec format error`.
+     *
+     * Reuses `/tmp/cmdline-tools.zip` when already downloaded by the Android host JVM (avoiding PRoot
+     * `curl` SSL exit 77), and refreshes CA certificates before invoking `sdkmanager`.
      */
     fun buildSdkInstallScript(
         platformPackage: String = DEFAULT_ANDROID_PLATFORM,
@@ -209,16 +224,24 @@ object EmbeddedLinuxSpec {
         append("set -e\n")
         append("export DEBIAN_FRONTEND=noninteractive\n")
         append("export ANDROID_HOME=").append(qSdk).append(" ANDROID_SDK_ROOT=").append(qSdk).append("\n")
-        append("if ! command -v curl >/dev/null 2>&1 || ! command -v unzip >/dev/null 2>&1; then\n")
-        append("  apt-get update -y && apt-get install -y --no-install-recommends ca-certificates curl unzip\n")
+        append("if ! command -v curl >/dev/null 2>&1 || ! command -v unzip >/dev/null 2>&1 || [ ! -s /etc/ssl/certs/ca-certificates.crt ] || [ ! -s /etc/ssl/certs/java/cacerts ]; then\n")
+        append("  apt-get update -y && apt-get install -y --no-install-recommends ca-certificates ca-certificates-java curl unzip\n")
+        append("  if command -v update-ca-certificates >/dev/null 2>&1; then update-ca-certificates --fresh >/dev/null 2>&1 || true; fi\n")
+        append("fi\n")
+        append("if [ -s /etc/ssl/certs/ca-certificates.crt ]; then\n")
+        append("  export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt CURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt\n")
         append("fi\n")
         append("mkdir -p ").append(CONTAINER_ANDROID_SDK).append("/cmdline-tools /tmp\n")
         append("if [ ! -x ").append(CONTAINER_ANDROID_SDK).append("/cmdline-tools/latest/bin/sdkmanager ]; then\n")
-        append("  echo '[sdk] Downloading Android command-line tools…'\n")
-        append("  curl -fSL -o /tmp/cmdline-tools.zip ").append(TermuxGradleBridge.shellQuote(CMDLINE_TOOLS_URL)).append("\n")
+        append("  if [ -s /tmp/cmdline-tools.zip ]; then\n")
+        append("    echo '[sdk] Using pre-downloaded /tmp/cmdline-tools.zip'\n")
+        append("  else\n")
+        append("    echo '[sdk] Downloading Android command-line tools…'\n")
+        append("    curl -fSL -o /tmp/cmdline-tools.zip ").append(TermuxGradleBridge.shellQuote(CMDLINE_TOOLS_URL)).append("\n")
+        append("  fi\n")
         append("  rm -rf ").append(CONTAINER_ANDROID_SDK).append("/cmdline-tools/latest /tmp/cmdline-extract\n")
         append("  mkdir -p /tmp/cmdline-extract\n")
-        append("  unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-extract\n")
+        append("  unzip -q -o /tmp/cmdline-tools.zip -d /tmp/cmdline-extract\n")
         append("  mv /tmp/cmdline-extract/cmdline-tools ").append(CONTAINER_ANDROID_SDK).append("/cmdline-tools/latest\n")
         append("  rm -rf /tmp/cmdline-tools.zip /tmp/cmdline-extract\n")
         append("fi\n")

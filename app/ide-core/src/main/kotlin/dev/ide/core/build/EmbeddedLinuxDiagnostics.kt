@@ -16,6 +16,7 @@ object EmbeddedLinuxDiagnostics {
         LOWER_HEAP,
         USE_BUNDLED_AAPT2,
         FIX_DNS,
+        FIX_CA_CERTS,
         CHMOD_GRADLEW,
     }
 
@@ -147,6 +148,20 @@ object EmbeddedLinuxDiagnostics {
                 title = "Network / DNS lookup failed inside Ubuntu",
                 detail = "Repair /etc/resolv.conf with public DNS servers (8.8.8.8 / 1.1.1.1) and verify internet access.",
                 action = HintAction.FIX_DNS,
+            )
+        }
+
+        if (
+            lower.contains("exited with code 77") ||
+            lower.contains("error setting certificate") ||
+            lower.contains("ca-certificates.crt") ||
+            lower.contains("pkix path building failed")
+        ) {
+            hints["ca-certs"] = BuildHint(
+                id = "ca-certs",
+                title = "SSL CA certificates missing or unreadable",
+                detail = "Reinstall ca-certificates & ca-certificates-java and run update-ca-certificates --fresh inside Ubuntu.",
+                action = HintAction.FIX_CA_CERTS,
             )
         }
 
