@@ -179,13 +179,13 @@ internal fun AppNavGraph(
                 HubPaneRoute(app, rememberHubSections(app, state), lastHubPane) { target ->
                     when (target) {
                         is HubTarget.Page -> SettingsRoute(app, state, codeFont, fileActions, target.id)
-                        is HubTarget.Tool -> AppRoute(screenOf(target.tool), app, state, fileActions, codeFont, dark, scope)
+                        is HubTarget.Tool -> AppRoute(screenOf(target.tool), app, state, fileActions, codeFont, dark, scope, terminalSessions = terminalSessions, browserSessions = browserSessions)
                     }
                 }
             } else if (s == Screen.Projects) {
-                homeState.SaveableStateProvider(HOME_STATE_KEY) { AppRoute(s, app, state, fileActions, codeFont, dark, scope) }
+                homeState.SaveableStateProvider(HOME_STATE_KEY) { AppRoute(s, app, state, fileActions, codeFont, dark, scope, terminalSessions = terminalSessions, browserSessions = browserSessions) }
             } else {
-                AppRoute(s, app, state, fileActions, codeFont, dark, scope, page)
+                AppRoute(s, app, state, fileActions, codeFont, dark, scope, page, terminalSessions = terminalSessions, browserSessions = browserSessions)
             }
         }
     }
@@ -325,6 +325,8 @@ private fun AppRoute(
     dark: Boolean,
     scope: CoroutineScope,
     page: Any? = null,
+    terminalSessions: TerminalSessionManager = remember { TerminalSessionManager() },
+    browserSessions: BrowserSessionManager = remember { BrowserSessionManager() },
 ) {
     val backend = app.backend
     when (s) {
