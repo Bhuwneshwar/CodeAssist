@@ -428,6 +428,7 @@ open class MainActivity : ComponentActivity() {
             val manifestAnalyzerBridge = remember(b) { dev.ide.android.manifest.AndroidManifestAnalyzerBridge(b) }
             val crashBridge = remember(b) { dev.ide.android.crash.AndroidAppCrashBridge(b) }
             val externalAgentBridge = remember(b) { dev.ide.android.agent.AndroidExternalAgentBridge(b, applicationContext) }
+            val inAppBrowserBridge = remember { dev.ide.android.browser.AndroidInAppBrowserBridge(applicationContext) }
             DisposableEffect(crashBridge) {
                 crashBridge.start()
                 onDispose { crashBridge.stop() }
@@ -455,6 +456,7 @@ open class MainActivity : ComponentActivity() {
                         manifestAnalyzerBridge = manifestAnalyzerBridge,
                         crashBridge = crashBridge,
                         externalAgentBridge = externalAgentBridge,
+                        inAppBrowserBridge = inAppBrowserBridge,
                         adHost = adHost,
                         composePreviewHost = previewHost,
                         importPackagePath = importPackagePath,

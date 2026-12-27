@@ -492,6 +492,8 @@ internal fun ExpandedLayout(
     val openR8Studio = dev.ide.ui.LocalR8StudioOpener.current
     val openReleaseWizard = dev.ide.ui.LocalReleaseWizardOpener.current
     val openExternalAgents = dev.ide.ui.LocalExternalAgentsOpener.current
+    val openTerminal = dev.ide.ui.LocalTerminalOpener.current
+    val openBrowser = dev.ide.ui.LocalInAppBrowserOpener.current
     val stripeHost = editorActionHost(
         state, onToggleTheme, onOpenHub, onOpenIconManager, onOpenDependencies, onOpenModuleConfig, onCloseProject,
         onOpenApkAnalyzer = onOpenApkAnalyzer,
@@ -506,6 +508,8 @@ internal fun ExpandedLayout(
         onOpenR8Studio = openR8Studio,
         onOpenReleaseWizard = openReleaseWizard,
         onOpenExternalAgents = openExternalAgents,
+        onOpenTerminal = openTerminal,
+        onOpenBrowser = { openBrowser(null) },
         onDone = {},
     )
     UiPluginHost.ensureLoaded()

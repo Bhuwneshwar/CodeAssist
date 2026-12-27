@@ -55,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import dev.ide.ui.LocalTerminalOpener
 import dev.ide.ui.LocalWirelessAdbOpener
 import dev.ide.ui.LtrContent
 import dev.ide.ui.backend.AdbConnectionStatus
@@ -119,6 +120,7 @@ fun TerminalPane(
 ) {
     val bridge = LocalDeviceAdbBridge.current
     val hybridBridge = LocalHybridGradleBridge.current
+    val openTerminalFull = LocalTerminalOpener.current
     val adbState by bridge.state.collectAsState()
     val hybridState by hybridBridge.state.collectAsState()
     val adbConnected = adbState.status == AdbConnectionStatus.CONNECTED
@@ -336,6 +338,7 @@ fun TerminalPane(
                     else -> sendRawKey("\u001b[B")
                 }
             }
+            IconButtonCa(CaIcons.expand, "Open full-screen Terminal", openTerminalFull, boxSize = 28, iconSize = 15)
             IconButtonCa(CaIcons.trash, "Clear terminal", onClick = {
                 termBuffer.clear()
                 bufferRev = termBuffer.revision
@@ -461,7 +464,7 @@ fun TerminalPane(
     }
 }
 
-private fun renderAnsiLine(line: TerminalLine, defaultFg: Color, defaultBg: Color): AnnotatedString {
+internal fun renderAnsiLine(line: TerminalLine, defaultFg: Color, defaultBg: Color): AnnotatedString {
     if (line.spans.isEmpty()) return AnnotatedString("")
     return buildAnnotatedString {
         for (span in line.spans) {

@@ -715,6 +715,7 @@ class AndroidHybridGradleBridge(
         object : dev.ide.ui.backend.AdbStreamSession {
             override fun sendInput(text: String) = handle.send(text)
             override fun sendCtrlC() = handle.sendCtrlC()
+            override fun resize(rows: Int, cols: Int) = handle.resize(rows, cols)
             override fun close() = handle.close()
         }
     }

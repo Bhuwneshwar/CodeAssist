@@ -67,6 +67,12 @@ val LocalReleaseWizardOpener = staticCompositionLocalOf<() -> Unit> { {} }
 /** Open the External AI Agents hub (OpenCode & Google Antigravity via official MCP / HTTP / Termux). */
 val LocalExternalAgentsOpener = staticCompositionLocalOf<() -> Unit> { {} }
 
+/** Open the separate multi-tab full-screen Terminal (`Screen.Terminal`). */
+val LocalTerminalOpener = staticCompositionLocalOf<() -> Unit> { {} }
+
+/** Open the separate inbuilt Developer Browser (`Screen.Browser`), optionally navigating to a URL. */
+val LocalInAppBrowserOpener = staticCompositionLocalOf<(String?) -> Unit> { {} }
+
 /**
  * The translation table for the text the backend writes in English (see [BackendText]), for the language the
  * UI is showing. Empty, so everything passes through as written, until the table has loaded and for every

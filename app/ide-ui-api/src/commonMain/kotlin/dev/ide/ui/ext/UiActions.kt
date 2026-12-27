@@ -94,6 +94,12 @@ object UiDestinations {
 
     /** Built-in External AI Agents hub (OpenCode & Google Antigravity). */
     const val EXTERNAL_AGENTS = "externalAgents"
+
+    /** Built-in separate multi-tab full-screen Terminal. */
+    const val TERMINAL = "terminal"
+
+    /** Built-in separate Developer Browser (WebView + localhost + JS console). */
+    const val BROWSER = "browser"
 }
 
 /**

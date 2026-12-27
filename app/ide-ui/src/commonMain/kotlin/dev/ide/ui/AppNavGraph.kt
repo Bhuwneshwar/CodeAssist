@@ -1,6 +1,10 @@
 package dev.ide.ui
 
 import dev.ide.ui.screens.ExternalAgentsScreen
+import dev.ide.ui.screens.browser.BrowserScreen
+import dev.ide.ui.screens.browser.BrowserSessionManager
+import dev.ide.ui.screens.terminal.TerminalScreen
+import dev.ide.ui.screens.terminal.TerminalSessionManager
 import dev.ide.ui.screens.HomeAiTab
 import dev.ide.ui.screens.localizedFor
 import dev.ide.ui.ext.HomeTabContext
@@ -142,6 +146,8 @@ internal fun AppNavGraph(
     fileActions: FileActions,
     codeFont: FontFamily,
     dark: Boolean,
+    terminalSessions: TerminalSessionManager = remember { TerminalSessionManager() },
+    browserSessions: BrowserSessionManager = remember { BrowserSessionManager() },
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -688,6 +694,19 @@ private fun AppRoute(
 
         Screen.ExternalAgents -> ExternalAgentsScreen(
             backend = state.backend,
+            onBack = { app.navigateTo(Screen.Editor) },
+        )
+
+        Screen.Terminal -> TerminalScreen(
+            backend = state.backend,
+            sessions = terminalSessions,
+            onBack = { app.navigateTo(Screen.Editor) },
+        )
+
+        Screen.Browser -> BrowserScreen(
+            sessions = browserSessions,
+            initialUrl = app.pendingBrowserUrl,
+            onInitialUrlConsumed = app::consumePendingBrowserUrl,
             onBack = { app.navigateTo(Screen.Editor) },
         )
 

@@ -67,6 +67,7 @@ class MoreMenuActionTest {
                 "ui.hub", "ui.modules", "ui.icons", "ui.optimizeImports", "ui.inspectCode", "ui.translations",
                 "ui.mergedManifest", "ui.apkAnalyzer", "ui.hybridGradle", "ui.wirelessAdb",
                 "ui.appInspector", "ui.profiler", "ui.logs", "ui.r8Studio", "ui.releaseWizard", "ui.externalAgents",
+                "ui.terminal", "ui.browser",
             ),
             ids(UiActionPlaces.MORE_MENU),
         )
@@ -77,7 +78,8 @@ class MoreMenuActionTest {
                 "ui.hub", "ui.modules", "ui.icons", "ui.dependencies",
                 "ui.reindex", "ui.optimizeImports", "ui.inspectCode", "ui.translations", "ui.mergedManifest",
                 "ui.apkAnalyzer", "ui.hybridGradle", "ui.wirelessAdb", "ui.appInspector", "ui.profiler",
-                "ui.logs", "ui.r8Studio", "ui.releaseWizard", "ui.externalAgents", "ui.toggleTheme", "ui.closeProject",
+                "ui.logs", "ui.r8Studio", "ui.releaseWizard", "ui.externalAgents", "ui.terminal", "ui.browser",
+                "ui.toggleTheme", "ui.closeProject",
             ),
             ids(UiActionPlaces.COMMAND_PALETTE).filter { it.startsWith("ui.") },
             "the built-ins resolve from the registry in their declared order",

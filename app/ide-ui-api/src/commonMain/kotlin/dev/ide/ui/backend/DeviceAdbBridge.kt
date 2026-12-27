@@ -59,6 +59,7 @@ data class AdbBridgeState(
 interface AdbStreamSession {
     fun sendInput(text: String)
     fun sendCtrlC()
+    fun resize(rows: Int, cols: Int) {}
     fun close()
 }
 

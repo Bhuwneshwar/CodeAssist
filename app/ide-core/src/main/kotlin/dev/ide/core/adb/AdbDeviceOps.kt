@@ -180,6 +180,7 @@ object AdbDeviceOps {
     interface InteractiveShellHandle : Closeable {
         fun send(text: String)
         fun sendCtrlC()
+        fun resize(rows: Int, cols: Int) {}
     }
 
     fun shellQuote(s: String): String = "'" + s.replace("'", "'\"'\"'") + "'"

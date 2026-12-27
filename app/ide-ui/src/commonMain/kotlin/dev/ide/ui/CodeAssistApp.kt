@@ -92,6 +92,8 @@ fun CodeAssistApp(
     crashBridge: dev.ide.ui.backend.AppCrashBridge = dev.ide.ui.backend.AppCrashBridge.Unsupported,
     /** Host external AI agents bridge (OpenCode & Google Antigravity via official MCP / HTTP / Termux). */
     externalAgentBridge: dev.ide.ui.backend.ExternalAgentBridge = dev.ide.ui.backend.ExternalAgentBridge.Unsupported,
+    /** Host inbuilt Developer Browser bridge (`WebView` on Android, external fallback elsewhere). */
+    inAppBrowserBridge: dev.ide.ui.backend.InAppBrowserBridge = dev.ide.ui.backend.InAppBrowserBridge.Unsupported,
     /** Platform advertising bridge (AdMob on Android, [AdHost.None] on desktop). Ads render only through this. */
     adHost: AdHost = AdHost.None,
     composePreviewHost: ComposePreviewHost? = null,
@@ -140,6 +142,11 @@ fun CodeAssistApp(
     }
 
     val app = rememberCodeAssistAppState(backend, fileActions, adHost)
+    val terminalSessions = remember { dev.ide.ui.screens.terminal.TerminalSessionManager() }
+    val browserSessions = remember { dev.ide.ui.screens.browser.BrowserSessionManager() }
+    DisposableEffect(terminalSessions) {
+        onDispose { terminalSessions.disposeAll() }
+    }
 
     // The active project changes (create/open) bump the epoch; re-key per-project state on it.
     val state = remember(backend, app.epoch) {
@@ -254,6 +261,7 @@ fun CodeAssistApp(
                 dev.ide.ui.backend.LocalManifestAnalyzerBridge provides manifestAnalyzerBridge,
                 dev.ide.ui.backend.LocalAppCrashBridge provides crashBridge,
                 dev.ide.ui.backend.LocalExternalAgentBridge provides externalAgentBridge,
+                dev.ide.ui.backend.LocalInAppBrowserBridge provides inAppBrowserBridge,
                 LocalWirelessAdbOpener provides { app.openWirelessAdb() },
                 LocalAppInspectorOpener provides { app.openAppInspector() },
                 LocalProfilerOpener provides { app.openProfiler() },
@@ -265,6 +273,8 @@ fun CodeAssistApp(
                 LocalR8StudioOpener provides { app.openR8Studio() },
                 LocalReleaseWizardOpener provides { app.openReleaseWizard() },
                 LocalExternalAgentsOpener provides { app.openExternalAgents() },
+                LocalTerminalOpener provides { app.openTerminal() },
+                LocalInAppBrowserOpener provides { url -> app.openBrowser(url) },
                 LocalPluginNavigator provides app::openPluginScreen,
                 dev.ide.ui.screens.LocalNotificationOpener provides { n -> app.openNotificationTarget(n) },
                 LocalSettingsPageOpener provides { id -> app.openSettingsPageFrom(app.screen, id) },
@@ -300,6 +310,8 @@ fun CodeAssistApp(
                                     fileActions = fileActions,
                                     codeFont = codeFont,
                                     dark = dark,
+                                    terminalSessions = terminalSessions,
+                                    browserSessions = browserSessions,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                                 // Over everything in the content area, drawing only while a flock is in the air.

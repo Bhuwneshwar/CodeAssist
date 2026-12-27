@@ -247,6 +247,30 @@ object BuiltInUiPlugin : UiPlugin {
         )
         scope.action(
             SimpleUiAction(
+                "ui.terminal",
+                "Inbuilt Terminal",
+                setOf(more, palette),
+                "Separate multi-tab shell (Ubuntu, Local & ADB)",
+                "terminal",
+                58
+            ) {
+                it.navigate(UiDestinations.TERMINAL)
+            },
+        )
+        scope.action(
+            SimpleUiAction(
+                "ui.browser",
+                "Inbuilt Browser",
+                setOf(more, palette),
+                "Developer WebView with localhost & JS console",
+                "code",
+                59
+            ) {
+                it.navigate(UiDestinations.BROWSER)
+            },
+        )
+        scope.action(
+            SimpleUiAction(
                 "ui.toggleTheme",
                 "Toggle theme",
                 setOf(palette),

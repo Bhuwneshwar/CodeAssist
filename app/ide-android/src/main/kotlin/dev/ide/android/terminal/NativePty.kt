@@ -121,6 +121,11 @@ object NativePty {
                 }
             }
 
+            override fun resize(rows: Int, cols: Int) {
+                if (closed.get() || rows <= 0 || cols <= 0) return
+                runCatching { nativeSetWindowSize(masterFd, rows, cols) }
+            }
+
             override fun close() {
                 if (!closed.compareAndSet(false, true)) return
                 runCatching { input.close() }
