@@ -227,12 +227,14 @@ object CloudBuildLogParser {
         ghTimestampRe.replace(line, "")
 
     private fun cleanDisplayPath(rawPath: String, repoName: String): String {
-        var p = rawPath.replace('\\', '/').removePrefix("file://")
-        p = runnerPrefixRe.replace(p, "")
+        val p = rawPath.replace('\\', '/').removePrefix("file://")
+        val afterRunner = runnerPrefixRe.replace(p, "")
+        if (afterRunner != p) return afterRunner.trimStart('/')
+        if (p.startsWith("/github/workspace/")) return p.removePrefix("/github/workspace/").trimStart('/')
         if (repoName.isNotBlank()) {
-            val marker = "/$repoName/"
-            val idx = p.indexOf(marker)
-            if (idx >= 0) p = p.substring(idx + marker.length)
+            val dupMarker = "/$repoName/$repoName/"
+            val dupIdx = p.indexOf(dupMarker)
+            if (dupIdx >= 0) return p.substring(dupIdx + dupMarker.length).trimStart('/')
         }
         return p.trimStart('/')
     }

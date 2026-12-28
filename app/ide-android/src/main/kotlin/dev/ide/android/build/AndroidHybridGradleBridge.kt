@@ -10,7 +10,6 @@ import androidx.core.content.FileProvider
 import dev.ide.android.AndroidIde
 import dev.ide.android.adb.AndroidAdbBridge
 import dev.ide.android.shizuku.ShizukuBridge
-import dev.ide.android.support.AndroidFacet
 import dev.ide.android.support.tools.ApksigSigner
 import dev.ide.android.support.tools.DebugKeystore
 import dev.ide.android.support.tools.KeystoreCreateSpec
@@ -873,12 +872,7 @@ class AndroidHybridGradleBridge(
     private fun resolveLocalSigningConfig(ctx: Context): Pair<SigningConfig, String>? {
         val svcBackend = backend as? IdeServicesBackend
         val registry = svcBackend?.keystoreRegistry
-        val configuredId = runCatching {
-            svcBackend?.servicesOrNull?.store?.workspace?.projects
-                ?.flatMap { it.modules }
-                ?.mapNotNull { it.facets.get(AndroidFacet.KEY) }
-                ?.firstNotNullOfOrNull { it.buildType("release")?.signingConfig }
-        }.getOrNull()
+        val configuredId = svcBackend?.activeReleaseSigningConfigId()
         if (!configuredId.isNullOrBlank() && registry != null) {
             val cfg = registry.signingConfigFor(configuredId)
             val label = registry.get(configuredId)?.name?.takeIf { it.isNotBlank() } ?: configuredId

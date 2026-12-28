@@ -36,7 +36,7 @@ class HybridGradleRunnerTest {
 
             val wfs = HybridGradleRunner.discoverLocalWorkflows(dir)
             assertEquals(1, wfs.size)
-            assertEquals("RebyB Cloud Gradle Build", wfs[0].name)
+            assertEquals("Androm Studio Cloud Build", wfs[0].name)
             assertTrue(wfs[0].supportsDispatch)
         } finally {
             dir.toFile().deleteRecursively()

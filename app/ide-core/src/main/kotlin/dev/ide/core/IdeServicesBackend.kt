@@ -606,6 +606,14 @@ class IdeServicesBackend(
         return active.login to token
     }
 
+    /** Return the active project's configured release signing keystore id, if any. */
+    fun activeReleaseSigningConfigId(): String? = runCatching {
+        activeServices?.store?.workspace?.projects
+            ?.flatMap { it.modules }
+            ?.mapNotNull { it.facets.get(dev.ide.android.support.AndroidFacet.KEY) }
+            ?.firstNotNullOfOrNull { it.buildType("release")?.signingConfig }
+    }.getOrNull()
+
     // The Compose UI facets of the enabled built-in plugins (see BuiltInPlugins). The shell registers them into
     // UiPluginHost; a disabled plugin's facet isn't in this list, so its UI never appears. Empty with no manager.
     override fun uiPlugins(): List<dev.ide.ui.ext.UiPlugin> = manager?.env?.enabledUiPlugins ?: emptyList()
