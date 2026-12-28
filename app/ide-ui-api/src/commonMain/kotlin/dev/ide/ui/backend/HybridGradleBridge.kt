@@ -37,6 +37,41 @@ data class CloudRunUi(
     val artifacts: List<CloudArtifactUi> = emptyList(),
 )
 
+/** Parsed CI failure item mapped safely to local project coordinates when present. */
+data class CloudBuildErrorUi(
+    val id: String,
+    val tool: String,
+    val filePath: String? = null,
+    val displayPath: String? = null,
+    val line: Int = 1,
+    val column: Int = 1,
+    val rawMessage: String,
+    val humanReason: String,
+)
+
+/** Extracted Cloud Build artifact stored under `cacheDir/handoff/cloud-builds/`. */
+data class CloudDownloadedArtifactUi(
+    val path: String,
+    val fileName: String,
+    val sizeBytes: Long,
+    /** One of `DEBUG_APK`, `RELEASE_APK`, `UNSIGNED_APK`, `AAB`. */
+    val kind: String,
+    val signedWith: String = "",
+)
+
+/** Live background watcher state for an active or recently finished GitHub Actions run. */
+data class CloudWatcherUiState(
+    val active: Boolean = false,
+    val runId: Long = 0L,
+    val owner: String = "",
+    val repo: String = "",
+    val status: String = "",
+    val conclusion: String = "",
+    val activeStep: String = "",
+    val errorCount: Int = 0,
+    val rateLimited: Boolean = false,
+)
+
 /** Execution backend for running real `./gradlew` / shell commands. */
 enum class GradleRunnerMode(val id: String, val label: String) {
     Termux("termux", "Termux"),
@@ -123,6 +158,18 @@ data class HybridGradleUiState(
     val builtArtifacts: List<String> = emptyList(),
     val copyingToTermux: Boolean = false,
     val embeddedLinux: EmbeddedLinuxUiState = EmbeddedLinuxUiState(),
+    val watcher: CloudWatcherUiState = CloudWatcherUiState(),
+    val cloudErrors: List<CloudBuildErrorUi> = emptyList(),
+    val cloudRawLog: String = "",
+    val downloadedArtifacts: List<CloudDownloadedArtifactUi> = emptyList(),
+    val downloadingArtifactId: Long = 0L,
+    val downloadProgress: Float? = null,
+    val downloadBytesDone: Long = 0L,
+    val downloadBytesTotal: Long = -1L,
+    val downloadPhase: String = "",
+    val autoBuildPhase: String = "",
+    val signingBusy: Boolean = false,
+    val cloudBannerDismissedRunId: Long = 0L,
 )
 
 /**
@@ -143,6 +190,34 @@ interface HybridGradleBridge {
         gradleTask: String,
         tokenOverride: String = "",
     ) {}
+
+    /**
+     * 1-tap Cloud Build: creates `.gitignore` & starter workflow, initializes Git if needed,
+     * commits, publishes to GitHub (default **Private**) or pushes, dispatches, and starts live watching.
+     */
+    suspend fun autoCloudBuild(
+        repoName: String,
+        gradleTask: String,
+        privateRepo: Boolean = true,
+        tokenOverride: String = "",
+    ) {}
+
+    suspend fun watchCloudRun(owner: String, repo: String, runId: Long, tokenOverride: String = "") {}
+    fun stopWatchingCloudRun() {}
+    fun dismissCloudBanner() {}
+    suspend fun fetchCloudRunLogs(owner: String, repo: String, runId: Long, tokenOverride: String = "") {}
+    suspend fun downloadCloudArtifact(
+        owner: String,
+        repo: String,
+        artifactId: Long,
+        artifactName: String,
+        runId: Long,
+        tokenOverride: String = "",
+    ) {}
+    fun cancelCloudDownload() {}
+    suspend fun installCloudApk(path: String) {}
+    suspend fun signAndInstallCloudApk(path: String) {}
+    suspend fun cleanDownloadedCloudApks() {}
 
     suspend fun runLocalGradle(command: String, useAdb: Boolean = false, adbRemoteDir: String = "") {}
     suspend fun runWithMode(

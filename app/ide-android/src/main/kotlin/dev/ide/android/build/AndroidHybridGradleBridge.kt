@@ -6,27 +6,50 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import androidx.core.content.FileProvider
+import dev.ide.android.AndroidIde
 import dev.ide.android.adb.AndroidAdbBridge
+import dev.ide.android.shizuku.ShizukuBridge
+import dev.ide.android.support.AndroidFacet
+import dev.ide.android.support.tools.ApksigSigner
+import dev.ide.android.support.tools.DebugKeystore
+import dev.ide.android.support.tools.KeystoreCreateSpec
+import dev.ide.android.support.tools.KeystoreCrypto
+import dev.ide.android.support.tools.SigningConfig
 import dev.ide.core.IdeServicesBackend
+import dev.ide.core.build.CloudBuildLogParser
 import dev.ide.core.build.HybridGradleRunner
 import dev.ide.core.build.TermuxGradleBridge
 import dev.ide.ui.backend.CloudArtifactUi
+import dev.ide.ui.backend.CloudBuildErrorUi
+import dev.ide.ui.backend.CloudDownloadedArtifactUi
 import dev.ide.ui.backend.CloudRunUi
 import dev.ide.ui.backend.CloudStepUi
+import dev.ide.ui.backend.CloudWatcherUiState
 import dev.ide.ui.backend.CloudWorkflowUi
 import dev.ide.ui.backend.GradleRunnerMode
 import dev.ide.ui.backend.HybridGradleBridge
 import dev.ide.ui.backend.HybridGradleUiState
 import dev.ide.ui.backend.IdeBackend
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.nio.channels.FileChannel
+import java.nio.file.Files
 import java.nio.file.Paths
+import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Android host [HybridGradleBridge]: connects GitHub Actions cloud builds (reusing the IDE's signed-in
@@ -46,6 +69,9 @@ class AndroidHybridGradleBridge(
 
     @Volatile private var activeProcess: Process? = null
     @Volatile private var cancelTail: Boolean = false
+    @Volatile private var watchJob: Job? = null
+    private val bridgeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val cancelDownloadFlag = AtomicBoolean(false)
 
     private val embeddedLinux = AndroidEmbeddedLinuxManager(context) { transform ->
         _state.update { cur -> cur.copy(embeddedLinux = transform(cur.embeddedLinux)) }
@@ -63,6 +89,7 @@ class AndroidHybridGradleBridge(
         val repoInfo = HybridGradleRunner.detectGitHubRepo(root)
         val localWfs = HybridGradleRunner.discoverLocalWorkflows(root)
         val auth = runCatching { (backend as? IdeServicesBackend)?.activeGitHubAuth() }.getOrNull()
+        val cachedArtifacts = scanDownloadedCloudArtifacts()
         _state.update { cur ->
             cur.copy(
                 projectRoot = rootStr,
@@ -73,6 +100,7 @@ class AndroidHybridGradleBridge(
                 hasSignedInToken = auth != null,
                 tokenOwnerLogin = auth?.first.orEmpty(),
                 workflows = if (localWfs.isNotEmpty()) localWfs.map { CloudWorkflowUi(it.id, it.name, it.path, it.fileName, it.supportsDispatch) } else cur.workflows,
+                downloadedArtifacts = cachedArtifacts,
                 errorMessage = null,
             )
         }
@@ -269,7 +297,9 @@ class AndroidHybridGradleBridge(
             return@withContext
         }
         _state.update { it.copy(busy = true, errorMessage = null, statusMessage = "Dispatching $workflowFileOrId on $cleanRef…") }
-        val inputs = if (gradleTask.isNotBlank() && workflowFileOrId.contains("rebyb-cloud-build")) {
+        val inputs = if (gradleTask.isNotBlank() &&
+            (workflowFileOrId.contains("androm-cloud-build") || workflowFileOrId.contains("rebyb-cloud-build"))
+        ) {
             mapOf("gradleTask" to gradleTask.trim())
         } else {
             emptyMap()
@@ -279,8 +309,691 @@ class AndroidHybridGradleBridge(
             _state.update { it.copy(busy = false, errorMessage = res.exceptionOrNull()?.message ?: "Workflow dispatch failed") }
             return@withContext
         }
-        kotlinx.coroutines.delay(1500L)
+        delay(2000L)
         loadCloudState(cleanOwner, cleanRepo, tokenOverride)
+        val newestRun = _state.value.runs.firstOrNull { it.branch == cleanRef || it.branch.isBlank() }
+            ?: _state.value.runs.firstOrNull()
+        if (newestRun != null && newestRun.status != "completed") {
+            watchCloudRun(cleanOwner, cleanRepo, newestRun.id, tokenOverride)
+        }
+    }
+
+    override suspend fun autoCloudBuild(
+        repoName: String,
+        gradleTask: String,
+        privateRepo: Boolean,
+        tokenOverride: String,
+    ) = withContext(Dispatchers.IO) {
+        val rootStr = projectRootPath()
+        if (rootStr.isBlank()) {
+            _state.update { it.copy(errorMessage = "Open a project first before starting Auto Cloud Build.") }
+            return@withContext
+        }
+        val token = resolveToken(tokenOverride)
+        if (token.isBlank()) {
+            _state.update {
+                it.copy(errorMessage = "Sign in with GitHub under VCS/Git or paste a PAT (with repo + workflow scopes) first.")
+            }
+            return@withContext
+        }
+        val vcs = backend?.vcs
+        if (vcs == null || !vcs.supported()) {
+            _state.update { it.copy(errorMessage = "Git/VCS backend is unavailable in this session.") }
+            return@withContext
+        }
+        val root = Paths.get(rootStr)
+        val cleanTask = gradleTask.trim().ifEmpty { "assembleDebug" }
+        val fallbackRepoName = root.fileName?.toString().orEmpty()
+        val cleanRepoName = repoName.trim().ifEmpty { fallbackRepoName }
+            .replace(Regex("[^A-Za-z0-9._-]"), "-")
+            .trim('-')
+            .ifEmpty { "androm-app" }
+
+        _state.update {
+            it.copy(
+                busy = true,
+                errorMessage = null,
+                cloudErrors = emptyList(),
+                cloudRawLog = "",
+                autoBuildPhase = "Preparing .gitignore & starter workflow…",
+                statusMessage = null,
+            )
+        }
+        try {
+            HybridGradleRunner.ensureGitIgnore(root)
+            HybridGradleRunner.createStarterWorkflow(root)
+            val localWfs = HybridGradleRunner.discoverLocalWorkflows(root)
+            _state.update { cur ->
+                cur.copy(workflows = localWfs.map { CloudWorkflowUi(it.id, it.name, it.path, it.fileName, it.supportsDispatch) })
+            }
+
+            if (!Files.isDirectory(root.resolve(".git"))) {
+                _state.update { it.copy(autoBuildPhase = "Initializing Git repository…") }
+                val initRes = vcs.initRepository()
+                if (!initRes.ok) {
+                    _state.update { it.copy(busy = false, autoBuildPhase = "", errorMessage = initRes.message.ifBlank { "Git init failed." }) }
+                    return@withContext
+                }
+            }
+
+            _state.update { it.copy(autoBuildPhase = "Staging & committing project files…") }
+            val stageRes = vcs.stage(listOf("."))
+            if (!stageRes.ok) {
+                _state.update { it.copy(busy = false, autoBuildPhase = "", errorMessage = stageRes.message.ifBlank { "Git stage failed." }) }
+                return@withContext
+            }
+            val commitRes = vcs.commit("Configure Androm Studio Cloud Build", amend = false)
+            if (!commitRes.ok) {
+                val msg = commitRes.message.lowercase()
+                val nothingToCommit = msg.contains("nothing to commit") || msg.contains("no changes") || msg.contains("clean")
+                if (!nothingToCommit) {
+                    _state.update { it.copy(busy = false, autoBuildPhase = "", errorMessage = commitRes.message.ifBlank { "Git commit failed." }) }
+                    return@withContext
+                }
+            }
+
+            val existingRemote = HybridGradleRunner.detectGitHubRepo(root)
+            val syncRes = if (existingRemote == null) {
+                _state.update {
+                    it.copy(autoBuildPhase = "Creating ${if (privateRepo) "private" else "public"} GitHub repo '$cleanRepoName'…")
+                }
+                vcs.publishToForge(cleanRepoName, "Android project built with Androm Studio Cloud Build", private = privateRepo)
+            } else {
+                _state.update { it.copy(autoBuildPhase = "Pushing workflow & code to ${existingRemote.owner}/${existingRemote.repo}…") }
+                vcs.push(force = false)
+            }
+            if (!syncRes.ok) {
+                val rawErr = syncRes.message.ifBlank { "GitHub push failed." }
+                val friendlyErr = if (rawErr.contains("workflow", ignoreCase = true) ||
+                    rawErr.contains("refusing to allow", ignoreCase = true) ||
+                    rawErr.contains("403")
+                ) {
+                    "$rawErr — GitHub requires the 'workflow' token scope to push .github/workflows/${HybridGradleRunner.STARTER_WORKFLOW_FILE}."
+                } else rawErr
+                _state.update { it.copy(busy = false, autoBuildPhase = "", errorMessage = friendlyErr) }
+                return@withContext
+            }
+
+            val repoInfo = HybridGradleRunner.detectGitHubRepo(root)
+            if (repoInfo == null) {
+                _state.update {
+                    it.copy(
+                        busy = false,
+                        autoBuildPhase = "",
+                        errorMessage = "Repository pushed, but GitHub remote slug could not be detected from .git/config.",
+                    )
+                }
+                return@withContext
+            }
+            _state.update {
+                it.copy(
+                    repoOwner = repoInfo.owner,
+                    repoName = repoInfo.repo,
+                    branch = repoInfo.branch,
+                    remoteUrl = repoInfo.remoteUrl,
+                    autoBuildPhase = "Waiting for GitHub to index workflow…",
+                )
+            }
+            delay(1500L)
+            val inputs = mapOf("gradleTask" to cleanTask)
+            var dispatchRes = HybridGradleRunner.dispatchWorkflow(
+                repoInfo.owner,
+                repoInfo.repo,
+                HybridGradleRunner.STARTER_WORKFLOW_FILE,
+                repoInfo.branch,
+                token,
+                inputs,
+            )
+            if (dispatchRes.isFailure && dispatchRes.exceptionOrNull()?.message?.contains("404") == true) {
+                delay(2500L)
+                dispatchRes = HybridGradleRunner.dispatchWorkflow(
+                    repoInfo.owner,
+                    repoInfo.repo,
+                    HybridGradleRunner.STARTER_WORKFLOW_FILE,
+                    repoInfo.branch,
+                    token,
+                    inputs,
+                )
+            }
+            if (dispatchRes.isFailure) {
+                _state.update {
+                    it.copy(
+                        busy = false,
+                        autoBuildPhase = "",
+                        errorMessage = dispatchRes.exceptionOrNull()?.message ?: "Workflow dispatch failed after push.",
+                    )
+                }
+                return@withContext
+            }
+
+            _state.update { it.copy(autoBuildPhase = "Starting live watcher…") }
+            delay(2000L)
+            loadCloudState(repoInfo.owner, repoInfo.repo, tokenOverride)
+            _state.update {
+                it.copy(
+                    busy = false,
+                    autoBuildPhase = "",
+                    statusMessage = "Auto Cloud Build started on ${repoInfo.owner}/${repoInfo.repo} (${repoInfo.branch}) · $cleanTask",
+                )
+            }
+            val newestRun = _state.value.runs.firstOrNull { it.branch == repoInfo.branch || it.branch.isBlank() }
+                ?: _state.value.runs.firstOrNull()
+            if (newestRun != null) {
+                watchCloudRun(repoInfo.owner, repoInfo.repo, newestRun.id, tokenOverride)
+            }
+        } catch (t: Throwable) {
+            _state.update {
+                it.copy(
+                    busy = false,
+                    autoBuildPhase = "",
+                    errorMessage = t.message ?: "Auto Cloud Build failed unexpectedly.",
+                )
+            }
+        }
+    }
+
+    override suspend fun watchCloudRun(owner: String, repo: String, runId: Long, tokenOverride: String) {
+        val cleanOwner = owner.trim()
+        val cleanRepo = repo.trim()
+        if (cleanOwner.isEmpty() || cleanRepo.isEmpty() || runId <= 0L) return
+        val token = resolveToken(tokenOverride)
+        watchJob?.cancel()
+        _state.update { cur ->
+            cur.copy(
+                cloudBannerDismissedRunId = 0L,
+                watcher = CloudWatcherUiState(
+                    active = true,
+                    runId = runId,
+                    owner = cleanOwner,
+                    repo = cleanRepo,
+                    status = "queued",
+                    conclusion = "",
+                    activeStep = "Starting watcher…",
+                    errorCount = 0,
+                    rateLimited = false,
+                ),
+            )
+        }
+        watchJob = bridgeScope.launch {
+            var consecutiveErrors = 0
+            while (isActive) {
+                val res = HybridGradleRunner.fetchRunDetail(cleanOwner, cleanRepo, runId, token)
+                if (res.isFailure) {
+                    consecutiveErrors++
+                    if (consecutiveErrors >= 5) {
+                        val msg = res.exceptionOrNull()?.message ?: "Lost connection while watching run #$runId."
+                        _state.update { cur ->
+                            cur.copy(
+                                watcher = cur.watcher.copy(active = false, activeStep = "Watcher stopped"),
+                                errorMessage = msg,
+                            )
+                        }
+                        break
+                    }
+                    delay(12_000L)
+                    continue
+                }
+                consecutiveErrors = 0
+                val (detail, remaining) = res.getOrThrow()
+                val runUi = CloudRunUi(
+                    id = detail.id,
+                    name = detail.name,
+                    status = detail.status,
+                    conclusion = detail.conclusion,
+                    branch = detail.branch,
+                    url = detail.url,
+                    createdAt = detail.createdAt,
+                    steps = detail.steps.map { CloudStepUi(it.name, it.status, it.conclusion) },
+                    artifacts = detail.artifacts.map { CloudArtifactUi(it.id, it.name, it.sizeBytes, it.url) },
+                )
+                val activeStep = detail.steps.firstOrNull { it.status == "in_progress" }?.name
+                    ?: detail.steps.lastOrNull { it.conclusion == "failure" }?.name
+                    ?: detail.steps.lastOrNull { it.status == "completed" }?.name
+                    ?: detail.status
+                val completed = detail.status == "completed"
+                val lowQuota = remaining != null && remaining < 10
+
+                _state.update { cur ->
+                    val updatedRuns = if (cur.runs.any { it.id == runUi.id }) {
+                        cur.runs.map { if (it.id == runUi.id) runUi else it }
+                    } else {
+                        listOf(runUi) + cur.runs
+                    }
+                    cur.copy(
+                        runs = updatedRuns,
+                        watcher = cur.watcher.copy(
+                            active = !completed,
+                            status = detail.status,
+                            conclusion = detail.conclusion,
+                            activeStep = activeStep,
+                            rateLimited = lowQuota,
+                        ),
+                    )
+                }
+
+                if (completed) {
+                    if (detail.conclusion == "failure" || detail.conclusion == "timed_out") {
+                        fetchCloudRunLogs(cleanOwner, cleanRepo, runId, tokenOverride)
+                    } else if (detail.conclusion == "success") {
+                        _state.update {
+                            it.copy(
+                                statusMessage = "Cloud build #$runId succeeded! ${detail.artifacts.size} artifact(s) ready to download.",
+                                errorMessage = null,
+                            )
+                        }
+                    }
+                    break
+                }
+                delay(if (lowQuota) 15_000L else 7_000L)
+            }
+        }
+    }
+
+    override fun stopWatchingCloudRun() {
+        watchJob?.cancel()
+        watchJob = null
+        _state.update { cur ->
+            cur.copy(watcher = cur.watcher.copy(active = false, activeStep = "Watcher stopped"))
+        }
+    }
+
+    override fun dismissCloudBanner() {
+        _state.update { cur -> cur.copy(cloudBannerDismissedRunId = cur.watcher.runId) }
+    }
+
+    override suspend fun fetchCloudRunLogs(
+        owner: String,
+        repo: String,
+        runId: Long,
+        tokenOverride: String,
+    ) = withContext(Dispatchers.IO) {
+        val cleanOwner = owner.trim()
+        val cleanRepo = repo.trim()
+        val token = resolveToken(tokenOverride)
+        if (cleanOwner.isEmpty() || cleanRepo.isEmpty() || runId <= 0L) return@withContext
+        _state.update { it.copy(busy = true, statusMessage = "Fetching failure logs & annotations for #$runId…") }
+        val jobsRes = HybridGradleRunner.fetchRunJobs(cleanOwner, cleanRepo, runId, token)
+        if (jobsRes.isFailure) {
+            _state.update {
+                it.copy(busy = false, errorMessage = jobsRes.exceptionOrNull()?.message ?: "Failed to load workflow jobs.")
+            }
+            return@withContext
+        }
+        val jobs = jobsRes.getOrThrow()
+        val targets = jobs.filter { j ->
+            j.conclusion == "failure" || j.conclusion == "timed_out" || j.steps.any { it.conclusion == "failure" }
+        }.take(2).ifEmpty { jobs.takeLast(1) }
+
+        val logChunks = ArrayList<String>()
+        val rootPath = projectRootPath().takeIf { it.isNotBlank() }?.let { Paths.get(it) }
+        val parsedErrors = LinkedHashMap<String, CloudBuildErrorUi>()
+
+        for (job in targets) {
+            val logRes = HybridGradleRunner.fetchJobLogs(cleanOwner, cleanRepo, job.id, token)
+            val logText = logRes.getOrNull().orEmpty()
+            if (logText.isNotBlank()) {
+                logChunks += "=== Job: ${job.name} ===\n$logText"
+                CloudBuildLogParser.parseLogs(logText, cleanRepo, rootPath).forEach { e ->
+                    val key = "${e.displayPath.orEmpty()}:${e.line}:${e.rawMessage.take(80)}"
+                    parsedErrors.putIfAbsent(
+                        key,
+                        CloudBuildErrorUi(
+                            id = e.id,
+                            tool = e.tool.label,
+                            filePath = e.filePath,
+                            displayPath = e.displayPath,
+                            line = e.line,
+                            column = e.column,
+                            rawMessage = e.rawMessage,
+                            humanReason = e.humanReason,
+                        ),
+                    )
+                }
+            }
+            val anns = HybridGradleRunner.fetchCheckRunAnnotations(cleanOwner, cleanRepo, job.id, token).getOrDefault(emptyList())
+            CloudBuildLogParser.fromAnnotations(anns, cleanRepo, rootPath).forEach { e ->
+                val key = "${e.displayPath.orEmpty()}:${e.line}:${e.rawMessage.take(80)}"
+                parsedErrors.putIfAbsent(
+                    key,
+                    CloudBuildErrorUi(
+                        id = e.id,
+                        tool = e.tool.label,
+                        filePath = e.filePath,
+                        displayPath = e.displayPath,
+                        line = e.line,
+                        column = e.column,
+                        rawMessage = e.rawMessage,
+                        humanReason = e.humanReason,
+                    ),
+                )
+            }
+        }
+        val finalErrors = parsedErrors.values.take(30)
+        val rawTail = logChunks.joinToString("\n\n").lineSequence().toList().takeLast(400).joinToString("\n").takeLast(60_000)
+        _state.update { cur ->
+            cur.copy(
+                busy = false,
+                cloudErrors = finalErrors,
+                cloudRawLog = rawTail,
+                watcher = if (cur.watcher.runId == runId) cur.watcher.copy(errorCount = finalErrors.size) else cur.watcher,
+                statusMessage = if (finalErrors.isNotEmpty()) "Found ${finalErrors.size} error(s) in run #$runId."
+                else "No structured compiler errors found in run #$runId logs — check Raw Log below.",
+                errorMessage = if (rawTail.isBlank() && finalErrors.isEmpty()) "GitHub returned empty logs (ensure token has repo/actions read access)." else null,
+            )
+        }
+    }
+
+    private fun cloudBuildsBaseDir(ctx: Context): File =
+        File(ctx.cacheDir, "handoff/cloud-builds")
+
+    private fun scanDownloadedCloudArtifacts(): List<CloudDownloadedArtifactUi> {
+        val ctx = context ?: return emptyList()
+        val base = cloudBuildsBaseDir(ctx)
+        if (!base.isDirectory) return emptyList()
+        return base.walkTopDown()
+            .filter { f -> f.isFile && (f.name.endsWith(".apk", true) || f.name.endsWith(".aab", true)) }
+            .sortedByDescending { it.lastModified() }
+            .map { f ->
+                CloudDownloadedArtifactUi(
+                    path = f.absolutePath,
+                    fileName = f.name,
+                    sizeBytes = f.length(),
+                    kind = HybridGradleRunner.classifyArtifact(f).name,
+                    signedWith = if (f.name.contains("-androm-signed.")) "Androm Keystore" else "",
+                )
+            }
+            .toList()
+    }
+
+    override suspend fun downloadCloudArtifact(
+        owner: String,
+        repo: String,
+        artifactId: Long,
+        artifactName: String,
+        runId: Long,
+        tokenOverride: String,
+    ) = withContext(Dispatchers.IO) {
+        val ctx = context
+        if (ctx == null) {
+            _state.update { it.copy(errorMessage = "Android context unavailable for downloading artifacts.") }
+            return@withContext
+        }
+        val cleanOwner = owner.trim()
+        val cleanRepo = repo.trim()
+        val token = resolveToken(tokenOverride)
+        if (cleanOwner.isEmpty() || cleanRepo.isEmpty() || artifactId <= 0L) return@withContext
+        if (token.isBlank()) {
+            _state.update { it.copy(errorMessage = "GitHub Token required to download Actions artifacts.") }
+            return@withContext
+        }
+
+        cancelDownloadFlag.set(false)
+        val runDir = File(cloudBuildsBaseDir(ctx), "run-$runId").apply { mkdirs() }
+        val destZip = File(runDir, "artifact-$artifactId.zip")
+        val partZip = File(runDir, "artifact-$artifactId.zip.part")
+        _state.update {
+            it.copy(
+                downloadingArtifactId = artifactId,
+                downloadProgress = 0f,
+                downloadBytesDone = 0L,
+                downloadBytesTotal = -1L,
+                downloadPhase = "Downloading $artifactName…",
+                errorMessage = null,
+            )
+        }
+        val dlRes = HybridGradleRunner.downloadArtifactZip(
+            owner = cleanOwner,
+            repo = cleanRepo,
+            artifactId = artifactId,
+            token = token,
+            destZip = destZip,
+            partZip = partZip,
+            isCancelled = { cancelDownloadFlag.get() },
+            onProgress = { p ->
+                val frac = if (p.totalBytes > 0L) (p.bytesDownloaded.toFloat() / p.totalBytes.toFloat()).coerceIn(0f, 1f) else null
+                _state.update {
+                    it.copy(
+                        downloadProgress = frac,
+                        downloadBytesDone = p.bytesDownloaded,
+                        downloadBytesTotal = p.totalBytes,
+                        downloadPhase = "Downloading $artifactName…",
+                    )
+                }
+            },
+        )
+        if (dlRes.isFailure) {
+            val cancelled = cancelDownloadFlag.get()
+            _state.update {
+                it.copy(
+                    downloadingArtifactId = 0L,
+                    downloadProgress = null,
+                    downloadPhase = "",
+                    statusMessage = if (cancelled) "Artifact download cancelled (progress saved for resume)." else null,
+                    errorMessage = if (cancelled) null else (dlRes.exceptionOrNull()?.message ?: "Artifact download failed."),
+                )
+            }
+            return@withContext
+        }
+
+        _state.update { it.copy(downloadPhase = "Extracting APK/AAB…") }
+        val extractRes = HybridGradleRunner.extractCloudArtifacts(destZip, runDir)
+        if (extractRes.isFailure) {
+            _state.update {
+                it.copy(
+                    downloadingArtifactId = 0L,
+                    downloadProgress = null,
+                    downloadPhase = "",
+                    errorMessage = extractRes.exceptionOrNull()?.message ?: "Failed to extract artifact ZIP.",
+                )
+            }
+            return@withContext
+        }
+        runCatching { destZip.delete() }
+        runCatching { partZip.delete() }
+        val extracted = extractRes.getOrThrow().map { a ->
+            CloudDownloadedArtifactUi(
+                path = a.path,
+                fileName = a.fileName,
+                sizeBytes = a.sizeBytes,
+                kind = a.kind.name,
+            )
+        }
+        val merged = (extracted + scanDownloadedCloudArtifacts()).distinctBy { it.path }
+        _state.update {
+            it.copy(
+                downloadingArtifactId = 0L,
+                downloadProgress = null,
+                downloadPhase = "",
+                downloadedArtifacts = merged,
+                statusMessage = if (extracted.isNotEmpty()) "Ready: ${extracted.size} artifact(s) extracted from $artifactName."
+                else "No .apk/.aab files found inside $artifactName.",
+                errorMessage = null,
+            )
+        }
+    }
+
+    override fun cancelCloudDownload() {
+        cancelDownloadFlag.set(true)
+    }
+
+    private fun validateCloudArtifactFile(ctx: Context, path: String, apkOnly: Boolean): Result<File> = runCatching {
+        val base = cloudBuildsBaseDir(ctx).canonicalFile
+        val target = File(path).canonicalFile
+        require(target.isFile) { "Artifact file not found: ${target.name}" }
+        require(target.path.startsWith(base.path + File.separator)) {
+            "Refusing to access APK outside Cloud Builds handoff folder."
+        }
+        if (apkOnly) require(target.name.endsWith(".apk", ignoreCase = true)) { "Only .apk files can be installed." }
+        target
+    }
+
+    override suspend fun installCloudApk(path: String) = withContext(Dispatchers.IO) {
+        val ctx = context ?: run {
+            _state.update { it.copy(errorMessage = "Android context unavailable for APK installation.") }
+            return@withContext
+        }
+        val file = validateCloudArtifactFile(ctx, path, apkOnly = true).getOrElse { err ->
+            _state.update { it.copy(errorMessage = err.message ?: "Invalid APK path.") }
+            return@withContext
+        }
+
+        val shizukuInstalled = ShizukuBridge.installApk(ctx, file.toPath()) { msg ->
+            _state.update { it.copy(statusMessage = msg) }
+        }
+        if (shizukuInstalled) {
+            _state.update { it.copy(statusMessage = "Installed ${file.name} silently via Shizuku.", errorMessage = null) }
+            return@withContext
+        }
+
+        val uri = runCatching {
+            FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
+        }.getOrElse { err ->
+            _state.update { it.copy(errorMessage = "Failed to share ${file.name} with installer: ${err.message}") }
+            return@withContext
+        }
+        val launched = runCatching {
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            ctx.startActivity(intent)
+        }
+        _state.update {
+            if (launched.isSuccess) {
+                it.copy(
+                    statusMessage = "Opened Android installer for ${file.name}. If update fails with conflict, uninstall the older differently-signed build first.",
+                    errorMessage = null,
+                )
+            } else {
+                it.copy(errorMessage = "Couldn't launch package installer for ${file.name}: ${launched.exceptionOrNull()?.message}")
+            }
+        }
+    }
+
+    private fun resolveLocalSigningConfig(ctx: Context): Pair<SigningConfig, String>? {
+        val svcBackend = backend as? IdeServicesBackend
+        val registry = svcBackend?.keystoreRegistry
+        val configuredId = runCatching {
+            svcBackend?.servicesOrNull?.store?.workspace?.projects
+                ?.flatMap { it.modules }
+                ?.mapNotNull { it.facets.get(AndroidFacet.KEY) }
+                ?.firstNotNullOfOrNull { it.buildType("release")?.signingConfig }
+        }.getOrNull()
+        if (!configuredId.isNullOrBlank() && registry != null) {
+            val cfg = registry.signingConfigFor(configuredId)
+            val label = registry.get(configuredId)?.name?.takeIf { it.isNotBlank() } ?: configuredId
+            if (cfg != null) return cfg to "Keystore: $label"
+        }
+
+        // Default: user's own Androm debug keystore (created atomically on first use, matching DeviceDebugSigning).
+        val userKeystore = File(ctx.filesDir, "signing/debug.keystore").toPath()
+        if (!Files.isRegularFile(userKeystore)) {
+            runCatching {
+                userKeystore.parent?.let { Files.createDirectories(it) }
+                FileChannel.open(
+                    userKeystore.resolveSibling("${userKeystore.fileName}.lock"),
+                    StandardOpenOption.CREATE,
+                    StandardOpenOption.WRITE,
+                ).use { ch ->
+                    ch.lock().use {
+                        if (!Files.isRegularFile(userKeystore)) {
+                            val tmp = userKeystore.resolveSibling("${userKeystore.fileName}.tmp")
+                            val made = KeystoreCrypto.create(
+                                tmp,
+                                KeystoreCreateSpec(
+                                    storePass = DebugKeystore.STORE_PASS,
+                                    keyAlias = DebugKeystore.KEY_ALIAS,
+                                    commonName = "Android Debug",
+                                    organization = "Android",
+                                    country = "US",
+                                    validityYears = 30,
+                                ),
+                            )
+                            if (made.success) Files.move(tmp, userKeystore, StandardCopyOption.ATOMIC_MOVE)
+                        }
+                    }
+                }
+            }
+        }
+        if (Files.isRegularFile(userKeystore)) {
+            return SigningConfig(
+                userKeystore,
+                DebugKeystore.STORE_PASS,
+                DebugKeystore.KEY_ALIAS,
+                DebugKeystore.KEY_PASS,
+            ) to "Androm Debug Key"
+        }
+
+        val fallback = File(AndroidIde.appHomeDir(ctx), "debug.keystore").toPath()
+        if (Files.isRegularFile(fallback)) {
+            return SigningConfig(
+                fallback,
+                DebugKeystore.STORE_PASS,
+                DebugKeystore.KEY_ALIAS,
+                DebugKeystore.KEY_PASS,
+            ) to "Shared Debug Key"
+        }
+        return null
+    }
+
+    override suspend fun signAndInstallCloudApk(path: String) = withContext(Dispatchers.IO) {
+        val ctx = context ?: run {
+            _state.update { it.copy(errorMessage = "Android context unavailable for signing.") }
+            return@withContext
+        }
+        val unsigned = validateCloudArtifactFile(ctx, path, apkOnly = true).getOrElse { err ->
+            _state.update { it.copy(errorMessage = err.message ?: "Invalid APK path.") }
+            return@withContext
+        }
+        _state.update { it.copy(signingBusy = true, errorMessage = null, statusMessage = "Signing ${unsigned.name} locally with Androm Keystore…") }
+        val signingPair = resolveLocalSigningConfig(ctx)
+        if (signingPair == null) {
+            _state.update { it.copy(signingBusy = false, errorMessage = "No Androm Keystore available to sign ${unsigned.name}.") }
+            return@withContext
+        }
+        val (signingCfg, signerLabel) = signingPair
+        val baseName = unsigned.name
+            .removeSuffix(".apk")
+            .replace(Regex("-unsigned$", RegexOption.IGNORE_CASE), "")
+        val signedFile = File(unsigned.parentFile, "$baseName-androm-signed.apk")
+        val signRes = ApksigSigner().sign(unsigned.toPath(), signedFile.toPath(), signingCfg)
+        if (!signRes.success) {
+            _state.update {
+                it.copy(
+                    signingBusy = false,
+                    errorMessage = signRes.log.joinToString(" ").ifBlank { "Local APK signing failed." },
+                )
+            }
+            return@withContext
+        }
+        val newEntry = CloudDownloadedArtifactUi(
+            path = signedFile.absolutePath,
+            fileName = signedFile.name,
+            sizeBytes = signedFile.length(),
+            kind = HybridGradleRunner.classifyArtifact(signedFile).name,
+            signedWith = signerLabel,
+        )
+        _state.update { cur ->
+            val updated = listOf(newEntry) + cur.downloadedArtifacts.filterNot { it.path == signedFile.absolutePath }
+            cur.copy(
+                signingBusy = false,
+                downloadedArtifacts = updated,
+                statusMessage = "Signed ${signedFile.name} with $signerLabel.",
+            )
+        }
+        installCloudApk(signedFile.absolutePath)
+    }
+
+    override suspend fun cleanDownloadedCloudApks() = withContext(Dispatchers.IO) {
+        val ctx = context ?: return@withContext
+        runCatching { cloudBuildsBaseDir(ctx).deleteRecursively() }
+        _state.update {
+            it.copy(
+                downloadedArtifacts = emptyList(),
+                statusMessage = "Cleaned downloaded Cloud Build APKs & AABs.",
+                errorMessage = null,
+            )
+        }
     }
 
     override suspend fun runLocalGradle(command: String, useAdb: Boolean, adbRemoteDir: String) = withContext(Dispatchers.IO) {

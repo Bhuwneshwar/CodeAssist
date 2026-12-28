@@ -692,6 +692,10 @@ private fun AppRoute(
             backend = state.backend,
             onBack = { app.navigateTo(Screen.Editor) },
             onOpenApkAnalyzer = app::openApkAnalyzer,
+            onOpenErrorLocation = { path, line, col ->
+                state.openAtLine(path, line, col)
+                app.navigateTo(Screen.Editor)
+            },
         )
 
         Screen.ExternalAgents -> ExternalAgentsScreen(

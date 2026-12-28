@@ -554,6 +554,19 @@ internal fun ExpandedLayout(
                         } else null,
                     )
                 }
+                val wideCloudBridge = dev.ide.ui.backend.LocalHybridGradleBridge.current
+                val wideCloudState by wideCloudBridge.state.collectAsState()
+                val wideWatcher = wideCloudState.watcher
+                if (wideWatcher.runId > 0L && wideWatcher.runId != wideCloudState.cloudBannerDismissedRunId &&
+                    (wideWatcher.active || wideWatcher.conclusion == "failure" || wideWatcher.conclusion == "timed_out" || wideWatcher.conclusion == "success")
+                ) {
+                    CloudBuildWatcherBanner(
+                        watcher = wideWatcher,
+                        onOpen = openHybridGradle,
+                        onDismiss = { wideCloudBridge.dismissCloudBanner() },
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     RailSlide(!state.zenMode) { ActivityRail(
                         panels = leftWindows,
@@ -1020,6 +1033,20 @@ internal fun CompactLayout(
                             onOpenLocation = if (topPath != null && phoneBannerCrash.topProjectFrame != null) {
                                 { state.openAtLine(topPath, phoneBannerCrash.topProjectFrame!!.lineNumber.coerceAtLeast(1), 1) }
                             } else null,
+                        )
+                    }
+                    val phoneCloudBridge = dev.ide.ui.backend.LocalHybridGradleBridge.current
+                    val phoneCloudState by phoneCloudBridge.state.collectAsState()
+                    val phoneWatcher = phoneCloudState.watcher
+                    val phoneOpenCloud = dev.ide.ui.LocalHybridGradleOpener.current
+                    if (phoneWatcher.runId > 0L && phoneWatcher.runId != phoneCloudState.cloudBannerDismissedRunId &&
+                        (phoneWatcher.active || phoneWatcher.conclusion == "failure" || phoneWatcher.conclusion == "timed_out" || phoneWatcher.conclusion == "success")
+                    ) {
+                        CloudBuildWatcherBanner(
+                            watcher = phoneWatcher,
+                            onOpen = phoneOpenCloud,
+                            onDismiss = { phoneCloudBridge.dismissCloudBanner() },
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         )
                     }
                     // While the keyboard is up: a coding-symbol accessory bar sits directly above it. Off-keyboard,

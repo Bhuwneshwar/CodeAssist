@@ -103,6 +103,7 @@ fun HybridGradleScreen(
     backend: IdeBackend?,
     onBack: () -> Unit,
     onOpenApkAnalyzer: ((String) -> Unit)? = null,
+    onOpenErrorLocation: ((path: String, line: Int, col: Int) -> Unit)? = null,
 ) {
     ExpressiveScaffold(
         title = "Cloud Build & Gradle Runner",
@@ -113,6 +114,7 @@ fun HybridGradleScreen(
             compact = false,
             onExpand = null,
             onOpenApkAnalyzer = onOpenApkAnalyzer,
+            onOpenErrorLocation = onOpenErrorLocation,
             modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 14.dp, vertical = 8.dp),
         )
     }
@@ -125,6 +127,7 @@ fun HybridGradleContent(
     onExpand: (() -> Unit)?,
     modifier: Modifier = Modifier,
     onOpenApkAnalyzer: ((String) -> Unit)? = null,
+    onOpenErrorLocation: ((path: String, line: Int, col: Int) -> Unit)? = null,
 ) {
     val bridge = LocalHybridGradleBridge.current
     val state by bridge.state.collectAsState()
@@ -153,6 +156,7 @@ fun HybridGradleContent(
     var ubuntuCmd by remember { mutableStateOf("./gradlew assembleDebug") }
     var selectedSdkApi by remember(state.embeddedLinux.selectedSdkApi) { mutableStateOf(state.embeddedLinux.selectedSdkApi) }
     var autoFetchedEnv by remember { mutableStateOf(false) }
+    var showRawCloudLog by remember { mutableStateOf(false) }
 
     LaunchedEffect(bridge, backend?.project?.rootPath) {
         if (bridge.supported) bridge.refreshProjectContext()
@@ -714,22 +718,372 @@ fun HybridGradleContent(
                         }
                     }
 
+                    // Row 1: Quick actions (horizontal scroll prevents clipping on narrow phones)
                     Row(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        HybridActionPill("Auto Cloud Build (Private)", CaIcons.cloudUpload, accent = true, busy = state.busy) {
+                            scope.launch {
+                                bridge.autoCloudBuild(
+                                    repoName = repo,
+                                    gradleTask = cloudTask,
+                                    privateRepo = true,
+                                    tokenOverride = tokenOverride,
+                                )
+                            }
+                        }
                         HybridActionPill("Fetch Runs", CaIcons.refresh, busy = state.busy) {
                             scope.launch { bridge.loadCloudState(owner, repo, tokenOverride) }
                         }
                         HybridActionPill("+ Starter CI YAML", CaIcons.plus, busy = state.busy) {
                             scope.launch { bridge.createStarterWorkflow() }
                         }
-                        CompactField("Task", cloudTask, { cloudTask = it }, Modifier.width(140.dp))
-                        HybridActionPill("Run Cloud Build", CaIcons.cloudUpload, accent = true, busy = state.busy) {
-                            val wfTarget = selectedWf.ifBlank { state.workflows.firstOrNull()?.fileName ?: "rebyb-cloud-build.yml" }
+                    }
+
+                    // Row 2: Task presets + Task input + manual Run Cloud Build (clean 2-row layout, no clipping)
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Task:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        listOf("assembleDebug", "assembleRelease", "bundleRelease").forEach { preset ->
+                            val sel = cloudTask.trim() == preset
+                            Chip(
+                                text = preset,
+                                modifier = Modifier.clickable { cloudTask = preset },
+                                fill = if (sel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                textColor = if (sel) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.Bottom,
+                    ) {
+                        CompactField("Gradle Task", cloudTask, { cloudTask = it }, Modifier.weight(1f))
+                        HybridActionPill("Run Cloud Build", CaIcons.play, accent = false, busy = state.busy) {
+                            val wfTarget = selectedWf.ifBlank { state.workflows.firstOrNull()?.fileName ?: "androm-cloud-build.yml" }
                             scope.launch {
                                 bridge.dispatchCloudBuild(owner, repo, wfTarget, branch, cloudTask, tokenOverride)
+                            }
+                        }
+                    }
+
+                    if (state.autoBuildPhase.isNotBlank()) {
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(Ca.radius.sm))
+                                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f))
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(CaIcons.cloudUpload, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+                            Text(state.autoBuildPhase, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+
+                    // Live Watcher status card
+                    val watcher = state.watcher
+                    if (watcher.runId > 0L) {
+                        val wAccent = when {
+                            watcher.active -> Ide.colors.warning
+                            watcher.conclusion == "success" -> Ide.colors.success
+                            watcher.conclusion == "failure" || watcher.conclusion == "timed_out" -> MaterialTheme.colorScheme.error
+                            else -> MaterialTheme.colorScheme.primary
+                        }
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(Ca.radius.sm))
+                                .background(wAccent.copy(alpha = 0.14f))
+                                .border(1.dp, wAccent.copy(alpha = 0.4f), RoundedCornerShape(Ca.radius.sm))
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    when {
+                                        watcher.active -> "Watching #${watcher.runId} · ${watcher.status.ifBlank { "running" }}"
+                                        watcher.conclusion == "success" -> "Run #${watcher.runId} succeeded"
+                                        watcher.conclusion.isNotBlank() -> "Run #${watcher.runId} ${watcher.conclusion}"
+                                        else -> "Run #${watcher.runId}"
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = wAccent,
+                                )
+                                val sub = buildString {
+                                    if (watcher.activeStep.isNotBlank()) append(watcher.activeStep)
+                                    if (watcher.rateLimited) {
+                                        if (isNotEmpty()) append(" · ")
+                                        append("rate-limit backoff 15s")
+                                    }
+                                    if (watcher.errorCount > 0) {
+                                        if (isNotEmpty()) append(" · ")
+                                        append("${watcher.errorCount} error(s)")
+                                    }
+                                }
+                                if (sub.isNotBlank()) {
+                                    Text(sub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            if (watcher.active) {
+                                Chip(
+                                    text = "Stop Watch",
+                                    modifier = Modifier.clickable { bridge.stopWatchingCloudRun() },
+                                    fill = MaterialTheme.colorScheme.errorContainer,
+                                    textColor = MaterialTheme.colorScheme.onErrorContainer,
+                                )
+                            } else if (watcher.conclusion == "failure" || watcher.conclusion == "timed_out") {
+                                Chip(
+                                    text = "Fetch Errors",
+                                    modifier = Modifier.clickable(enabled = !state.busy) {
+                                        scope.launch { bridge.fetchCloudRunLogs(watcher.owner, watcher.repo, watcher.runId, tokenOverride) }
+                                    },
+                                    fill = MaterialTheme.colorScheme.errorContainer,
+                                    textColor = MaterialTheme.colorScheme.onErrorContainer,
+                                )
+                            }
+                        }
+                    }
+
+                    // Active Artifact Download progress bar
+                    if (state.downloadingArtifactId > 0L) {
+                        val dlMb = ((state.downloadBytesDone * 10L) / (1024L * 1024L)) / 10.0
+                        val totLabel = if (state.downloadBytesTotal > 0L) {
+                            val totMb = ((state.downloadBytesTotal * 10L) / (1024L * 1024L)) / 10.0
+                            " ($dlMb / $totMb MB)"
+                        } else if (state.downloadBytesDone > 0L) " ($dlMb MB)" else ""
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(Ca.radius.sm))
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(Ca.radius.sm))
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(
+                                    "${state.downloadPhase}$totLabel",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Chip(
+                                    text = "Cancel",
+                                    modifier = Modifier.clickable { bridge.cancelCloudDownload() },
+                                    fill = MaterialTheme.colorScheme.errorContainer,
+                                    textColor = MaterialTheme.colorScheme.onErrorContainer,
+                                )
+                            }
+                            Box(
+                                Modifier.fillMaxWidth().height(6.dp)
+                                    .clip(RoundedCornerShape(Ca.radius.pill))
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                            ) {
+                                Box(
+                                    Modifier.fillMaxWidth(state.downloadProgress ?: 0.35f).height(6.dp)
+                                        .clip(RoundedCornerShape(Ca.radius.pill))
+                                        .background(MaterialTheme.colorScheme.primary),
+                                )
+                            }
+                        }
+                    }
+
+                    // Extracted / Downloaded APKs & AABs ready to Install / Sign & Install / Analyze
+                    if (state.downloadedArtifacts.isNotEmpty()) {
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(Ca.radius.md))
+                                .background(Ide.colors.success.copy(alpha = 0.08f))
+                                .border(1.dp, Ide.colors.success.copy(alpha = 0.35f), RoundedCornerShape(Ca.radius.md))
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    "Downloaded Builds (${state.downloadedArtifacts.size})",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Ide.colors.success,
+                                )
+                                Chip(
+                                    text = "Clean Downloaded",
+                                    modifier = Modifier.clickable { scope.launch { bridge.cleanDownloadedCloudApks() } },
+                                    fill = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    textColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            state.downloadedArtifacts.forEach { dl ->
+                                val sizeMb = ((dl.sizeBytes * 10L) / (1024L * 1024L)) / 10.0
+                                val isUnsigned = dl.kind == "UNSIGNED_APK"
+                                val isAab = dl.kind == "AAB"
+                                val badgeLabel = when (dl.kind) {
+                                    "DEBUG_APK" -> "DEBUG"
+                                    "RELEASE_APK" -> "RELEASE"
+                                    "UNSIGNED_APK" -> "UNSIGNED"
+                                    "AAB" -> "AAB"
+                                    else -> dl.kind
+                                }
+                                val badgeColor = when (dl.kind) {
+                                    "UNSIGNED_APK" -> Ide.colors.warning
+                                    "AAB" -> MaterialTheme.colorScheme.primary
+                                    else -> Ide.colors.success
+                                }
+                                Column(
+                                    Modifier.fillMaxWidth()
+                                        .clip(RoundedCornerShape(Ca.radius.sm))
+                                        .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                                        .padding(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                                ) {
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Chip(text = badgeLabel, fill = badgeColor.copy(alpha = 0.16f), textColor = badgeColor)
+                                        Text(
+                                            "${dl.fileName} ($sizeMb MB)",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.Medium,
+                                            modifier = Modifier.weight(1f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    if (dl.signedWith.isNotBlank()) {
+                                        Text("Signed with ${dl.signedWith}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        if (isUnsigned) {
+                                            HybridActionPill(
+                                                if (state.signingBusy) "Signing…" else "Sign & Install",
+                                                CaIcons.key,
+                                                accent = true,
+                                                busy = state.signingBusy,
+                                            ) {
+                                                scope.launch { bridge.signAndInstallCloudApk(dl.path) }
+                                            }
+                                        } else if (!isAab) {
+                                            HybridActionPill("Install", CaIcons.download, accent = true) {
+                                                scope.launch { bridge.installCloudApk(dl.path) }
+                                            }
+                                        }
+                                        if (onOpenApkAnalyzer != null) {
+                                            Chip(
+                                                text = "Analyze",
+                                                modifier = Modifier.clickable { onOpenApkAnalyzer(dl.path) },
+                                                fill = MaterialTheme.colorScheme.secondaryContainer,
+                                                textColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            )
+                                        }
+                                        if (fileActions.canExport) {
+                                            Chip(
+                                                text = "Save As",
+                                                modifier = Modifier.clickable { fileActions.exportFile(dl.path) },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Parsed Cloud Errors with human reasons + clickable jump-to-line
+                    if (state.cloudErrors.isNotEmpty() || state.cloudRawLog.isNotBlank()) {
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(Ca.radius.md))
+                                .background(MaterialTheme.colorScheme.error.copy(alpha = 0.08f))
+                                .border(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f), RoundedCornerShape(Ca.radius.md))
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    "Cloud Errors (${state.cloudErrors.size})",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                                if (state.cloudRawLog.isNotBlank()) {
+                                    Chip(
+                                        text = if (showRawCloudLog) "Hide Raw Log" else "Raw Log",
+                                        modifier = Modifier.clickable { showRawCloudLog = !showRawCloudLog },
+                                    )
+                                }
+                            }
+                            state.cloudErrors.forEach { err ->
+                                val canJump = !err.filePath.isNullOrBlank() && onOpenErrorLocation != null
+                                Column(
+                                    Modifier.fillMaxWidth()
+                                        .clip(RoundedCornerShape(Ca.radius.sm))
+                                        .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(Ca.radius.sm))
+                                        .clickable(enabled = canJump) {
+                                            if (canJump) onOpenErrorLocation!!.invoke(err.filePath!!, err.line, err.column)
+                                        }
+                                        .padding(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                                ) {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                        Chip(
+                                            text = err.tool,
+                                            fill = MaterialTheme.colorScheme.errorContainer,
+                                            textColor = MaterialTheme.colorScheme.onErrorContainer,
+                                        )
+                                        Chip(
+                                            text = "Copy Error",
+                                            modifier = Modifier.clickable {
+                                                clipboard.setText(AnnotatedString("${err.displayPath ?: ""}:${err.line} ${err.rawMessage}\n${err.humanReason}"))
+                                            },
+                                        )
+                                    }
+                                    Text(
+                                        err.humanReason,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Text(
+                                        err.rawMessage,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    if (!err.displayPath.isNullOrBlank()) {
+                                        Text(
+                                            text = if (canJump) "Open ${err.displayPath}:${err.line}:${err.column}" else "${err.displayPath}:${err.line}:${err.column}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = if (canJump) FontWeight.SemiBold else FontWeight.Normal,
+                                            color = if (canJump) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            }
+                            if (showRawCloudLog && state.cloudRawLog.isNotBlank()) {
+                                LtrContent {
+                                    SelectionContainer {
+                                        Box(
+                                            Modifier.fillMaxWidth()
+                                                .clip(RoundedCornerShape(Ca.radius.sm))
+                                                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(Ca.radius.sm))
+                                                .padding(8.dp),
+                                        ) {
+                                            Text(
+                                                state.cloudRawLog,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -782,6 +1136,26 @@ fun HybridGradleContent(
                                 }
                             }
                             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                if (run.status != "completed") {
+                                    Chip(
+                                        text = if (state.watcher.active && state.watcher.runId == run.id) "Watching…" else "Watch",
+                                        modifier = Modifier.clickable {
+                                            scope.launch { bridge.watchCloudRun(owner, repo, run.id, tokenOverride) }
+                                        },
+                                        fill = Ide.colors.warning.copy(alpha = 0.18f),
+                                        textColor = Ide.colors.warning,
+                                    )
+                                }
+                                if (run.conclusion == "failure" || run.conclusion == "timed_out") {
+                                    Chip(
+                                        text = "Inspect Logs",
+                                        modifier = Modifier.clickable(enabled = !state.busy) {
+                                            scope.launch { bridge.fetchCloudRunLogs(owner, repo, run.id, tokenOverride) }
+                                        },
+                                        fill = MaterialTheme.colorScheme.errorContainer,
+                                        textColor = MaterialTheme.colorScheme.onErrorContainer,
+                                    )
+                                }
                                 if (fileActions.canOpenUrl && run.url.isNotBlank()) {
                                     Chip(
                                         text = "Open on GitHub",
@@ -792,12 +1166,17 @@ fun HybridGradleContent(
                                 }
                                 run.artifacts.forEach { art ->
                                     val sizeMb = ((art.sizeBytes * 10L) / (1024L * 1024L)) / 10.0
-                                    Chip(
-                                        text = "${art.name} (${sizeMb} MB)",
-                                        modifier = Modifier.clickable {
-                                            if (fileActions.canOpenUrl && run.url.isNotBlank()) fileActions.openUrl(run.url)
-                                        },
-                                    )
+                                    val isDl = state.downloadingArtifactId == art.id
+                                    HybridActionPill(
+                                        label = if (isDl) "Downloading…" else "Download ${art.name} (${sizeMb} MB)",
+                                        icon = CaIcons.download,
+                                        accent = true,
+                                        busy = state.downloadingArtifactId > 0L,
+                                    ) {
+                                        scope.launch {
+                                            bridge.downloadCloudArtifact(owner, repo, art.id, art.name, run.id, tokenOverride)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -1127,5 +1506,93 @@ private fun HybridActionPill(
             fontWeight = FontWeight.SemiBold,
             color = if (accent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
         )
+    }
+}
+
+/**
+ * Slim live status banner shown above/below the editor (alongside [dev.ide.ui.components.CrashAlertBanner])
+ * while a GitHub Actions Cloud Build is running, or right after it succeeds or fails.
+ */
+@Composable
+fun CloudBuildWatcherBanner(
+    watcher: dev.ide.ui.backend.CloudWatcherUiState,
+    onOpen: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isFailure = !watcher.active && (watcher.conclusion == "failure" || watcher.conclusion == "timed_out")
+    val isSuccess = !watcher.active && watcher.conclusion == "success"
+    val accent = when {
+        isFailure -> MaterialTheme.colorScheme.error
+        isSuccess -> Ide.colors.success
+        else -> Ide.colors.warning
+    }
+    val badge = when {
+        isFailure -> "Cloud Failed"
+        isSuccess -> "Cloud Built"
+        else -> "Cloud Build"
+    }
+    val title = when {
+        isFailure -> "Run #${watcher.runId} failed" + if (watcher.errorCount > 0) " · ${watcher.errorCount} error(s)" else ""
+        isSuccess -> "Run #${watcher.runId} succeeded"
+        else -> "Watching #${watcher.runId}"
+    }
+    val actionText = when {
+        isFailure -> "View Errors"
+        isSuccess -> "Download"
+        else -> "Open"
+    }
+    val icon = when {
+        isFailure -> CaIcons.error
+        isSuccess -> CaIcons.check
+        else -> CaIcons.cloudUpload
+    }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(accent.copy(alpha = 0.14f), RoundedCornerShape(Ca.radius.md))
+            .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(Ca.radius.md))
+            .clickable(onClick = onOpen)
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp), tint = accent)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Chip(text = badge, fill = accent.copy(alpha = 0.22f), textColor = accent)
+                Text(
+                    text = title,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            val sub = buildString {
+                if (watcher.repo.isNotBlank()) append(watcher.repo)
+                if (watcher.activeStep.isNotBlank()) {
+                    if (isNotEmpty()) append(" • ")
+                    append(watcher.activeStep)
+                }
+            }
+            if (sub.isNotBlank()) {
+                Text(
+                    text = sub,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Chip(
+            text = actionText,
+            modifier = Modifier.clickable(onClick = onOpen),
+            fill = accent.copy(alpha = 0.22f),
+            textColor = accent,
+        )
+        IconButtonCa(CaIcons.close, "Dismiss Cloud Build banner", onDismiss, boxSize = 24, iconSize = 14)
     }
 }
