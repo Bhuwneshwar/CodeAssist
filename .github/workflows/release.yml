@@ -86,11 +86,17 @@ jobs:
           ## Build Info
           - **Variant:** \`profile\` (non-debuggable with ART optimizations, **R8 disabled** for full reflection/Shizuku/PTY compatibility)
           - **Signing:** Debug-signed (installs directly on Android 8.0+ / API 26+ — no release keystore configured yet)
-          - **Native PTY:** 16 KB page-aligned \`libcodeassist_pty.so\` (NDK r27, CMake 3.22.1)
+          - **Native Runtime:** 16 KB page-aligned \`libcodeassist_pty.so\` (NDK r27, CMake 3.22.1) + self-contained arm64-v8a \`libproot.so\` / \`libproot_loader.so\`
           - **Checksum:** Verify download with \`Androm-Studio-${TAG}.apk.sha256\`
 
-          ## Highlights
-          - **Dual Build Mode:** Offline Local Build (\`aapt2\`, \`kotlinc\`, \`ecj\`, D8/R8, \`apksigner\`, \`bundletool\`) + Cloud Build (GitHub Actions) + Termux/Proot real \`./gradlew\` & NDK (\`clang\`/\`cmake\`/\`ninja\`) bridge
+          ## What's New in ${TAG}
+          - **Inbuilt Ubuntu ARM64 (PRoot) Gradle Environment:** No external Termux app needed — self-contained \`libproot.so\` runtime, resumable Ubuntu Base 24.04.5 LTS rootfs download & extractor, OpenJDK 21 + Gradle + optional NDK installer, bundled ARM64 \`aapt2\` auto-bind, host-JVM resumable Android SDK downloader (fixes PRoot curl exit \`77\`), SSL/DNS repair, cache clean, SDK API / heap controls, and actionable failure hints
+          - **Complete Cloud Build Suite (GitHub Actions):** 1-tap **Auto Cloud Build** (auto-creates **Private** GitHub repo via VCS, generates \`.gitignore\` + \`androm-cloud-build.yml\`), live background **Cloud Build Watcher** + Editor status banner, clickable **Cloud Errors** jumping straight to the failing file/line with human-readable reasons, token-safe resumable artifact download/extract, smart install (Shizuku silent → Android installer), and in-process **Sign locally with Androm Keystore** (\`ApksigSigner\`) for unsigned release APKs
+          - **Separate Multi-Tab Inbuilt Terminal & Developer Browser:** Persistent \`Ubuntu\` / \`Local\` / \`ADB\` shell tabs with real POSIX PTY, CR (\`\r\`) Enter handling for interactive CLIs (\`gh auth login\`, \`ssh\`, \`npm\`), dedicated \`Enter\` key + vector arrow pills, and \`Hist\` shortcut; plus multi-tab \`WebView\` developer browser with \`localhost\` chips, Desktop/Mobile UA toggle, JS console drawer, and clickable terminal URLs
+          - **Phone-Width UI Polish:** Fixed horizontal clipping on Cloud Build controls with a clean 2-row layout and quick task chips (\`assembleDebug\`, \`assembleRelease\`, \`bundleRelease\`)
+
+          ## Core Highlights
+          - **Dual Build Mode:** Offline Local Build (\`aapt2\`, \`kotlinc\`, \`ecj\`, D8/R8, \`apksigner\`, \`bundletool\`) + Inbuilt Ubuntu ARM64 + Cloud Build (GitHub Actions) + Termux/Proot bridge
           - **APK Analyzer & Diff + Build Analyzer Waterfall:** DEX 64K budgets, decoded binary manifest, APK comparison tab, phase breakdown, cache hit %, and bottleneck warnings
           - **Wireless ADB & Shizuku \`13.1.5\`:** Android 11+ Wi-Fi pairing, pairing-free Shizuku silent install & Quick Tools fallback, mobile \`androidTest\`, and system Logcat
           - **Debugging & Zero-ADB Crash Catcher:** JDWP step debugger, opt-in No-ADB \`IdeSoftDebug\` Binder checkpoints, persistent crash history, \`Crashes\` tab, floating alert banner, and isolated \`:ide_crash\` crash screen

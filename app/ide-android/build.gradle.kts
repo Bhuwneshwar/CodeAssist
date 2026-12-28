@@ -655,9 +655,9 @@ android {
         // which is API 26+. Targeting 26 keeps it native and avoids core-library desugaring complexity.
         minSdk = 26
         targetSdk = 36
-        // Androm Studio v1.0.1 (kept above legacy ~29/152 versionCode floor).
-        versionCode = 154
-        versionName = "1.0.1"
+        // Androm Studio v1.0.2 (kept above legacy ~29/152 versionCode floor).
+        versionCode = 155
+        versionName = "1.0.2"
         // connectedAndroidTest harness (the on-device Kotlin-compiler discovery spike).
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
