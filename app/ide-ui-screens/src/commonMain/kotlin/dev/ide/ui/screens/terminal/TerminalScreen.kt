@@ -181,7 +181,7 @@ fun TerminalScreen(
             startTab(tab)
             return
         }
-        scope.launch(Dispatchers.IO) { runCatching { activeSession.sendInput(cmd + "\n") } }
+        scope.launch(Dispatchers.IO) { runCatching { activeSession.sendInput(cmd + "\r") } }
     }
 
     fun sendRaw(seq: String) {
@@ -287,12 +287,11 @@ fun TerminalScreen(
                     }
                 }
                 listOf(
+                    "Enter" to "\r",
                     "Esc" to "\u001b",
                     "Tab" to "\t",
                     "Ctrl+D" to "\u0004",
                     "Ctrl+L" to "\u000c",
-                    "←" to "\u001b[D",
-                    "→" to "\u001b[C",
                     "/" to "/",
                     "-" to "-",
                     "|" to "|",
@@ -305,19 +304,15 @@ fun TerminalScreen(
                     val s = activeTab?.session ?: return@clickable
                     scope.launch(Dispatchers.IO) { runCatching { s.sendCtrlC() } }
                 })
-                Chip(text = "↑", modifier = Modifier.clickable {
+                TerminalArrowPill(CaIcons.chevronLeft, "Arrow Left") { sendRaw("\u001b[D") }
+                TerminalArrowPill(CaIcons.chevronRight, "Arrow Right") { sendRaw("\u001b[C") }
+                TerminalArrowPill(CaIcons.chevronUp, "Arrow Up") { sendRaw("\u001b[A") }
+                TerminalArrowPill(CaIcons.chevronDown, "Arrow Down") { sendRaw("\u001b[B") }
+                Chip(text = "Hist", modifier = Modifier.clickable {
                     val h = activeTab?.history ?: return@clickable
                     if (h.isNotEmpty()) {
                         historyIdx = (historyIdx + 1).coerceAtMost(h.lastIndex)
                         inputCmd = h[historyIdx]
-                    } else sendRaw("\u001b[A")
-                })
-                Chip(text = "↓", modifier = Modifier.clickable {
-                    val h = activeTab?.history ?: return@clickable
-                    when {
-                        historyIdx > 0 -> { historyIdx--; inputCmd = h[historyIdx] }
-                        historyIdx == 0 -> { historyIdx = -1; inputCmd = "" }
-                        else -> sendRaw("\u001b[B")
                     }
                 })
                 Chip(text = "A-", modifier = Modifier.clickable { sessions.adjustFontScale(-0.1f) })
@@ -440,5 +435,28 @@ fun TerminalScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun TerminalArrowPill(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            icon,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(14.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

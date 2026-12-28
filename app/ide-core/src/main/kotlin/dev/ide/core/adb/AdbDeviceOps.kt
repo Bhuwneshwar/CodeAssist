@@ -157,7 +157,8 @@ object AdbDeviceOps {
         return object : InteractiveShellHandle {
             override fun send(text: String) {
                 synchronized(out) {
-                    out.write(text.toByteArray(Charsets.UTF_8))
+                    // Non-PTY fallback pipe has no ICRNL line discipline, so map CR to LF.
+                    out.write(text.replace('\r', '\n').toByteArray(Charsets.UTF_8))
                     out.flush()
                 }
             }

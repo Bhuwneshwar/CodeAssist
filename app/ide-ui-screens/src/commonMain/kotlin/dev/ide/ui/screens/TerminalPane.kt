@@ -248,7 +248,7 @@ fun TerminalPane(
             return
         }
         scope.launch(Dispatchers.IO) {
-            runCatching { active.sendInput(cmd + "\n") }
+            runCatching { active.sendInput(cmd + "\r") }
         }
     }
 
@@ -313,6 +313,7 @@ fun TerminalPane(
                     modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable { onOpenWirelessAdb() },
                 )
             }
+            TerminalChipPill("Enter", selected = false) { sendRawKey("\r") }
             TerminalChipPill("Esc", selected = false) { sendRawKey("\u001b") }
             TerminalChipPill("Tab", selected = false) { sendRawKey("\t") }
             TerminalChipPill("Ctrl+C", selected = false) {
@@ -321,21 +322,14 @@ fun TerminalPane(
             }
             TerminalChipPill("Ctrl+D", selected = false) { sendRawKey("\u0004") }
             TerminalChipPill("Ctrl+L", selected = false) { sendRawKey("\u000c") }
-            TerminalChipPill("←", selected = false) { sendRawKey("\u001b[D") }
-            TerminalChipPill("→", selected = false) { sendRawKey("\u001b[C") }
-            TerminalChipPill("↑", selected = false) {
+            TerminalIconPill(CaIcons.chevronLeft, "Arrow Left") { sendRawKey("\u001b[D") }
+            TerminalIconPill(CaIcons.chevronRight, "Arrow Right") { sendRawKey("\u001b[C") }
+            TerminalIconPill(CaIcons.chevronUp, "Arrow Up") { sendRawKey("\u001b[A") }
+            TerminalIconPill(CaIcons.chevronDown, "Arrow Down") { sendRawKey("\u001b[B") }
+            TerminalChipPill("Hist", selected = false) {
                 if (history.isNotEmpty()) {
                     historyIdx = (historyIdx + 1).coerceAtMost(history.lastIndex)
                     inputCmd = history[historyIdx]
-                } else {
-                    sendRawKey("\u001b[A")
-                }
-            }
-            TerminalChipPill("↓", selected = false) {
-                when {
-                    historyIdx > 0 -> { historyIdx--; inputCmd = history[historyIdx] }
-                    historyIdx == 0 -> { historyIdx = -1; inputCmd = "" }
-                    else -> sendRawKey("\u001b[B")
                 }
             }
             IconButtonCa(CaIcons.expand, "Open full-screen Terminal", openTerminalFull, boxSize = 28, iconSize = 15)
@@ -510,4 +504,27 @@ private fun TerminalChipPill(
         textColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable(onClick = onClick),
     )
+}
+
+@Composable
+private fun TerminalIconPill(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            icon,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(14.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
