@@ -74,6 +74,7 @@ import dev.ide.ui.icons.CaIcons
 import dev.ide.ui.theme.Ca
 import dev.ide.ui.theme.Ide
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -248,7 +249,13 @@ fun TerminalPane(
             return
         }
         scope.launch(Dispatchers.IO) {
-            runCatching { active.sendInput(cmd + "\r") }
+            runCatching {
+                if (cmd.isNotEmpty()) {
+                    active.sendInput(cmd)
+                    delay(35L)
+                }
+                active.sendInput("\r")
+            }
         }
     }
 
@@ -313,7 +320,9 @@ fun TerminalPane(
                     modifier = Modifier.clip(RoundedCornerShape(999.dp)).clickable { onOpenWirelessAdb() },
                 )
             }
-            TerminalChipPill("Enter", selected = false) { sendRawKey("\r") }
+            TerminalChipPill("Enter", selected = false) {
+                if (inputCmd.isNotEmpty()) submitCommand() else sendRawKey("\r")
+            }
             TerminalChipPill("Esc", selected = false) { sendRawKey("\u001b") }
             TerminalChipPill("Tab", selected = false) { sendRawKey("\t") }
             TerminalChipPill("Ctrl+C", selected = false) {
@@ -415,7 +424,14 @@ fun TerminalPane(
                 }
                 BasicTextField(
                     value = inputCmd,
-                    onValueChange = { inputCmd = it },
+                    onValueChange = { next ->
+                        if (next.contains('\n') || next.contains('\r')) {
+                            inputCmd = next.replace("\r", "").replace("\n", "")
+                            submitCommand()
+                        } else {
+                            inputCmd = next
+                        }
+                    },
                     singleLine = true,
                     textStyle = Ide.type.codeSmall.copy(color = MaterialTheme.colorScheme.onSurface),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),

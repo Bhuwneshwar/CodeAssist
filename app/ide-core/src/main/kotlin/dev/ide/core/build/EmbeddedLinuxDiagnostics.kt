@@ -17,6 +17,7 @@ object EmbeddedLinuxDiagnostics {
         USE_BUNDLED_AAPT2,
         FIX_DNS,
         FIX_CA_CERTS,
+        REPAIR_DPKG,
         CHMOD_GRADLEW,
     }
 
@@ -162,6 +163,20 @@ object EmbeddedLinuxDiagnostics {
                 title = "SSL CA certificates missing or unreadable",
                 detail = "Reinstall ca-certificates & ca-certificates-java and run update-ca-certificates --fresh inside Ubuntu.",
                 action = HintAction.FIX_CA_CERTS,
+            )
+        }
+
+        if (
+            lower.contains("sub-process /usr/bin/dpkg returned an error code") ||
+            lower.contains("exited with code 100") ||
+            lower.contains("dpkg --configure -a") ||
+            lower.contains("half-configured")
+        ) {
+            hints["dpkg-broken"] = BuildHint(
+                id = "dpkg-broken",
+                title = "Ubuntu package installer (dpkg) needs repair",
+                detail = "A previous package install (e.g. openjdk-21-jdk or ant-optional) was left half-configured. Tap Fix dpkg or retry SDK install.",
+                action = HintAction.REPAIR_DPKG,
             )
         }
 

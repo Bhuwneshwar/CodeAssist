@@ -61,6 +61,7 @@ import dev.ide.ui.screens.renderAnsiLine
 import dev.ide.ui.theme.Ca
 import dev.ide.ui.theme.Ide
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -181,7 +182,15 @@ fun TerminalScreen(
             startTab(tab)
             return
         }
-        scope.launch(Dispatchers.IO) { runCatching { activeSession.sendInput(cmd + "\r") } }
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                if (cmd.isNotEmpty()) {
+                    activeSession.sendInput(cmd)
+                    delay(35L)
+                }
+                activeSession.sendInput("\r")
+            }
+        }
     }
 
     fun sendRaw(seq: String) {
@@ -286,8 +295,10 @@ fun TerminalScreen(
                         )
                     }
                 }
+                Chip(text = "Enter", modifier = Modifier.clickable {
+                    if (inputCmd.isNotEmpty()) submit() else sendRaw("\r")
+                })
                 listOf(
-                    "Enter" to "\r",
                     "Esc" to "\u001b",
                     "Tab" to "\t",
                     "Ctrl+D" to "\u0004",
@@ -414,7 +425,14 @@ fun TerminalScreen(
                     }
                     BasicTextField(
                         value = inputCmd,
-                        onValueChange = { inputCmd = it },
+                        onValueChange = { next ->
+                            if (next.contains('\n') || next.contains('\r')) {
+                                inputCmd = next.replace("\r", "").replace("\n", "")
+                                submit()
+                            } else {
+                                inputCmd = next
+                            }
+                        },
                         singleLine = true,
                         textStyle = Ide.type.codeSmall.copy(color = MaterialTheme.colorScheme.onSurface),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),

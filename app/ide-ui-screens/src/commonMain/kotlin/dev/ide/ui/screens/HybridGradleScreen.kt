@@ -360,6 +360,12 @@ fun HybridGradleContent(
                                         scope.launch { bridge.repairEmbeddedCaCerts() }
                                     },
                                 )
+                                Chip(
+                                    text = "Fix dpkg",
+                                    modifier = Modifier.clickable(enabled = !linux.running) {
+                                        scope.launch { bridge.repairEmbeddedDpkg() }
+                                    },
+                                )
                             }
                         }
                         linux.statusMessage?.let { msg ->
@@ -576,6 +582,14 @@ fun HybridGradleContent(
                                             text = "Fix SSL Certs",
                                             modifier = Modifier.clickable(enabled = !linux.running) {
                                                 scope.launch { bridge.repairEmbeddedCaCerts() }
+                                            },
+                                            fill = MaterialTheme.colorScheme.primaryContainer,
+                                            textColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        )
+                                        "REPAIR_DPKG" -> Chip(
+                                            text = "Fix dpkg",
+                                            modifier = Modifier.clickable(enabled = !linux.running) {
+                                                scope.launch { bridge.repairEmbeddedDpkg() }
                                             },
                                             fill = MaterialTheme.colorScheme.primaryContainer,
                                             textColor = MaterialTheme.colorScheme.onPrimaryContainer,

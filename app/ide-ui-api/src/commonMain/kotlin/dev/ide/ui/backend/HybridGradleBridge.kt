@@ -254,6 +254,7 @@ interface HybridGradleBridge {
     suspend fun cleanEmbeddedGradleCache() {}
     suspend fun repairEmbeddedDns() {}
     suspend fun repairEmbeddedCaCerts() {}
+    suspend fun repairEmbeddedDpkg() {}
     fun cancelEmbeddedInstall() {}
     suspend fun uninstallEmbeddedUbuntu() {}
     suspend fun runEmbeddedUbuntu(

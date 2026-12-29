@@ -24,6 +24,7 @@ class AnsiTerminalBuffer(
 ) {
     private val parser = AnsiParser()
     private val history = ArrayList<TerminalLine>()
+    private val tailBelow = ArrayList<TerminalLine>()
     private val currentChars = StringBuilder()
     private val currentStyles = ArrayList<AnsiStyle>()
     private var cursorCol = 0
@@ -84,6 +85,8 @@ class AnsiTerminalBuffer(
     private fun handleCsi(final: Char, params: String) {
         val n = params.substringBefore(';').toIntOrNull()?.coerceAtLeast(0)
         when (final) {
+            'A' -> moveCursorUp((n ?: 1).coerceAtLeast(1))
+            'B' -> moveCursorDown((n ?: 1).coerceAtLeast(1))
             'K' -> when (n ?: 0) {
                 0 -> {
                     if (cursorCol < currentChars.length) {
@@ -111,6 +114,7 @@ class AnsiTerminalBuffer(
                         currentChars.setLength(cursorCol)
                         while (currentStyles.size > cursorCol) currentStyles.removeAt(currentStyles.lastIndex)
                     }
+                    tailBelow.clear()
                 }
             }
             'G' -> cursorCol = ((n ?: 1) - 1).coerceAtLeast(0)
@@ -119,13 +123,49 @@ class AnsiTerminalBuffer(
         }
     }
 
+    private fun loadLine(line: TerminalLine) {
+        currentChars.setLength(0)
+        currentStyles.clear()
+        for (span in line.spans) {
+            currentChars.append(span.text)
+            repeat(span.text.length) { currentStyles.add(span.style) }
+        }
+        cursorCol = cursorCol.coerceAtMost(currentChars.length)
+    }
+
+    private fun moveCursorUp(count: Int) {
+        repeat(count) {
+            if (history.isEmpty()) return
+            tailBelow.add(0, snapshotCurrentLine())
+            loadLine(history.removeAt(history.lastIndex))
+        }
+    }
+
+    private fun moveCursorDown(count: Int) {
+        repeat(count) {
+            history.add(snapshotCurrentLine())
+            if (history.size > maxLines) history.removeAt(0)
+            if (tailBelow.isNotEmpty()) {
+                loadLine(tailBelow.removeAt(0))
+            } else {
+                currentChars.setLength(0)
+                currentStyles.clear()
+                cursorCol = 0
+            }
+        }
+    }
+
     private fun commitLine() {
         history.add(snapshotCurrentLine())
         if (history.size > maxLines) {
             history.removeAt(0)
         }
-        currentChars.setLength(0)
-        currentStyles.clear()
+        if (tailBelow.isNotEmpty()) {
+            loadLine(tailBelow.removeAt(0))
+        } else {
+            currentChars.setLength(0)
+            currentStyles.clear()
+        }
         cursorCol = 0
     }
 
@@ -147,6 +187,9 @@ class AnsiTerminalBuffer(
     }
 
     fun appendSystemLine(text: String) {
+        while (tailBelow.isNotEmpty()) {
+            commitLine()
+        }
         if (currentChars.isNotEmpty()) commitLine()
         val line = TerminalLine(listOf(TerminalSpan(text, AnsiStyle(fg = 8, flags = AnsiStyle.DIM))))
         history.add(line)
@@ -155,20 +198,26 @@ class AnsiTerminalBuffer(
     }
 
     fun snapshotLines(): List<TerminalLine> {
-        if (currentChars.isEmpty()) return history.toList()
-        return ArrayList<TerminalLine>(history.size + 1).apply {
+        if (currentChars.isEmpty() && tailBelow.isEmpty()) return history.toList()
+        return ArrayList<TerminalLine>(history.size + 1 + tailBelow.size).apply {
             addAll(history)
             add(snapshotCurrentLine())
+            addAll(tailBelow)
         }
     }
 
     fun plainText(): String = buildString {
         for (l in history) appendLine(l.plainText())
-        if (currentChars.isNotEmpty()) append(currentChars)
+        if (currentChars.isNotEmpty() || tailBelow.isNotEmpty()) append(currentChars)
+        for (l in tailBelow) {
+            appendLine()
+            append(l.plainText())
+        }
     }
 
     fun clear() {
         history.clear()
+        tailBelow.clear()
         currentChars.setLength(0)
         currentStyles.clear()
         cursorCol = 0

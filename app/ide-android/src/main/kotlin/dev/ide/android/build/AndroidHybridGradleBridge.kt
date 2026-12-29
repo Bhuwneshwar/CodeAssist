@@ -1457,4 +1457,6 @@ class AndroidHybridGradleBridge(
     override suspend fun repairEmbeddedDns() = embeddedLinux.repairDns()
 
     override suspend fun repairEmbeddedCaCerts() = embeddedLinux.repairCaCerts()
+
+    override suspend fun repairEmbeddedDpkg() = embeddedLinux.repairDpkg()
 }

@@ -358,6 +358,19 @@ class AndroidEmbeddedLinuxManager(
         refresh()
     }
 
+    suspend fun repairDpkg() = withContext(Dispatchers.IO) {
+        appendLog("[ubuntu] Repairing half-configured dpkg packages inside Ubuntu…")
+        runRawScript(
+            label = "Repair Ubuntu dpkg state",
+            script = EmbeddedLinuxSpec.buildDpkgRepairScript(),
+            projectRoot = "",
+            sdkDir = "",
+            includeSdcard = false,
+            workDir = "/root",
+        )
+        refresh()
+    }
+
     suspend fun runCommand(
         rawCommand: String,
         projectRoot: String,

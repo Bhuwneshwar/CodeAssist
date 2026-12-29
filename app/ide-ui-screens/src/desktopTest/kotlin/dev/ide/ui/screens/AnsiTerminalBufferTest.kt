@@ -42,4 +42,18 @@ class AnsiTerminalBufferTest {
         assertNotNull(ansiColorToArgb(244)) // grayscale ramp
         assertEquals(0xFF12_3456L, ansiColorToArgb(AnsiStyle.RGB or 0x123456))
     }
+
+    @Test
+    fun redrawsInteractivePromptLinesInPlaceWithCursorUpAndDown() {
+        val buf = AnsiTerminalBuffer(maxLines = 20)
+        buf.feed("? Auth? (Y/n)\r\n  Yes\r\n  No\r\n")
+        buf.feed("\u001b[0G\u001b[2K\u001b[1A\u001b[0G\u001b[2K\u001b[1A\u001b[0G\u001b[2K\u001b[1A\u001b[0G\u001b[2K? Auth? Yes\u001b[0J\r\n")
+        val lines = buf.snapshotLines()
+        assertEquals(1, lines.size)
+        assertEquals("? Auth? Yes", lines[0].plainText())
+
+        buf.feed("row1\r\nrow2\u001b[1A\rROW1\u001b[1B\rROW2")
+        val edited = buf.snapshotLines().map { it.plainText() }
+        assertEquals(listOf("? Auth? Yes", "ROW1", "ROW2"), edited)
+    }
 }

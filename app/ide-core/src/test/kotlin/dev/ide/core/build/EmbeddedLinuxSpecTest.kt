@@ -78,6 +78,10 @@ class EmbeddedLinuxSpecTest {
         assertTrue(ca.contains("--reinstall ca-certificates ca-certificates-java"))
         assertTrue(ca.contains("update-ca-certificates --fresh"))
 
+        val dpkg = EmbeddedLinuxSpec.buildDpkgRepairScript()
+        assertTrue(dpkg.contains("dpkg --configure -a"))
+        assertTrue(dpkg.contains("update-ca-certificates --fresh"))
+
         val ndk = EmbeddedLinuxSpec.buildToolchainInstallScript(includeNdk = true)
         assertTrue(ndk.contains("clang cmake ninja-build"))
 
@@ -93,7 +97,9 @@ class EmbeddedLinuxSpecTest {
 
         val sdk = EmbeddedLinuxSpec.buildSdkInstallScript()
         assertTrue(sdk.contains("commandlinetools-linux_latest.zip"))
-        assertTrue(sdk.contains("[ -s /tmp/cmdline-tools.zip ]"))
+        assertTrue(sdk.contains("[ ! -s /tmp/cmdline-tools.zip ]"))
+        assertTrue(sdk.contains("continuing with existing tools"))
+        assertTrue(sdk.contains("dpkg --configure -a"))
         assertTrue(sdk.contains("SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt"))
         assertTrue(sdk.contains("sdkmanager"))
         assertTrue(sdk.contains("'platforms;android-36'"))

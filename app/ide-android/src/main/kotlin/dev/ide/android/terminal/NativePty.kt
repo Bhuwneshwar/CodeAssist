@@ -105,19 +105,29 @@ object NativePty {
         }
 
         return object : InteractiveShellHandle {
+            private val writeLock = Any()
+
             override fun send(text: String) {
                 if (closed.get()) return
                 runCatching {
-                    output.write(text.toByteArray(Charsets.UTF_8))
-                    output.flush()
+                    synchronized(writeLock) {
+                        output.write(text.toByteArray(Charsets.UTF_8))
+                        output.flush()
+                    }
+                }.onFailure { err ->
+                    onOutput("\r\n[pty write error: ${err.message ?: err::class.simpleName}]\r\n")
                 }
             }
 
             override fun sendCtrlC() {
                 if (closed.get()) return
                 runCatching {
-                    output.write(byteArrayOf(0x03))
-                    output.flush()
+                    synchronized(writeLock) {
+                        output.write(byteArrayOf(0x03))
+                        output.flush()
+                    }
+                }.onFailure { err ->
+                    onOutput("\r\n[pty ctrl-c error: ${err.message ?: err::class.simpleName}]\r\n")
                 }
             }
 

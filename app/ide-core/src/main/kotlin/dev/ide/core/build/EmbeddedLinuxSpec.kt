@@ -204,13 +204,23 @@ object EmbeddedLinuxSpec {
         append("echo 'SSL CA certificates repaired.'\n")
     }
 
+    /** Repair half-configured `dpkg` / `apt-get` state (exit 100) inside Ubuntu PRoot. */
+    fun buildDpkgRepairScript(): String = buildString {
+        append("set -o pipefail\n")
+        append("export DEBIAN_FRONTEND=noninteractive\n")
+        append("dpkg --configure -a || apt-get -f install -y || true\n")
+        append("if command -v update-ca-certificates >/dev/null 2>&1; then update-ca-certificates --fresh >/dev/null 2>&1 || true; fi\n")
+        append("echo 'dpkg repair finished.'\n")
+    }
+
     /**
      * Install Google's Java-based Android SDK `cmdline-tools` plus platform/build-tools directly into
      * `/opt/android-sdk` inside the Ubuntu rootfs, configuring Gradle to use [aapt2Path] (typically
      * Androm Studio's statically-linked ARM64 `libaapt2.so`) so builds never hit x86_64 `Exec format error`.
      *
      * Reuses `/tmp/cmdline-tools.zip` when already downloaded by the Android host JVM (avoiding PRoot
-     * `curl` SSL exit 77), and refreshes CA certificates before invoking `sdkmanager`.
+     * `curl` SSL exit 77), and skips `apt-get` when `unzip`/CA certs are already present so a dirty
+     * `dpkg` state (exit 100) does not block SDK installation.
      */
     fun buildSdkInstallScript(
         platformPackage: String = DEFAULT_ANDROID_PLATFORM,
@@ -224,20 +234,39 @@ object EmbeddedLinuxSpec {
         append("set -e\n")
         append("export DEBIAN_FRONTEND=noninteractive\n")
         append("export ANDROID_HOME=").append(qSdk).append(" ANDROID_SDK_ROOT=").append(qSdk).append("\n")
-        append("if ! command -v curl >/dev/null 2>&1 || ! command -v unzip >/dev/null 2>&1 || [ ! -s /etc/ssl/certs/ca-certificates.crt ] || [ ! -s /etc/ssl/certs/java/cacerts ]; then\n")
-        append("  apt-get update -y && apt-get install -y --no-install-recommends ca-certificates ca-certificates-java curl unzip\n")
-        append("  if command -v update-ca-certificates >/dev/null 2>&1; then update-ca-certificates --fresh >/dev/null 2>&1 || true; fi\n")
+        append("SDKMANAGER=").append(CONTAINER_ANDROID_SDK).append("/cmdline-tools/latest/bin/sdkmanager\n")
+        append("NEED_PKGS=\"\"\n")
+        append("if [ ! -x \"\$SDKMANAGER\" ]; then\n")
+        append("  command -v unzip >/dev/null 2>&1 || NEED_PKGS=\"\$NEED_PKGS unzip\"\n")
+        append("  if [ ! -s /tmp/cmdline-tools.zip ] && ! command -v curl >/dev/null 2>&1; then NEED_PKGS=\"\$NEED_PKGS curl\"; fi\n")
+        append("fi\n")
+        append("if [ ! -s /etc/ssl/certs/ca-certificates.crt ] || [ ! -s /etc/ssl/certs/java/cacerts ]; then\n")
+        append("  NEED_PKGS=\"\$NEED_PKGS ca-certificates ca-certificates-java\"\n")
+        append("fi\n")
+        append("if [ -n \"\$NEED_PKGS\" ]; then\n")
+        append("  echo \"[sdk] Checking missing packages:\$NEED_PKGS\"\n")
+        append("  dpkg --configure -a >/dev/null 2>&1 || true\n")
+        append("  (apt-get update -y && apt-get install -y --no-install-recommends \$NEED_PKGS) || echo '[warn] apt-get/dpkg returned an error — continuing with existing tools'\n")
+        append("  if command -v update-ca-certificates >/dev/null 2>&1 && [ ! -s /etc/ssl/certs/java/cacerts ]; then update-ca-certificates --fresh >/dev/null 2>&1 || true; fi\n")
         append("fi\n")
         append("if [ -s /etc/ssl/certs/ca-certificates.crt ]; then\n")
         append("  export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt CURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt\n")
         append("fi\n")
         append("mkdir -p ").append(CONTAINER_ANDROID_SDK).append("/cmdline-tools /tmp\n")
-        append("if [ ! -x ").append(CONTAINER_ANDROID_SDK).append("/cmdline-tools/latest/bin/sdkmanager ]; then\n")
-        append("  if [ -s /tmp/cmdline-tools.zip ]; then\n")
-        append("    echo '[sdk] Using pre-downloaded /tmp/cmdline-tools.zip'\n")
-        append("  else\n")
+        append("if [ ! -x \"\$SDKMANAGER\" ]; then\n")
+        append("  if [ ! -s /tmp/cmdline-tools.zip ]; then\n")
+        append("    if ! command -v curl >/dev/null 2>&1; then\n")
+        append("      echo '[error] Neither /tmp/cmdline-tools.zip nor curl is available. Tap Fix dpkg or retry SDK install.'\n")
+        append("      exit 1\n")
+        append("    fi\n")
         append("    echo '[sdk] Downloading Android command-line tools…'\n")
         append("    curl -fSL -o /tmp/cmdline-tools.zip ").append(TermuxGradleBridge.shellQuote(CMDLINE_TOOLS_URL)).append("\n")
+        append("  else\n")
+        append("    echo '[sdk] Using pre-downloaded /tmp/cmdline-tools.zip'\n")
+        append("  fi\n")
+        append("  if ! command -v unzip >/dev/null 2>&1; then\n")
+        append("    echo '[error] unzip is missing and apt-get/dpkg failed. Tap Fix dpkg first.'\n")
+        append("    exit 1\n")
         append("  fi\n")
         append("  rm -rf ").append(CONTAINER_ANDROID_SDK).append("/cmdline-tools/latest /tmp/cmdline-extract\n")
         append("  mkdir -p /tmp/cmdline-extract\n")
@@ -245,7 +274,6 @@ object EmbeddedLinuxSpec {
         append("  mv /tmp/cmdline-extract/cmdline-tools ").append(CONTAINER_ANDROID_SDK).append("/cmdline-tools/latest\n")
         append("  rm -rf /tmp/cmdline-tools.zip /tmp/cmdline-extract\n")
         append("fi\n")
-        append("SDKMANAGER=").append(CONTAINER_ANDROID_SDK).append("/cmdline-tools/latest/bin/sdkmanager\n")
         append("echo '[sdk] Accepting Android SDK licenses…'\n")
         append("yes | \"\$SDKMANAGER\" --sdk_root=").append(qSdk).append(" --licenses >/dev/null || true\n")
         append("echo '[sdk] Installing ").append(platformPackage.trim()).append(" & ").append(buildToolsPackage.trim()).append("…'\n")
